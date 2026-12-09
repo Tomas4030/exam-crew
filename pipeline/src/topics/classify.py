@@ -11,9 +11,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import threading
+import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
@@ -23,6 +27,8 @@ from ..tools.vision_tool import _parse_json, _post_with_retries
 
 TAXONOMY_PATH = Path(__file__).resolve().parents[2] / "data" / "taxonomy.json"
 MAX_TOPICS = 3
+# Bump when the prompt or the rules change in a way that should allow a re-run (see --skip-done --stale).
+CLASSIFIER_VERSION = "2026-12-09"
 
 # Exam code -> taxonomy subject. PLNM / Português Língua Segunda have no page on the site:
 # they are tagged against Português (same domains) and marked approximate.
@@ -43,8 +49,9 @@ Lista FECHADA de tópicos (id: ano | tema | tópico — conteúdos):
 
 Para cada pergunta, escolhe de 1 a {max} ids da lista, do mais ao menos relevante: o conteúdo que a pergunta
 avalia diretamente (não o que apenas aparece no contexto). Usa SÓ ids da lista, copiados exatamente.
-Classifica pelo conteúdo, mesmo que a pergunta diga pertencer a um programa antigo ou a outro ano: escolhe o tópico
-mais próximo. Devolve lista vazia só se o conteúdo não existir em nenhum tópico da lista.
+Classifica pelo conteúdo, mesmo que a pergunta diga pertencer a um programa antigo ou a outro ano, quando esse
+conteúdo está nos conteúdos de um tópico da lista. Se o conteúdo avaliado não está em nenhum tópico da lista,
+devolve lista vazia: não forces o tópico mais parecido.
 
 Regras gerais:
 - O primeiro id é o conteúdo que a pergunta avalia; os seguintes só se a resolução os exige mesmo. Na dúvida, menos ids.
@@ -184,16 +191,119 @@ def resolve_id(raw, topics: dict[str, dict]) -> str | None:
     return hits[0] if len(hits) == 1 else None
 
 
-def apply_topics(exam: dict, answer: dict, topics: dict[str, dict]) -> list[str]:
-    """Write validated topics into the exam; returns the ids of questions left without a topic."""
-    untagged = []
+# Per-question outcome of a run, kept in metadata.topicTaxonomy.questions:
+#   classified  topics written from the model's answer
+#   no_match    the model returned an empty list: no topic of the list covers the question (a decision)
+#   omitted     the question was missing from the answer: previous topics kept, to classify again
+#   invalid     the answer had only ids outside the list: previous topics kept, to classify again
+#   locked      listed in metadata.topicTaxonomy.locked (checked by hand): never rewritten
+FINAL_STATUSES = {"classified", "no_match", "locked"}
+
+
+def apply_topics(exam: dict, answer: dict, topics: dict[str, dict]) -> dict:
+    """Write validated topics into the exam without losing earlier ones. Returns the run report:
+    {"status": {qid: status}, "rejected": {qid: [raw ids]}, "untagged": [qid without topics]}."""
+    meta = (exam.get("metadata") or {}).get("topicTaxonomy") or {}
+    locked = set(meta.get("locked") or [])
+    answer = answer if isinstance(answer, dict) else {}
+    status: dict[str, str] = {}
+    rejected: dict[str, list] = {}
+    had = {q["questionId"] for q in exam.get("questions") or [] if q.get("topics")}
     for q in exam.get("questions") or []:
-        ids = answer.get(q["questionId"]) if isinstance(answer, dict) else None
-        ids = [r for r in (resolve_id(i, topics) for i in (ids if isinstance(ids, list) else [])) if r]
-        q["topics"] = [{k: topics[i][k] for k in ("id", "grade", "theme", "topic")} for i in dict.fromkeys(ids)][:MAX_TOPICS]
-        if not q["topics"]:
-            untagged.append(q["questionId"])
-    return untagged
+        qid = q["questionId"]
+        if qid in locked:
+            status[qid] = "locked"
+            continue
+        # Topics kept from an earlier run must still be in the list (a new taxonomy may have dropped them).
+        q["topics"] = [t for t in q.get("topics") or [] if isinstance(t, dict) and t.get("id") in topics]
+        if qid not in answer:
+            status[qid] = "omitted"
+            continue
+        raw = answer[qid]
+        if not isinstance(raw, list):
+            status[qid] = "invalid"
+            rejected[qid] = [raw]
+            continue
+        ids = [resolve_id(i, topics) for i in raw]
+        bad = [r for r, i in zip(raw, ids) if not i]
+        if bad:
+            rejected[qid] = bad
+        ids = list(dict.fromkeys(i for i in ids if i))[:MAX_TOPICS]
+        if not raw:
+            status[qid] = "no_match"  # applied below, unless the whole answer looks lazy
+        elif not ids:
+            status[qid] = "invalid"  # only unknown ids: keep what the question had
+        else:
+            q["topics"] = [{k: topics[i][k] for k in ("id", "grade", "theme", "topic")} for i in ids]
+            status[qid] = "classified"
+    # An answer that empties most questions that had topics is not trusted: those keep their topics and stay pending.
+    dropped = [qid for qid, s in status.items() if s == "no_match" and qid in had]
+    suspect = len(dropped) >= 3 and len(dropped) > len(had) / 2
+    for q in exam.get("questions") or []:
+        if status.get(q["questionId"]) == "no_match":
+            if suspect and q["questionId"] in had:
+                status[q["questionId"]] = "suspect_empty"
+            else:
+                q["topics"] = []
+    untagged = [q["questionId"] for q in exam.get("questions") or [] if not q.get("topics")]
+    return {"status": status, "rejected": rejected, "untagged": untagged, "suspectEmpty": suspect}
+
+
+def is_complete(exam: dict) -> bool:
+    """Every question of the exam has a final classification outcome from a run (see FINAL_STATUSES).
+    Exams classified before outcomes were recorded count as complete when every question has topics."""
+    meta = (exam.get("metadata") or {}).get("topicTaxonomy")
+    questions = exam.get("questions") or []
+    if not meta:
+        return False
+    states = meta.get("questions")
+    if states is None:
+        return all(q.get("topics") for q in questions)
+    locked = set(meta.get("locked") or [])
+    return all(q["questionId"] in locked or states.get(q["questionId"]) in FINAL_STATUSES for q in questions)
+
+
+def is_done(exam: dict, taxonomy: dict, stale: bool = False) -> bool:
+    """Nothing to do for --skip-done: complete, and (with stale) on the current taxonomy and classifier."""
+    if not is_complete(exam):
+        return False
+    if not stale:
+        return True
+    meta = exam["metadata"]["topicTaxonomy"]
+    return meta.get("fetchedAt") == taxonomy.get("fetchedAt") and meta.get("classifierVersion") == CLASSIFIER_VERSION
+
+
+def write_exam(exam_id: str, exam: dict) -> None:
+    """Write through a temp file and rename, so an interrupted run never leaves a half-written JSON."""
+    path = OUTPUT_DIR / f"{exam_id}.json"
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    tmp.write_text(json.dumps(exam, ensure_ascii=False, indent=2), encoding="utf-8")
+    try:
+        for attempt in range(5):  # Windows: the file may be open in another process (antivirus, indexer, reader)
+            try:
+                os.replace(tmp, path)
+                return
+            except PermissionError:
+                if attempt == 4:
+                    raise
+                time.sleep(0.5 * (attempt + 1))
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def record_failure(exam_id: str, error: str) -> None:
+    """Keep a failed run visible in the exam JSON (topics untouched), so it can be retried on its own."""
+    try:
+        exam, _ = _load(exam_id)
+    except (OSError, ValueError):
+        return
+    meta = exam.setdefault("metadata", {}).setdefault("topicTaxonomy", {})
+    meta["lastError"] = {"message": str(error)[:500], "at": _now()}
+    write_exam(exam_id, exam)
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def classify(exam_id: str, taxonomy: dict) -> dict:
@@ -213,21 +323,53 @@ def classify(exam_id: str, taxonomy: dict) -> dict:
     data = _post_with_retries(payload, timeout=600)
     answer = _parse_json(((data or {}).get("choices") or [{}])[0].get("message", {}).get("content") or "") if data else None
     if not isinstance(answer, dict):
+        record_failure(exam_id, "modelo não devolveu JSON")
         return {"exam": exam_id, "error": "modelo não devolveu JSON"}
     # Re-read right before writing: the criteria step may have rewritten the file meanwhile.
     exam, _ = _load(exam_id)
-    untagged = apply_topics(exam, answer, topics)
-    exam.setdefault("metadata", {})["topicTaxonomy"] = {
+    report = apply_topics(exam, answer, topics)
+    known = {q["questionId"] for q in exam.get("questions") or []}
+    unknown = sorted(k for k in answer if k not in known)
+    prev = (exam.get("metadata") or {}).get("topicTaxonomy") or {}
+    # Outcomes accumulate: a question omitted now keeps the outcome of an earlier run that classified it.
+    old = {q: s for q, s in (prev.get("questions") or {}).items() if s != "locked" or q in set(prev.get("locked") or [])}
+    states = {**old, **{q: s for q, s in report["status"].items()
+                                                    if s in FINAL_STATUSES or old.get(q) not in FINAL_STATUSES}}
+    meta = {
         "subject": subject,
         "approximate": approx,
         "source": taxonomy["source"],
         "fetchedAt": taxonomy["fetchedAt"],
         "model": OPENROUTER_MODEL,
+        "classifierVersion": CLASSIFIER_VERSION,
+        "updatedAt": _now(),
+        "questions": {q: states[q] for q in sorted(known) if q in states},
     }
-    (OUTPUT_DIR / f"{exam_id}.json").write_text(json.dumps(exam, ensure_ascii=False, indent=2), encoding="utf-8")
+    if prev.get("locked"):
+        meta["locked"] = prev["locked"]
+    if report["suspectEmpty"]:
+        meta["suspectEmpty"] = True  # the model emptied most classified questions: kept as they were, to re-run
+    if report["rejected"] or unknown:
+        meta["rejected"] = {**report["rejected"], **({"_unknownQuestions": unknown} if unknown else {})}
+    exam.setdefault("metadata", {})["topicTaxonomy"] = meta
+    meta["complete"] = is_complete(exam)
+    write_exam(exam_id, exam)
     usage = (data or {}).get("usage") or {}
-    return {"exam": exam_id, "subject": subject, "questions": len(exam.get("questions") or []),
-            "untagged": untagged, "cost": usage.get("cost") or 0}
+    pending = sorted(q for q, s in meta["questions"].items() if s not in FINAL_STATUSES)
+    return {"exam": exam_id, "subject": subject, "questions": len(known), "untagged": report["untagged"],
+            "pending": pending, "complete": meta["complete"], "cost": usage.get("cost") or 0}
+
+
+def safe_classify(exam_id: str, taxonomy: dict) -> dict:
+    """classify(), with any failure (network, API) recorded in the exam JSON instead of stopping a batch."""
+    try:
+        return classify(exam_id, taxonomy)
+    except Exception as e:  # noqa: BLE001
+        try:
+            record_failure(exam_id, f"{type(e).__name__}: {e}")
+        except Exception:  # noqa: BLE001  (the JSON itself cannot be written: the error is still returned)
+            pass
+        return {"exam": exam_id, "error": f"{type(e).__name__}: {e}"}
 
 
 def estimate(exam_ids: list[str], taxonomy: dict) -> None:
@@ -251,7 +393,11 @@ def main() -> None:
     ap.add_argument("exam_ids", nargs="*")
     ap.add_argument("--all", action="store_true", help="every exam in data/output")
     ap.add_argument("--estimate", action="store_true", help="only print the estimated cost")
-    ap.add_argument("--skip-done", action="store_true", help="skip exams that already have topics")
+    ap.add_argument("--skip-done", action="store_true",
+                    help="skip exams whose every question already has a final outcome (classified, no_match or locked)")
+    ap.add_argument("--stale", action="store_true",
+                    help="with --skip-done, also redo exams classified with another taxonomy fetch or classifier version")
+    ap.add_argument("--dry-run", action="store_true", help="only list the exams that would be classified")
     ap.add_argument("--workers", type=int, default=6)
     args = ap.parse_args()
 
@@ -260,13 +406,20 @@ def main() -> None:
     if args.all:
         ids = sorted(p.stem for p in OUTPUT_DIR.glob("exam_*.json") if not p.stem.endswith(".criteria"))
     if args.skip_done:
-        ids = [i for i in ids if "topicTaxonomy" not in (_load(i)[0].get("metadata") or {})]
+        def todo(i: str) -> bool:
+            exam = _load(i)[0]
+            # A subject without a topic list cannot be classified: nothing to redo.
+            return exam_subject(exam)[0] in taxonomy["subjects"] and not is_done(exam, taxonomy, args.stale)
+        ids = [i for i in ids if todo(i)]
+    if args.dry_run:
+        print(json.dumps({"exams": len(ids), "ids": ids}, ensure_ascii=False))
+        return None
     if args.estimate:
         return estimate(ids, taxonomy)
 
     total = 0.0
     with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-        for res in pool.map(lambda i: classify(i, taxonomy), ids):
+        for res in pool.map(lambda i: safe_classify(i, taxonomy), ids):
             total += res.get("cost") or 0
             print(json.dumps(res, ensure_ascii=False), flush=True)
     print(json.dumps({"done": len(ids), "costUsd": round(total, 4)}), flush=True)

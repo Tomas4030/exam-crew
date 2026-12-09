@@ -282,7 +282,7 @@ export default function ExamList() {
           <a href="/api/exams/export-all" download className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#0b66f6] px-5 text-sm font-semibold text-[#0b66f6] transition hover:bg-[#eef5ff]">
             <DownloadIcon /> Download todos
           </a>
-          <a href="/api/exams/export-site" download title="Site de exercícios pronto a copiar para examesnacionais.com.pt/exercicios/" className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#0b66f6] px-5 text-sm font-semibold text-[#0b66f6] transition hover:bg-[#eef5ff]">
+          <a href="/api/exams/export-site" title="Site de exercícios pronto a copiar para examesnacionais.com.pt/exercicios/" className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#0b66f6] px-5 text-sm font-semibold text-[#0b66f6] transition hover:bg-[#eef5ff]">
             <DownloadIcon /> Download site de exercícios
           </a>
           <button type="button" disabled={!selectedExportableCount || downloading} onClick={downloadSelected} className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#0b66f6] px-5 text-sm font-semibold text-white transition hover:bg-[#0052df] disabled:cursor-not-allowed disabled:bg-[#b8c5d8]">

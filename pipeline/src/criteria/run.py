@@ -465,10 +465,15 @@ def main() -> None:
 
     # Topic tagging uses the criteria text, so it runs here; a failure never fails the criteria step.
     try:
-        from ..topics.classify import classify, load_taxonomy
-        res = classify(args.exam_id, load_taxonomy())
-        report_progress("topics", res.get("error") or f"Tópicos: {res.get('questions', 0) - len(res.get('untagged') or [])} perguntas classificadas")
-    except Exception as e:  # noqa: BLE001
+        from ..topics.classify import load_taxonomy, safe_classify
+        res = safe_classify(args.exam_id, load_taxonomy())
+        if res.get("error"):
+            report_progress("topics", f"Tópicos falharam: {res['error']}")
+        else:
+            pending = len(res.get("pending") or [])
+            report_progress("topics", f"Tópicos: {res.get('questions', 0) - len(res.get('untagged') or [])} perguntas classificadas"
+                            + (f"; {pending} por classificar (repete com --skip-done)" if pending else ""))
+    except Exception as e:  # noqa: BLE001  (e.g. taxonomy.json missing)
         report_progress("topics", f"Tópicos falharam: {e}")
 
 

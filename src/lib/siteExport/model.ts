@@ -435,9 +435,10 @@ export function phaseName(phase: string): string {
   return phase === "ee" ? "Época especial" : phase ? `${phase}.ª fase` : "Fase única";
 }
 
+/** Throws when the topic list is missing or empty: without it every topic page would vanish from the export. */
 function loadTaxonomy(): Map<string, TaxTheme[]> {
   const out = new Map<string, TaxTheme[]>();
-  if (!fs.existsSync(TAXONOMY_FILE)) return out;
+  if (!fs.existsSync(TAXONOMY_FILE)) throw new Error(`Falta a lista de temas (${TAXONOMY_FILE}): corre pipeline/scripts/fetch_taxonomy.py`);
   const tax = JSON.parse(fs.readFileSync(TAXONOMY_FILE, "utf-8"));
   for (const [name, s] of Object.entries<AnyObj>(tax.subjects || {})) {
     const themes: TaxTheme[] = [];
@@ -446,6 +447,7 @@ function loadTaxonomy(): Map<string, TaxTheme[]> {
     }
     out.set(name, themes);
   }
+  if (!out.size) throw new Error(`A lista de temas (${TAXONOMY_FILE}) não tem disciplinas`);
   return out;
 }
 
