@@ -93,3 +93,39 @@ def test_inherited_topic_missing_from_list_is_dropped() -> None:
     ex["questions"][0]["topics"] = [{"id": "gone.10.x", "grade": "10", "theme": "x", "topic": "x"}] + OLD
     apply_topics(ex, {}, TOPICS)
     assert ex["questions"][0]["topics"] == OLD
+
+
+def test_earlier_curriculum_topics_are_added_after_current_and_marked() -> None:
+    from src.topics.classify import build_prompt, legacy_curricula
+
+    tax = {"subjects": {"Matemática B": {"grades": {"11": {"themes": [
+        {"title": "Probabilidade", "topics": [{"id": "matematica-b.11.p.laplace", "title": "Laplace", "items": ["regra"]}]}]}}}}}
+    from src.topics.classify import topic_index
+    idx = topic_index(tax, "Matemática B")
+    ids = list(idx)
+    assert ids[0] == "matematica-b.11.p.laplace" and not idx[ids[0]].get("curriculum")
+    legacy = [i for i in ids if idx[i].get("curriculum") == "programa-2001"]
+    assert "matematica-b.p2001.otimizacao.programacao-linear" in legacy
+    assert legacy_curricula("Matemática A") == []
+    p = build_prompt({"questions": []}, idx, None, "Matemática B")
+    assert "[programa anterior]" in p and "Usa-os só quando nenhum tópico atual" in p
+
+
+def test_classified_legacy_topic_keeps_its_curriculum() -> None:
+    topics = {**TOPICS, "x.p2001.a.b": {"id": "x.p2001.a.b", "grade": "11", "theme": "T (programa de 2001)",
+                                        "topic": "Programação linear", "items": [], "curriculum": "programa-2001"}}
+    ex = _exam()
+    apply_topics(ex, {"q1": ["x.p2001.a.b"]}, topics)
+    assert ex["questions"][0]["topics"][0]["curriculum"] == "programa-2001"
+    apply_topics(ex, {"q2": ["mat.11.trig.razoes"]}, topics)
+    assert "curriculum" not in ex["questions"][1]["topics"][0]
+
+
+def test_stale_detects_changed_earlier_curriculum() -> None:
+    from src.topics.classify import CLASSIFIER_VERSION, curricula_hash
+
+    meta = {"subject": "Matemática B", "fetchedAt": "f", "classifierVersion": CLASSIFIER_VERSION, "curriculaHash": "outro"}
+    assert not is_done(_exam(meta), {"fetchedAt": "f"}, stale=True)
+    assert is_done(_exam({**meta, "curriculaHash": curricula_hash("Matemática B")}), {"fetchedAt": "f"}, stale=True)
+    # subjects without an earlier curriculum: an exam classified before the field existed is not stale
+    assert is_done(_exam({"subject": "Matemática A", "fetchedAt": "f", "classifierVersion": CLASSIFIER_VERSION}), {"fetchedAt": "f"}, stale=True)

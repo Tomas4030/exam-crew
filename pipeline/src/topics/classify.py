@@ -10,6 +10,7 @@ data/output/<exam_id>.json as questions[].topics and metadata.topicTaxonomy.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -28,7 +29,10 @@ from ..tools.vision_tool import _parse_json, _post_with_retries
 TAXONOMY_PATH = Path(__file__).resolve().parents[2] / "data" / "taxonomy.json"
 MAX_TOPICS = 3
 # Bump when the prompt or the rules change in a way that should allow a re-run (see --skip-done --stale).
-CLASSIFIER_VERSION = "2026-12-09"
+CLASSIFIER_VERSION = "2026-12-09b"
+# Earlier curricula (e.g. Matemática B, programa de 2001): contents still in past exams but absent from the
+# current Aprendizagens Essenciais. Hand-made from the official documents named in each file.
+CURRICULA_DIR = Path(__file__).resolve().parent / "curricula"
 
 # Exam code -> taxonomy subject. PLNM / Português Língua Segunda have no page on the site:
 # they are tagged against Português (same domains) and marked approximate.
@@ -125,12 +129,40 @@ def _plain(text) -> str:
     return " ".join("".join(c for c in t if not unicodedata.combining(c)).split())
 
 
+def legacy_curricula(subject: str) -> list[dict]:
+    """Earlier-curriculum files for a subject (see CURRICULA_DIR)."""
+    out = []
+    for p in sorted(CURRICULA_DIR.glob("*.json")):
+        c = json.loads(p.read_text(encoding="utf-8"))
+        if c.get("subject") != subject:
+            continue
+        for th in c.get("themes") or []:
+            if not (th.get("id") and th.get("title") and th.get("grade") and th.get("topics")):
+                raise ValueError(f"{p.name}: tema incompleto (id, title, grade e topics são obrigatórios): {th.get('id')}")
+        out.append(c)
+    return out
+
+
+def curricula_hash(subject: str | None) -> str:
+    """Fingerprint of the earlier-curriculum files of a subject: editing one makes --stale redo its exams."""
+    data = json.dumps(legacy_curricula(subject) if subject else [], ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(data.encode("utf-8")).hexdigest()[:12]
+
+
 def topic_index(taxonomy: dict, subject: str) -> dict[str, dict]:
+    """Current topics first, then the earlier-curriculum topics (marked with "curriculum")."""
     out = {}
     for grade, g in taxonomy["subjects"][subject]["grades"].items():
         for th in g["themes"]:
             for tp in th["topics"]:
                 out[tp["id"]] = {"id": tp["id"], "grade": grade, "theme": th["title"], "topic": tp["title"], "items": tp["items"]}
+    for c in legacy_curricula(subject):
+        for th in c["themes"]:
+            for tp in th["topics"]:
+                if tp["id"] in out:
+                    raise ValueError(f"id do currículo anterior repetido: {tp['id']}")
+                out[tp["id"]] = {"id": tp["id"], "grade": th["grade"], "theme": th["title"], "topic": tp["title"],
+                                 "items": tp["items"], "curriculum": c["curriculum"]}
     return out
 
 
@@ -150,8 +182,12 @@ def _source_text(s: dict) -> str:
 def build_prompt(exam: dict, topics: dict[str, dict], criteria: dict | None, subject: str) -> str:
     # Full item lists: clipping them hid the items that tell periods/works apart.
     topic_lines = "\n".join(
-        f"{t['id']}: {t['grade']}.º | {t['theme']} | {t['topic']} — {'; '.join(t['items'])}" for t in topics.values()
+        f"{t['id']}: {'[programa anterior] ' if t.get('curriculum') else ''}{t['grade']}.º | {t['theme']} | {t['topic']} — {'; '.join(t['items'])}"
+        for t in topics.values()
     )
+    legacy_rule = ("- Tópicos marcados [programa anterior]: conteúdos de um programa antigo que já não estão nas Aprendizagens "
+                   "Essenciais. Usa-os só quando nenhum tópico atual da lista avalia esse conteúdo.\n"
+                   if any(t.get("curriculum") for t in topics.values()) else "")
     sources = {s.get("sourceId"): s for s in exam.get("sources") or []}
     crit = {it.get("questionId"): it for it in (criteria or {}).get("items") or [] if it.get("status") == "matched"}
     blocks = []
@@ -167,8 +203,8 @@ def build_prompt(exam: dict, topics: dict[str, dict], criteria: dict | None, sub
         if q["questionId"] in crit and crit[q["questionId"]].get("rawText"):
             parts.append("Critério: " + _clip(crit[q["questionId"]]["rawText"], 300))
         blocks.append("\n".join(parts))
-    rules = SUBJECT_RULES.get(subject, "")
-    return PROMPT.format(topics=topic_lines, max=MAX_TOPICS, rules=rules + "\n" if rules else "", questions="\n\n".join(blocks))
+    rules = legacy_rule + (SUBJECT_RULES[subject] + "\n" if SUBJECT_RULES.get(subject) else "")
+    return PROMPT.format(topics=topic_lines, max=MAX_TOPICS, rules=rules, questions="\n\n".join(blocks))
 
 
 def _load(exam_id: str) -> tuple[dict, dict | None]:
@@ -234,7 +270,7 @@ def apply_topics(exam: dict, answer: dict, topics: dict[str, dict]) -> dict:
         elif not ids:
             status[qid] = "invalid"  # only unknown ids: keep what the question had
         else:
-            q["topics"] = [{k: topics[i][k] for k in ("id", "grade", "theme", "topic")} for i in ids]
+            q["topics"] = [{k: topics[i][k] for k in ("id", "grade", "theme", "topic", "curriculum") if k in topics[i]} for i in ids]
             status[qid] = "classified"
     # An answer that empties most questions that had topics is not trusted: those keep their topics and stay pending.
     dropped = [qid for qid, s in status.items() if s == "no_match" and qid in had]
@@ -270,7 +306,8 @@ def is_done(exam: dict, taxonomy: dict, stale: bool = False) -> bool:
     if not stale:
         return True
     meta = exam["metadata"]["topicTaxonomy"]
-    return meta.get("fetchedAt") == taxonomy.get("fetchedAt") and meta.get("classifierVersion") == CLASSIFIER_VERSION
+    return (meta.get("fetchedAt") == taxonomy.get("fetchedAt") and meta.get("classifierVersion") == CLASSIFIER_VERSION
+            and meta.get("curriculaHash", curricula_hash(None)) == curricula_hash(meta.get("subject")))
 
 
 def write_exam(exam_id: str, exam: dict) -> None:
@@ -342,6 +379,7 @@ def classify(exam_id: str, taxonomy: dict) -> dict:
         "fetchedAt": taxonomy["fetchedAt"],
         "model": OPENROUTER_MODEL,
         "classifierVersion": CLASSIFIER_VERSION,
+        "curriculaHash": curricula_hash(subject),
         "updatedAt": _now(),
         "questions": {q: states[q] for q in sorted(known) if q in states},
     }
@@ -398,6 +436,7 @@ def main() -> None:
     ap.add_argument("--stale", action="store_true",
                     help="with --skip-done, also redo exams classified with another taxonomy fetch or classifier version")
     ap.add_argument("--dry-run", action="store_true", help="only list the exams that would be classified")
+    ap.add_argument("--subject", help='only exams of this taxonomy subject, e.g. "Matemática B"')
     ap.add_argument("--workers", type=int, default=6)
     args = ap.parse_args()
 
@@ -405,6 +444,8 @@ def main() -> None:
     ids = args.exam_ids
     if args.all:
         ids = sorted(p.stem for p in OUTPUT_DIR.glob("exam_*.json") if not p.stem.endswith(".criteria"))
+    if args.subject:
+        ids = [i for i in ids if exam_subject(_load(i)[0])[0] == args.subject]
     if args.skip_done:
         def todo(i: str) -> bool:
             exam = _load(i)[0]

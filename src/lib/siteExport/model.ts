@@ -10,6 +10,7 @@ type AnyObj = Record<string, any>;
 
 const OUTPUT_DIR = path.join(process.cwd(), "data", "output");
 const TAXONOMY_FILE = path.join(process.cwd(), "pipeline", "data", "taxonomy.json");
+const CURRICULA_DIR = path.join(process.cwd(), "pipeline", "src", "topics", "curricula");
 
 export interface Figure { src?: string; text?: string; caption: string }
 export interface Option { letter: string; text: string; image?: string; imageAlt?: string }
@@ -74,7 +75,10 @@ export interface Paper {
   versions: Exam[];
 }
 
-export interface TaxTheme { id: string; title: string; grade: string; topics: { id: string; title: string; items: string[] }[] }
+export interface Curriculum { label: string; note: string; sources: string[] }
+export interface TaxTheme { id: string; title: string; grade: string; topics: { id: string; title: string; items: string[] }[];
+  /** Set for themes of an earlier curriculum (pipeline/src/topics/curricula): not in the current Aprendizagens Essenciais. */
+  curriculum?: Curriculum }
 
 /** Every completed exam, reduced to what the public pages show. Older copies of a version are dropped. */
 export async function loadSiteData() {
@@ -448,6 +452,19 @@ function loadTaxonomy(): Map<string, TaxTheme[]> {
     out.set(name, themes);
   }
   if (!out.size) throw new Error(`A lista de temas (${TAXONOMY_FILE}) não tem disciplinas`);
+  // Earlier curricula go after the current themes, so the current topics keep their slugs.
+  if (fs.existsSync(CURRICULA_DIR)) {
+    for (const f of fs.readdirSync(CURRICULA_DIR).filter((n) => n.endsWith(".json")).sort()) {
+      const c = JSON.parse(fs.readFileSync(path.join(CURRICULA_DIR, f), "utf-8"));
+      const themes = out.get(c.subject);
+      if (!themes) continue;
+      const curriculum: Curriculum = { label: c.label, note: c.note, sources: c.sources || [] };
+      for (const th of c.themes || []) {
+        if (!th.id || !th.title || !th.grade || !th.topics?.length) throw new Error(`${f}: tema incompleto (id, title, grade, topics): ${th.id}`);
+        themes.push({ id: th.id, title: th.title, grade: String(th.grade), topics: th.topics, curriculum });
+      }
+    }
+  }
   return out;
 }
 

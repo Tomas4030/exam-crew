@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { Exam, Option, Paper, phaseName, phaseOrder, Question, TaxTheme } from "./model";
+import { Curriculum, Exam, Option, Paper, phaseName, phaseOrder, Question, TaxTheme } from "./model";
 import { SiteSubject, slugify } from "./subjects";
 import { interactionOf } from "./interact";
 
@@ -121,7 +121,7 @@ export function buildSite(papers: Paper[], taxonomy: Map<string, TaxTheme[]>, op
 
   // topic pages per subject page
   type TopicPage = { id: string; title: string; theme: string; grade: string; items: string[]; slug: string; url: string;
-    entries: { q: Question; e: Exam; p: Paper }[] };
+    curriculum?: Curriculum; entries: { q: Question; e: Exam; p: Paper }[] };
   const topicPages = new Map<string, Map<string, TopicPage>>();
   for (const [k, s] of subjects) {
     const pages = new Map<string, TopicPage>();
@@ -132,7 +132,7 @@ export function buildSite(papers: Paper[], taxonomy: Map<string, TaxTheme[]>, op
       for (let n = 2; used.has(slug); n++) slug = `${th.grade}-ano-${slugify(t.title)}-${n}`;
       used.add(slug);
       pages.set(t.id, { id: t.id, title: t.title, theme: th.title, grade: th.grade, items: t.items || [], slug,
-        url: `${subjectUrl(s.grade, s.subject)}tema/${slug}/`, entries: [] });
+        url: `${subjectUrl(s.grade, s.subject)}tema/${slug}/`, curriculum: th.curriculum, entries: [] });
     }
     // Questions are listed under their topics once: the version-1 entry of each paper.
     for (const p of s.papers) {
@@ -418,7 +418,8 @@ ${inc("rodape.php")}
   <ul class="ex-stats"><li><b>${t.entries.length}</b> ${t.entries.length === 1 ? "exercício" : "exercícios"}</li><li>Saiu em <b>${ts.exams}</b> de ${s.papers.length} exames</li>${ts.last ? `<li>Última vez: <b>${esc(ts.last)}</b></li>` : ""}</ul>
 </div></header>
 <div class="ex-wrap">
-  ${t.items.length ? `<details class="ex-box"><summary>${icon("lightbulb", "ex-i ex-i-sm")} O que este tema avalia (Aprendizagens Essenciais)</summary><ul>${t.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></details>` : ""}
+  ${t.curriculum ? `<p class="ex-note">${esc(t.curriculum.note)}</p>` : ""}
+  ${t.items.length ? `<details class="ex-box"><summary>${icon("lightbulb", "ex-i ex-i-sm")} O que este tema avalia (${esc(t.curriculum?.label || "Aprendizagens Essenciais")})</summary><ul>${t.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>${t.curriculum?.sources.length ? `<p class="ex-src">Fonte: ${t.curriculum.sources.map((u, i) => `<a href="${esc(u)}" rel="nofollow noopener" target="_blank">documento ${i + 1} (DGE)</a>`).join(", ")}</p>` : ""}</details>` : ""}
   ${filters(t.entries.map((x) => ({ year: x.p.year, choice: autoChecked(x.q) })))}
   <ol class="ex-qlist">${t.entries.map((x, i) => questionHtml(x.q, x.e, x.p, i + 1, true)).join("\n")}</ol>
   <section class="ex-section ex-related" aria-labelledby="ex-rel-h">
