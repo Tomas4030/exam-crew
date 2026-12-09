@@ -1,0 +1,670 @@
+import fs from "fs";
+import path from "path";
+import { Exam, Option, Paper, phaseName, phaseOrder, Question, TaxTheme } from "./model";
+import { SiteSubject, slugify } from "./subjects";
+import { interactionOf } from "./interact";
+
+/**
+ * The public exercise site: one index.php per page (static HTML, crawlable), wrapped by the host site's own head,
+ * navbar and footer through PHP includes, so the exported folder only needs to be copied to the server.
+ */
+export interface SiteOptions {
+  /** URL path the folder is served at, with slashes: "/exercicios/". */
+  base: string;
+  /** Origin for canonical URLs and the sitemap: "https://www.examesnacionais.com.pt". */
+  origin: string;
+}
+
+export interface SiteFile { name: string; content?: string; file?: string; /** convert the image to WebP */ webp?: boolean }
+
+/** Exam images ship as WebP (PNG crops are ~10x bigger). */
+export const webpName = (rel: string) => rel.replace(/\.(png|jpe?g)$/i, ".webp");
+
+const ICON_DIR = path.join(process.cwd(), "src", "site-export", "icons");
+const iconCache = new Map<string, string>();
+
+/** Inline Lucide SVG (no runtime dependency); decorative, hidden from screen readers. */
+function icon(name: string, cls = "ex-i"): string {
+  if (!iconCache.has(name)) {
+    const file = path.join(ICON_DIR, `${name}.svg`);
+    const raw = fs.existsSync(file) ? fs.readFileSync(file, "utf-8") : fs.readFileSync(path.join(ICON_DIR, "file-text.svg"), "utf-8");
+    iconCache.set(name, raw.replace(/<!--[\s\S]*?-->/g, "").replace(/\s*\n\s*/g, " ").replace(/class="[^"]*"/, "").trim());
+  }
+  return iconCache.get(name)!.replace("<svg", `<svg class="${cls}" aria-hidden="true" focusable="false"`);
+}
+
+// ---------- text ----------
+function esc(v: unknown): string {
+  return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** Exam text: escaped, math left for MathJax, **bold**, paragraphs and line breaks. */
+function fmt(text: string): string {
+  const parts = String(text || "")
+    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, "")
+    .split(/(\$\$[\s\S]*?\$\$|\$[^$]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\])/);
+  const html = parts.map((p, i) => (i % 2 ? esc(p) : esc(p)
+    .replace(/\*\*([\s\S]+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\n{2,}/g, "</p><p>")
+    .replace(/\n/g, "<br>"))).join("");
+  return `<p>${html}</p>`;
+}
+
+/** Short plain-text preview of a statement (summary line, meta description). */
+function plain(text: string, max: number): string {
+  const t = String(text || "")
+    .replace(/\$\$?([^$]*)\$\$?/g, "$1")
+    .replace(/\\[()[\]]/g, "")
+    .replace(/\\[a-zA-Z]+/g, " ")
+    .replace(/[{}^_*]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return t.length > max ? `${t.slice(0, max - 1).replace(/\s+\S*$/, "")}…` : t;
+}
+
+function plural(n: number, one: string, many: string) { return `${n} ${n === 1 ? one : many}`; }
+
+/** The first candidate that fits in max characters (search results cut longer titles and descriptions); else the last, cut at a word. */
+function fit(max: number, ...candidates: string[]): string {
+  const ok = candidates.find((c) => c.length <= max);
+  if (ok) return ok;
+  return cut(candidates[candidates.length - 1], max);
+}
+
+// Words a cut text must not end on ("A cidade medieval e a…").
+const DANGLING = /\s+(?:a|o|as|os|e|ou|de|da|do|das|dos|em|no|na|nos|nas|ao|aos|à|às|com|para|por|pelo|pela|um|uma|que|se|entre|sobre|sem)$/i;
+
+/** text cut at a word to at most max characters with "…", without a dangling word or an unclosed bracket. */
+function cut(text: string, max: number): string {
+  let s = text.slice(0, max - 1);
+  const space = s.lastIndexOf(" ");
+  if (space >= max / 2) s = s.slice(0, space);
+  for (let prev = ""; prev !== s;) {
+    prev = s;
+    for (const [open, close] of [["(", ")"], ["[", "]"], ["«", "»"]]) {
+      if (s.split(open).length > s.split(close).length) s = s.slice(0, s.lastIndexOf(open));
+    }
+    s = s.replace(/[\s,;:.–—/-]+$/, "").replace(DANGLING, "");
+  }
+  return (s || text.slice(0, max - 1)) + "…";
+}
+
+const TITLE_MAX = 65;
+const DESC_MAX = 160;
+
+const TYPE_LABEL: Record<string, string> = {
+  multiple_choice: "Escolha múltipla", multi_select: "Seleção múltipla", true_false: "Verdadeiro ou falso",
+  open_answer: "Resposta aberta", short_answer: "Resposta curta", fill_blank: "Completamento", essay: "Composição",
+  calculation: "Cálculo", proof: "Demonstração", matching: "Associação", ordering: "Ordenação",
+  document_analysis: "Análise de documentos",
+};
+
+// ---------- site ----------
+export function buildSite(papers: Paper[], taxonomy: Map<string, TaxTheme[]>, opt: SiteOptions): SiteFile[] {
+  const files: SiteFile[] = [];
+  const B = opt.base;
+  const abs = (u: string) => opt.origin.replace(/\/$/, "") + u;
+  const gradeUrl = (g: string) => `${B}${g}-ano/`;
+  const subjectUrl = (g: string, s: SiteSubject) => `${B}${g}-ano/${s.slug}/`;
+  const examUrl = (p: Paper, e: Exam) => `${subjectUrl(p.grade, p.subject)}${e.slug}/`;
+  const media = (e: Exam, rel: string) => `${B}media/${e.key}/${webpName(rel)}`;
+  const urls: string[] = [];
+
+  // subject pages: grade + subject slug
+  const subjects = new Map<string, { grade: string; subject: SiteSubject; papers: Paper[] }>();
+  for (const p of papers) {
+    const k = `${p.grade}|${p.subject.slug}`;
+    if (!subjects.has(k)) subjects.set(k, { grade: p.grade, subject: p.subject, papers: [] });
+    subjects.get(k)!.papers.push(p);
+  }
+  const grades = [...new Set([...subjects.values()].map((s) => s.grade))].sort((a, b) => +a - +b);
+
+  // topic pages per subject page
+  type TopicPage = { id: string; title: string; theme: string; grade: string; items: string[]; slug: string; url: string;
+    entries: { q: Question; e: Exam; p: Paper }[] };
+  const topicPages = new Map<string, Map<string, TopicPage>>();
+  for (const [k, s] of subjects) {
+    const pages = new Map<string, TopicPage>();
+    const themes = (s.subject.taxonomy && taxonomy.get(s.subject.taxonomy)) || [];
+    const used = new Set<string>();
+    for (const th of themes) for (const t of th.topics) {
+      let slug = `${th.grade}-ano-${slugify(t.title)}`;
+      for (let n = 2; used.has(slug); n++) slug = `${th.grade}-ano-${slugify(t.title)}-${n}`;
+      used.add(slug);
+      pages.set(t.id, { id: t.id, title: t.title, theme: th.title, grade: th.grade, items: t.items || [], slug,
+        url: `${subjectUrl(s.grade, s.subject)}tema/${slug}/`, entries: [] });
+    }
+    // Questions are listed under their topics once: the version-1 entry of each paper.
+    for (const p of s.papers) {
+      const e = p.versions[0];
+      for (const q of e.questions) for (const t of q.topics) pages.get(t.id)?.entries.push({ q, e, p });
+    }
+    for (const tp of pages.values()) tp.entries.sort((a, b) => b.p.year.localeCompare(a.p.year) || phaseOrder(a.p.phase) - phaseOrder(b.p.phase) || a.q.number.localeCompare(b.q.number, "pt", { numeric: true }));
+    topicPages.set(k, pages);
+  }
+  const topicUrl = (grade: string, s: SiteSubject, id: string) => topicPages.get(`${grade}|${s.slug}`)?.get(id);
+
+  // ----- page shell -----
+  function page(a: { path: string; title: string; description: string; crumbs: [string, string][]; body: string;
+    canonical?: string; noindex?: boolean }): SiteFile {
+    const canonical = abs(a.canonical || a.path);
+    if (!a.noindex && !a.canonical) urls.push(abs(a.path));
+    const ld = {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: a.crumbs.map(([name, url], i) => ({ "@type": "ListItem", position: i + 1, name, item: abs(url) })),
+    };
+    // The trail itself only goes to search engines (BreadcrumbList above); on the page, one link back up.
+    const up = a.crumbs.length > 2 ? a.crumbs[a.crumbs.length - 2] : null;
+    const back = up ? `<a class="ex-back" href="${esc(up[1])}">${icon("arrow-left", "ex-i ex-i-sm")} ${esc(up[0])}</a>` : "";
+    const inc = (f: string) => `<?php include $_SERVER['DOCUMENT_ROOT'] . '${B}_inc/${f}'; ?>`;
+    const html = `<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(a.title)}</title>
+<meta name="description" content="${esc(a.description)}">
+<link rel="canonical" href="${esc(canonical)}">
+${a.noindex ? '<meta name="robots" content="noindex, follow">\n' : ""}<meta property="og:locale" content="pt_PT">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(a.title)}">
+<meta property="og:description" content="${esc(a.description)}">
+<meta property="og:url" content="${esc(canonical)}">
+<meta property="og:site_name" content="Exames Nacionais">
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, "\\u003c")}</script>
+${inc("head.php")}
+</head>
+<body>
+${inc("topo.php")}
+<div class="ex" data-base="${esc(B)}">
+${a.body.replace("{{BACK}}", back)}
+</div>
+${inc("rodape.php")}
+</body>
+</html>
+`;
+    return { name: `${a.path.slice(B.length)}index.php`, content: html };
+  }
+
+  // How often each topic comes up: in how many of the subject's exams, the last year, and points per exam.
+  // (Points are not used: a question can count for several topics and recent exams have optional items.)
+  type TopicStat = { exams: number; recent: number; recentQ: number; last: string };
+  const topicStat = (t: TopicPage, papers: Paper[]): TopicStat => {
+    const top = Math.max(0, ...papers.map((p) => +p.year || 0));
+    const ids = new Set(t.entries.map((x) => x.p.id));
+    const recent = new Set(t.entries.filter((x) => +x.p.year >= top - 4).map((x) => x.p.id));
+    const recentQ = t.entries.filter((x) => +x.p.year >= top - 4).length;
+    return { exams: ids.size, recent: recent.size, recentQ, last: t.entries.reduce((y, x) => (x.p.year > y ? x.p.year : y), "") };
+  };
+  const nf = (n: number) => n.toLocaleString("pt-PT");
+
+  const subjectStats = (papers: Paper[]) => {
+    const years = papers.map((p) => +p.year).filter(Boolean);
+    const questions = papers.reduce((n, p) => n + p.versions[0].questions.length, 0);
+    return { exams: papers.length, questions, from: years.length ? Math.min(...years) : 0, to: years.length ? Math.max(...years) : 0 };
+  };
+
+  function subjectCard(grade: string, s: SiteSubject, ps: Paper[]): string {
+    const st = subjectStats(ps);
+    const span = st.from ? (st.from === st.to ? `em ${st.from}` : `entre ${st.from} e ${st.to}`) : "";
+    return `<a class="ex-card" href="${esc(subjectUrl(grade, s))}" style="--c:${s.color}">
+  <span class="ex-card-head"><span class="ex-ico">${icon(s.icon)}</span><span><strong>${esc(s.name)}</strong><small>${s.code ? `Prova ${esc(s.code)} · ` : ""}${esc(grade)}.º ano</small></span></span>
+  <span class="ex-card-text">${plural(st.exams, "prova", "provas")} ${span}, ${plural(st.questions, "exercício", "exercícios")} para treinar</span>
+  <span class="ex-more">Ver exercícios ${icon("arrow-right", "ex-i ex-i-sm")}</span>
+</a>`;
+  }
+
+  const searchBox = (placeholder: string, scope = "") => `<form class="ex-search" role="search" action="${esc(B)}pesquisa/" data-scope="${esc(scope)}">
+  <label class="ex-sr" for="ex-q${scope ? "-" + esc(slugify(scope)) : ""}">Pesquisar</label>
+  ${icon("search")}<input id="ex-q${scope ? "-" + esc(slugify(scope)) : ""}" name="q" type="search" autocomplete="off" placeholder="${esc(placeholder)}">
+  <div class="ex-results" role="listbox" hidden></div>
+</form>`;
+
+  // ----- home -----
+  const all = [...subjects.values()];
+  const totalQ = papers.reduce((n, p) => n + p.versions[0].questions.length, 0);
+  const totalTopics = [...topicPages.values()].reduce((n, m) => n + [...m.values()].filter((t) => t.entries.length).length, 0);
+  const gradeSections = grades.map((g) => {
+    const list = all.filter((s) => s.grade === g).sort((a, b) => subjectStats(b.papers).questions - subjectStats(a.papers).questions);
+    return `<section class="ex-section" id="ano-${g}">
+  <h2>Exames do ${g}.º ano</h2>
+  <p class="ex-muted">${gradeBlurb(g)}</p>
+  <div class="ex-grid">${list.map((s) => subjectCard(g, s.subject, s.papers)).join("\n")}</div>
+</section>`;
+  }).join("\n");
+  const latestYear = Math.max(0, ...papers.map((p) => +p.year || 0));
+  const allYears = papers.map((p) => +p.year).filter(Boolean);
+  const firstYear = allYears.length ? Math.min(...allYears) : 0;
+  const nextExams = latestYear ? latestYear + 1 : 0;
+  const roundedQ = totalQ >= 1000 ? `mais de ${nf(Math.floor(totalQ / 1000) * 1000)}` : nf(totalQ);
+  files.push(page({
+    path: B,
+    title: "Exercícios de Exames Nacionais por Tema e Disciplina",
+    description: `Pratica ${roundedQ} exercícios de exames nacionais com soluções e critérios de classificação. Escolhe a disciplina${nextExams ? ` e prepara-te para os exames de ${nextExams}` : ""}.`,
+    crumbs: [["Exames Nacionais", "/"], ["Exercícios", B]],
+    body: `<header class="ex-hero">
+  <div class="ex-wrap">
+    <p class="ex-kicker">${icon("graduation-cap", "ex-i ex-i-sm")} Exames Nacionais</p>
+    <h1>Exercícios de exames nacionais por tema e disciplina</h1>
+    <p class="ex-lead">As perguntas dos exames nacionais do ensino secundário${firstYear ? ` desde ${firstYear}` : ""}, organizadas por disciplina e pelos temas das Aprendizagens Essenciais. Resolve, vê se acertaste e confirma com os critérios oficiais de classificação.</p>
+    <ul class="ex-stats"><li><b>${nf(totalQ)}</b> exercícios</li><li><b>${nf(papers.length)}</b> exames</li><li><b>${all.length}</b> disciplinas</li>${totalTopics ? `<li><b>${totalTopics}</b> temas</li>` : ""}</ul>
+    ${searchBox("Pesquisa um tema: números complexos, genética, Renascimento…")}
+  </div>
+</header>
+<div class="ex-wrap">
+  <nav class="ex-tabs" aria-label="Ano de escolaridade">${grades.map((g) => `<a href="${esc(gradeUrl(g))}">${g}.º ano</a>`).join("")}</nav>
+  <section class="ex-section ex-how" aria-labelledby="ex-how-h">
+    <h2 id="ex-how-h">Como estudar com os exames</h2>
+    <ol class="ex-steps">
+      <li><strong>Escolhe um tema, não um exame.</strong> Em cada disciplina organizada por temas vês quais saíram em mais exames nos últimos cinco anos. Começa por esses.</li>
+      <li><strong>Resolve antes de ver a solução.</strong> Na maioria das perguntas de escolha, associação, ordenação e verdadeiro ou falso vês logo se acertaste. Nas de resposta escrita, escreve a tua resposta e compara com a solução.</li>
+      <li><strong>Lê os critérios oficiais.</strong> Mostram o que o classificador procura e quantos pontos vale cada parte da resposta. É aí que se percebe porque é que uma resposta perde pontos.</li>
+      <li><strong>Faz um exame completo no fim.</strong> Quando dominares os temas, resolve uma prova inteira para treinar a gestão do tempo.</li>
+    </ol>
+  </section>
+  ${gradeSections}
+</div>`,
+  }));
+
+  // ----- grade pages -----
+  for (const g of grades) {
+    const list = all.filter((s) => s.grade === g).sort((a, b) => a.subject.name.localeCompare(b.subject.name, "pt"));
+    files.push(page({
+      path: gradeUrl(g),
+      title: `Exercícios de Exames Nacionais do ${g}.º Ano por Disciplina`,
+      description: fit(DESC_MAX,
+        `Exercícios dos exames nacionais do ${g}.º ano por disciplina e por tema: ${list.map((s) => s.subject.name).join(", ")}. Com soluções e critérios oficiais.`,
+        `Exercícios dos exames nacionais do ${g}.º ano em ${list.length} disciplinas, como ${list.slice(0, 4).map((s) => s.subject.name).join(", ")}. Com soluções e critérios oficiais.`,
+        `Exercícios dos exames nacionais do ${g}.º ano em ${list.length} disciplinas, por tema e por exame, com soluções e critérios oficiais.`),
+      crumbs: [["Exames Nacionais", "/"], ["Exercícios", B], [`${g}.º ano`, gradeUrl(g)]],
+      body: `<header class="ex-hero ex-hero-sm"><div class="ex-wrap">{{BACK}}
+  <h1>Exercícios de exames nacionais do ${g}.º ano</h1>
+  <p class="ex-lead">${gradeBlurb(g)} Escolhe a disciplina.</p>
+  ${searchBox(`Pesquisa um tema do ${g}.º ano…`, `${g}`)}
+</div></header>
+<div class="ex-wrap"><div class="ex-grid">${list.map((s) => subjectCard(g, s.subject, s.papers)).join("\n")}</div></div>`,
+    }));
+  }
+
+  // ----- topic titles -----
+  // Worked out once, over every topic of the taxonomy in a fixed order (subject, then slug), so a title
+  // doesn't change between exports when exams are added. The title names the subject ("Compreensão" is a
+  // topic of every language) and a long topic name is shortened, never the subject at the end.
+  const topicTitles = new Map<TopicPage, string>();
+  const sharedTopicNames = new Set<string>();
+  {
+    const used = new Set<string>();
+    const seenName = new Map<string, string>();
+    const withSuffix = (name: string, suffix: string) => {
+      const room = TITLE_MAX - suffix.length;
+      return name.length <= room ? name + suffix : cut(name, room) + suffix;
+    };
+    for (const k of [...topicPages.keys()].sort()) {
+      const subject = subjects.get(k)!.subject;
+      for (const t of [...topicPages.get(k)!.values()].sort((a, b) => a.slug.localeCompare(b.slug))) {
+        const nameKey = `${t.title}|${t.grade}`;
+        if (seenName.has(nameKey) && seenName.get(nameKey) !== k) sharedTopicNames.add(nameKey);
+        seenName.set(nameKey, k);
+        const g = `${t.grade}.º Ano`;
+        let title = [`${t.title} ${g} – Exercícios de ${subject.name}`, `${t.title} ${g} – ${subject.name}`, `${t.title} – ${subject.name}`]
+          .find((o) => o.length <= TITLE_MAX && !used.has(o))
+          || [withSuffix(t.title, ` – ${subject.name}`), withSuffix(t.title, ` – ${subject.name} ${g}`), withSuffix(t.title, ` – ${t.theme}`)]
+            .find((o) => o.length <= TITLE_MAX && !used.has(o))
+          || withSuffix(t.title, ` – ${subject.name} ${g}`);
+        for (let n = 2; used.has(title); n++) title = withSuffix(t.title, ` – ${subject.name} ${g} (${n})`);
+        used.add(title);
+        topicTitles.set(t, title);
+      }
+    }
+  }
+
+  // ----- subject, topic and exam pages -----
+  for (const [k, s] of subjects) {
+    const { grade, subject } = s;
+    const sUrl = subjectUrl(grade, subject);
+    const st = subjectStats(s.papers);
+    const tps = [...topicPages.get(k)!.values()];
+    const withQ = tps.filter((t) => t.entries.length);
+    const stats = new Map(withQ.map((t) => [t.id, topicStat(t, s.papers)]));
+    const crumbsS: [string, string][] = [["Exames Nacionais", "/"], ["Exercícios", B], [`${grade}.º ano`, gradeUrl(grade)], [subject.name, sUrl]];
+
+    // by topic: grade → theme → topic cards
+    const themes = (subject.taxonomy && taxonomy.get(subject.taxonomy)) || [];
+    const byGrade = [...new Set(themes.map((t) => t.grade))];
+    const topicsHtml = withQ.length ? byGrade.map((g) => {
+      // One grid per grade (as the reference layout); the theme is a small label on each card.
+      const cards = themes.filter((t) => t.grade === g).flatMap((th) => th.topics.map((t) => tps.find((x) => x.id === t.id)!))
+        .filter((t) => t && t.entries.length);
+      if (!cards.length) return "";
+      return `<section class="ex-grade-block"><h2>${g}.º ano</h2><div class="ex-grid ex-grid-topics">${cards.map((t) => `<a class="ex-topic" href="${esc(t.url)}" data-search="${esc(`${t.title} ${t.theme} ${t.items.join(" ")}`.toLowerCase())}">
+  <small class="ex-topic-theme">${esc(t.theme)}</small><strong>${esc(t.title)}</strong><span>${plural(t.entries.length, "exercício", "exercícios")} · saiu em ${plural(stats.get(t.id)!.exams, "exame", "exames")}</span>
+</a>`).join("")}</div></section>`;
+    }).join("") : `<p class="ex-note">Os exercícios desta disciplina ainda não estão organizados por tema. Vê-os por exame.</p>`;
+
+    // The topics that come up most in the last five years of exams: what to study first.
+    const top = Math.max(0, ...s.papers.map((p) => +p.year || 0));
+    const recentPapers = s.papers.filter((p) => +p.year >= top - 4).length;
+    const ranked = withQ.filter((t) => stats.get(t.id)!.recent > 0)
+      .sort((a, b) => stats.get(b.id)!.recent - stats.get(a.id)!.recent || stats.get(b.id)!.recentQ - stats.get(a.id)!.recentQ || a.title.localeCompare(b.title, "pt")).slice(0, 8);
+    const rankHtml = ranked.length >= 3 && recentPapers >= 2 ? `<section class="ex-rank" aria-labelledby="ex-rank-h">
+      <h3 id="ex-rank-h">${icon("trending-up", "ex-i")} Os temas que mais saem</h3>
+      <p class="ex-muted">Em quantos dos ${recentPapers} exames de ${top - 4} a ${top} cada tema apareceu, e com quantas perguntas no total.</p>
+      <ol class="ex-rank-list">${ranked.map((t) => {
+        const ts = stats.get(t.id)!;
+        const pct = Math.round((100 * ts.recent) / recentPapers);
+        return `<li><a href="${esc(t.url)}"><span class="ex-rank-name"><strong>${esc(t.title)}</strong><small>${t.grade}.º ano · ${esc(t.theme)}</small></span><span class="ex-rank-bar" aria-hidden="true"><span style="width:${pct}%"></span></span><span class="ex-rank-n">${ts.recent} de ${recentPapers}<small>${plural(ts.recentQ, "pergunta", "perguntas")}</small></span></a></li>`;
+      }).join("")}</ol>
+    </section>` : "";
+
+    const years = [...new Set(s.papers.map((p) => p.year))].sort().reverse();
+    const examsHtml = `<ul class="ex-years">${years.map((y) => `<li class="ex-year"><span class="ex-year-n">${esc(y || "Sem ano")}</span><span class="ex-chips">${
+      s.papers.filter((p) => p.year === y).sort((a, b) => phaseOrder(a.phase) - phaseOrder(b.phase)).map((p) => `<a class="ex-chip" href="${esc(examUrl(p, p.versions[0]))}" title="${esc(`Exame Nacional de ${subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()}: ${p.versions[0].questions.length} perguntas`)}">${esc(phaseName(p.phase))}</a>`).join("")
+    }</span></li>`).join("")}</ul>`;
+
+    files.push(page({
+      path: sUrl,
+      title: fit(TITLE_MAX, `Exercícios de ${subject.name} ${grade}.º Ano – Exames Nacionais com Solução`,
+        `Exercícios de ${subject.name} ${grade}.º Ano – Exames Nacionais`, `Exercícios de ${subject.name} ${grade}.º Ano`),
+      description: fit(DESC_MAX, `Pratica ${nf(st.questions)} exercícios de exames nacionais de ${subject.name}${subject.code ? ` (Prova ${subject.code})` : ""}${st.from ? `, de ${st.from === st.to ? st.from : `${st.from} a ${st.to}`}` : ""}, ${withQ.length ? `organizados em ${withQ.length} temas, ` : ""}com soluções e critérios oficiais de classificação.`,
+        `Pratica ${nf(st.questions)} exercícios de exames nacionais de ${subject.name}, com soluções e critérios oficiais de classificação.`),
+      crumbs: crumbsS,
+      body: `<header class="ex-hero ex-hero-subject" style="--c:${subject.color}"><div class="ex-wrap ex-hero-grid">
+  <div>{{BACK}}
+    <p class="ex-kicker">${subject.code ? `Prova ${esc(subject.code)} · ` : ""}${grade}.º ano</p>
+    <h1>Exercícios de ${esc(subject.name)} – ${grade}.º ano</h1>
+    <p class="ex-lead">Exercícios dos exames nacionais de ${esc(subject.name)} ${st.from ? `de ${st.from} a ${st.to}` : ""}${withQ.length ? ", organizados pelos temas das Aprendizagens Essenciais" : ""}, com a solução e os critérios oficiais.</p>
+    <ul class="ex-stats"><li><b>${st.questions}</b> exercícios</li><li><b>${st.exams}</b> exames</li>${withQ.length ? `<li><b>${withQ.length}</b> temas</li>` : ""}</ul>
+    <div class="ex-hero-actions">
+      <a class="ex-btn" href="#exames">${icon("file-text", "ex-i ex-i-sm")} Ver exames</a>
+      ${withQ.length ? `<a class="ex-btn-light" href="#temas">${icon("layers", "ex-i ex-i-sm")} Ver temas</a>` : ""}
+    </div>
+  </div>
+  <span class="ex-hero-ico">${icon(subject.icon)}</span>
+</div></header>
+<div class="ex-wrap ex-subject">
+  <aside class="ex-side" id="exames" aria-labelledby="ex-exames-h">
+    <h2 id="ex-exames-h">${icon("file-text", "ex-i")} Exames</h2>
+    <p class="ex-muted">${plural(st.exams, "prova", "provas")}. Abre um exame para o resolver pergunta a pergunta.</p>
+    ${examsHtml}
+  </aside>
+  <section class="ex-main" id="temas" aria-labelledby="ex-temas-h">
+    <div class="ex-main-head"><h2 id="ex-temas-h">${icon("layers", "ex-i")} Temas</h2>
+    ${withQ.length ? `<label class="ex-filter-input">${icon("search", "ex-i ex-i-sm")}<span class="ex-sr">Filtrar temas</span><input type="search" placeholder="Filtrar temas de ${esc(subject.name)}…" data-filter-topics></label>` : ""}</div>
+    ${rankHtml}
+    ${topicsHtml}
+  </section>
+</div>`,
+    }));
+
+    for (const t of withQ) {
+      const ts = stats.get(t.id)!;
+      const lower = t.title.charAt(0).toLowerCase() + t.title.slice(1);
+      // Other topics of the same theme first, then the most frequent ones of the subject.
+      const related = [...withQ.filter((x) => x !== t && x.theme === t.theme && x.grade === t.grade),
+        ...ranked.filter((x) => x !== t && !(x.theme === t.theme && x.grade === t.grade))].slice(0, 6);
+      const seenIn = s.papers.filter((p) => t.entries.some((x) => x.p === p));
+      files.push(page({
+        path: t.url,
+        title: topicTitles.get(t)!,
+        description: fit(DESC_MAX,
+          `Pratica ${plural(t.entries.length, "exercício", "exercícios")} de ${lower} de ${subject.name}, retirados de exames nacionais, com soluções e critérios oficiais de classificação.`,
+          `Pratica ${plural(t.entries.length, "exercício", "exercícios")} de ${lower} de ${subject.name} (${t.grade}.º ano), de exames nacionais, com soluções e critérios oficiais.`,
+          `${plural(t.entries.length, "exercício", "exercícios")} de exames nacionais de ${subject.name}, ${t.grade}.º ano: ${lower}.`),
+        crumbs: [...crumbsS, [t.title, t.url]],
+        body: `<header class="ex-hero ex-hero-subject ex-hero-sm" style="--c:${subject.color}"><div class="ex-wrap">{{BACK}}
+  <p class="ex-kicker">${esc(subject.name)} · ${esc(t.theme)}</p>
+  <h1>Exercícios de ${esc(t.title)} – ${sharedTopicNames.has(`${t.title}|${t.grade}`) ? `${esc(subject.name)}, ` : ""}${t.grade}.º ano</h1>
+  <ul class="ex-stats"><li><b>${t.entries.length}</b> ${t.entries.length === 1 ? "exercício" : "exercícios"}</li><li>Saiu em <b>${ts.exams}</b> de ${s.papers.length} exames</li>${ts.last ? `<li>Última vez: <b>${esc(ts.last)}</b></li>` : ""}</ul>
+</div></header>
+<div class="ex-wrap">
+  ${t.items.length ? `<details class="ex-box"><summary>${icon("lightbulb", "ex-i ex-i-sm")} O que este tema avalia (Aprendizagens Essenciais)</summary><ul>${t.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></details>` : ""}
+  ${filters(t.entries.map((x) => ({ year: x.p.year, choice: autoChecked(x.q) })))}
+  <ol class="ex-qlist">${t.entries.map((x, i) => questionHtml(x.q, x.e, x.p, i + 1, true)).join("\n")}</ol>
+  <section class="ex-section ex-related" aria-labelledby="ex-rel-h">
+    <h2 id="ex-rel-h">Continua a estudar ${esc(subject.name)}</h2>
+    ${related.length ? `<div class="ex-grid ex-grid-topics">${related.map((x) => `<a class="ex-topic" href="${esc(x.url)}"><small class="ex-topic-theme">${esc(x.theme)}</small><strong>${esc(x.title)}</strong><span>${plural(x.entries.length, "exercício", "exercícios")}</span></a>`).join("")}</div>` : ""}
+    <p class="ex-muted ex-seen">${seenIn.length > 6 ? `Este tema saiu em ${seenIn.length} exames de ${esc(subject.name)}. Os mais recentes:` : "Este tema saiu nos exames:"} ${seenIn.slice(0, 6).map((p) => `<a href="${esc(examUrl(p, p.versions[0]))}">Exame de ${esc(p.year)}, ${esc(phaseName(p.phase).toLowerCase())}</a>`).join(", ")}.</p>
+  </section>
+</div>`,
+      }));
+    }
+
+    // exam pages: one per exam (the site keeps a single version)
+    for (const p of s.papers) {
+      const e = p.versions[0];
+      const url = examUrl(p, e);
+      const name = `${subject.name} ${p.year}${p.phase ? `, ${phaseName(p.phase).toLowerCase()}` : ""}`;
+      const groups = [...new Set(e.questions.map((q) => q.group))];
+      const list = groups.map((g) => {
+        const qs = e.questions.filter((q) => q.group === g);
+        return `${g ? `<li class="ex-group"><h2>${esc(g)}</h2></li>` : ""}${qs.map((q) => questionHtml(q, e, p, e.questions.indexOf(q) + 1, false)).join("\n")}`;
+      }).join("\n");
+      // Topics this exam covers, most questions first, and the other exams of the subject next to it.
+      const inExam = withQ.map((t) => ({ t, n: t.entries.filter((x) => x.p === p).length })).filter((x) => x.n).sort((a, b) => b.n - a.n);
+      const idx = s.papers.indexOf(p);
+      const near = s.papers.filter((x, i) => x !== p && Math.abs(i - idx) <= 3).slice(0, 6);
+      files.push(page({
+        path: url,
+        title: fit(TITLE_MAX, `Exame Nacional de ${name} – Perguntas e Soluções`, `Exame Nacional de ${name} – Soluções`, `Exame Nacional de ${name}`, `Exame de ${name}`),
+        description: fit(DESC_MAX, `Resolve as ${e.questions.length} perguntas do Exame Nacional de ${name}${subject.code ? ` (Prova ${subject.code})` : ""}, com a resposta e os critérios oficiais de classificação.`,
+          `Resolve as ${e.questions.length} perguntas do Exame Nacional de ${name}, com a resposta e os critérios oficiais.`),
+        crumbs: [...crumbsS, [`${p.year} ${phaseName(p.phase).toLowerCase()}`, url]],
+        body: `<header class="ex-hero ex-hero-subject ex-hero-sm" style="--c:${subject.color}"><div class="ex-wrap">{{BACK}}
+  <p class="ex-kicker">${subject.code ? `Prova ${esc(subject.code)} · ` : ""}${grade}.º ano</p>
+  <h1>Exame Nacional de ${esc(name)}</h1>
+  <ul class="ex-stats"><li><b>${e.questions.length}</b> perguntas</li>${inExam.length ? `<li><b>${inExam.length}</b> temas</li>` : ""}</ul>
+  <div class="ex-hero-actions">
+    ${e.sourceUrl ? `<a class="ex-btn-light" href="${esc(e.sourceUrl)}" target="_blank" rel="noopener nofollow">${icon("file-text", "ex-i ex-i-sm")} Enunciado (PDF)</a>` : ""}
+    ${e.criteriaUrl ? `<a class="ex-btn-light" href="${esc(e.criteriaUrl)}" target="_blank" rel="noopener nofollow">${icon("list-checks", "ex-i ex-i-sm")} Critérios (PDF)</a>` : ""}
+  </div>
+</div></header>
+<div class="ex-wrap">
+  ${filters(e.questions.map((q) => ({ year: "", choice: autoChecked(q) })))}
+  <ol class="ex-qlist">${list}</ol>
+  <section class="ex-section ex-related" aria-labelledby="ex-rel-h">
+    ${inExam.length ? `<h2 id="ex-rel-h">Temas que saíram neste exame</h2>
+    <div class="ex-grid ex-grid-topics">${inExam.slice(0, 9).map(({ t, n }) => `<a class="ex-topic" href="${esc(t.url)}"><small class="ex-topic-theme">${esc(t.theme)}</small><strong>${esc(t.title)}</strong><span>${plural(n, "pergunta", "perguntas")} neste exame · ${plural(t.entries.length, "exercício", "exercícios")} no total</span></a>`).join("")}</div>` : `<h2 id="ex-rel-h">Mais exames de ${esc(subject.name)}</h2>`}
+    ${near.length ? `<p class="ex-muted ex-seen">Outros exames de ${esc(subject.name)}: ${near.map((x) => `<a href="${esc(examUrl(x, x.versions[0]))}">${esc(x.year)} ${esc(phaseName(x.phase).toLowerCase())}</a>`).join(", ")}.</p>` : ""}
+  </section>
+</div>`,
+      }));
+    }
+  }
+
+  // ----- search page (works without the dropdown script too) -----
+  files.push(page({
+    path: `${B}pesquisa/`,
+    noindex: true,
+    title: "Pesquisar temas e exames | Exames Nacionais",
+    description: "Pesquisa temas, disciplinas e exames nacionais.",
+    crumbs: [["Exames Nacionais", "/"], ["Exercícios", B], ["Pesquisa", `${B}pesquisa/`]],
+    body: `<header class="ex-hero ex-hero-sm"><div class="ex-wrap"><h1>Pesquisar</h1>${searchBox("Tema, disciplina ou exame…")}</div></header>
+<div class="ex-wrap"><ol class="ex-search-page" data-search-page></ol></div>`,
+  }));
+
+  // ----- search index -----
+  const index: unknown[] = [];
+  for (const [k, s] of subjects) {
+    const st = subjectStats(s.papers);
+    index.push({ k: "d", t: s.subject.name, s: `${s.grade}.º ano · ${st.questions} exercícios`, u: subjectUrl(s.grade, s.subject), g: s.grade });
+    for (const t of topicPages.get(k)!.values()) {
+      if (!t.entries.length) continue;
+      index.push({ k: "t", t: t.title, s: `${s.subject.name} · ${t.grade}.º ano · ${t.theme}`, u: t.url, g: s.grade, n: t.entries.length,
+        w: `${t.theme} ${t.items.join(" ")}`.slice(0, 600) });
+    }
+    for (const p of s.papers) {
+      index.push({ k: "e", t: `${s.subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()}`, s: `Exame nacional · ${s.grade}.º ano${p.code ? ` · Prova ${p.code}` : ""}`,
+        u: examUrl(p, p.versions[0]), g: s.grade });
+    }
+  }
+  files.push({ name: "assets/pesquisa.json", content: JSON.stringify(index) });
+
+  // ----- media, static assets, sitemap -----
+  for (const p of papers) for (const e of p.versions) for (const [rel, file] of e.assets) files.push({ name: `media/${e.key}/${webpName(rel)}`, file, webp: webpName(rel) !== rel });
+  const STATIC = path.join(process.cwd(), "src", "site-export");
+  files.push({ name: "assets/ex.css", file: path.join(STATIC, "ex.css") });
+  files.push({ name: "assets/ex.js", file: path.join(STATIC, "ex.js") });
+  for (const f of ["head.php", "topo.php", "rodape.php"]) {
+    files.push({ name: `_inc/${f}`, content: fs.readFileSync(path.join(STATIC, "inc", f), "utf-8").replace(/\{\{BASE\}\}/g, B) });
+  }
+  files.push({ name: "_inc/.htaccess", content: "Require all denied\n" });
+  files.push({ name: "LEIA-ME.txt", content: readme(opt, files.length) });
+  files.push({
+    name: "sitemap.xml",
+    content: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${esc(u)}</loc></url>`).join("\n")}\n</urlset>\n`,
+  });
+  return files;
+
+  // ----- pieces -----
+  function filters(rows: { year: string; choice: boolean }[]): string {
+    const years = [...new Set(rows.map((r) => +r.year).filter(Boolean))];
+    const buckets = new Map<number, number[]>();
+    for (const y of years) {
+      const start = Math.floor((y - 1) / 5) * 5 + 1;
+      if (!buckets.has(start)) buckets.set(start, []);
+      buckets.get(start)!.push(y);
+    }
+    const periods = [...buckets.entries()].sort((a, b) => a[0] - b[0]).map(([start, ys]) => {
+      const n = rows.filter((r) => +r.year >= start && +r.year <= start + 4).length;
+      const lo = Math.min(...ys), hi = Math.max(...ys);
+      return `<button type="button" class="ex-pill" data-period="${start}-${start + 4}">${lo === hi ? lo : `${lo}–${hi}`} <small>${n}</small></button>`;
+    });
+    const nChoice = rows.filter((r) => r.choice).length;
+    const kinds = nChoice && nChoice < rows.length
+      ? `<div class="ex-pills" data-group="kind"><button type="button" class="ex-pill" aria-pressed="true" data-kind="">Todos os tipos</button><button type="button" class="ex-pill" data-kind="choice">Correção automática <small>${nChoice}</small></button><button type="button" class="ex-pill" data-kind="open">Resposta escrita <small>${rows.length - nChoice}</small></button></div>`
+      : "";
+    return `<div class="ex-filters">
+  ${periods.length > 1 ? `<div class="ex-pills" data-group="period"><button type="button" class="ex-pill" aria-pressed="true" data-period="">Todos os anos</button>${periods.join("")}</div>` : ""}
+  ${kinds}
+  <p class="ex-progress"><span data-done>0</span>/<span data-total>${rows.length}</span> feitos <span class="ex-bar"><span></span></span></p>
+</div>`;
+  }
+
+  function questionHtml(q: Question, e: Exam, p: Paper, n: number, fromTopic: boolean): string {
+    // Labels repeat across groups (Grupo I 1., Grupo II 1.), so exam anchors use the position in the exam.
+    const anchor = fromTopic ? `exercicio-${n}` : `pergunta-${n}`;
+    // On exam pages the group is the heading above, so the item number alone ("2.1") is enough.
+    const short = q.number || q.label.replace(/^.*item\s*/i, "") || String(n);
+    const sourceLine = fromTopic
+      ? `<a href="${esc(examUrl(p, e))}#pergunta-${e.questions.indexOf(q) + 1}">Exame Nacional ${esc(p.year)}, ${esc(phaseName(p.phase).toLowerCase())}</a> — ${/item/i.test(q.label) ? "" : "item "}${esc(q.label)}`
+      : `${esc(TYPE_LABEL[q.type] || "Pergunta")}${q.points ? ` · ${esc(q.points)} pontos` : ""}`;
+    // Alt text says what the image is and where it comes from ("Documento 2 — pergunta 3.1 do Exame Nacional de…").
+    const where = `Exame Nacional de ${p.subject.name} ${p.year}${p.phase ? `, ${phaseName(p.phase).toLowerCase()}` : ""}`;
+    const figAlt = (caption: string) => `${caption ? `${caption} — ` : "Imagem da "}pergunta ${q.number || q.label} do ${where}`;
+    const optAlt = (o: Option) => o.imageAlt || `Opção ${o.letter} da pergunta ${q.number || q.label} do ${where}`;
+    const figs = q.figures.map((f) => f.text
+      ? `<figure class="ex-excerpt">${f.caption ? `<figcaption>${esc(f.caption)}</figcaption>` : ""}${fmt(f.text)}</figure>`
+      : `<figure class="ex-fig"><img src="${esc(media(e, f.src!))}" alt="${esc(figAlt(f.caption || ""))}" loading="lazy">${f.caption ? `<figcaption>${esc(f.caption)}</figcaption>` : ""}</figure>`).join("");
+    const optHtml = (o: Option, id: string) => `<li><button type="button" class="ex-opt" data-l="${esc(id)}"><span class="ex-l">${esc(o.letter)}</span><span class="ex-otext">${o.text ? fmt(o.text) : ""}${o.image ? `<img src="${esc(media(e, o.image))}" alt="${esc(optAlt(o))}" loading="lazy">` : ""}</span></button></li>`;
+    // A row of small buttons (one choice per row): sub-items, matching slots and true/false statements.
+    const row = (label: string, stem: string, choices: { id: string; text: string }[]) =>
+      `<div class="ex-part"><div class="ex-part-n"><b>${esc(label)}</b>${stem ? `<div class="ex-part-stem">${fmt(stem)}</div>` : ""}</div><ol class="ex-opts ex-opts-row" data-multi="0">${choices.map((c) => `<li><button type="button" class="ex-opt ex-opt-sm" data-l="${esc(c.id)}"><span class="ex-l">${esc(c.text)}</span></button></li>`).join("")}</ol></div>`;
+    const choiceKey = choiceKeyOf(q);
+    const how = interactionOf(q, choiceKey);
+    let opts = "";
+    let correct = "";
+    let hint = "";
+    if (how.kind === "choice") {
+      correct = choiceKey;
+      opts = q.parts
+        ? `<div class="ex-parts">${q.parts.map((pt) => `<div class="ex-part"><div class="ex-part-n"><b>${esc(pt.n)}.</b>${pt.stem ? `<div class="ex-part-stem">${fmt(pt.stem)}</div>` : ""}</div><ol class="ex-opts" data-multi="0">${pt.options.map((o) => optHtml(o, `${pt.n}:${o.letter}`)).join("")}</ol></div>`).join("")}</div>`
+        : `<ol class="ex-opts" data-multi="${q.multi ? 1 : 0}">${q.options.map((o) => optHtml(o, o.letter)).join("")}</ol>`;
+      hint = q.parts ? "Escolhe uma opção em cada alínea." : q.multi ? `Escolhe ${correct ? correct.split(",").length : "as"} opções.` : "Escolhe uma opção.";
+    } else if (how.kind === "pairs") {
+      correct = Object.entries(how.key).map(([s, v]) => `${s}:${v}`).join(",");
+      const colB = `<ol class="ex-colb">${how.values.map((o) => `<li><span class="ex-l">${esc(o.letter)}</span><span class="ex-otext">${o.text ? fmt(o.text) : ""}${o.image ? `<img src="${esc(media(e, o.image))}" alt="${esc(optAlt(o))}" loading="lazy">` : ""}</span></li>`).join("")}</ol>`;
+      opts = `${colB}<div class="ex-parts">${how.slots.map((s) => row(s.id, s.text, how.values.map((o) => ({ id: `${s.id}:${o.letter}`, text: o.letter })))).join("")}</div>`;
+      hint = "Associa cada elemento à opção certa.";
+    } else if (how.kind === "tf") {
+      correct = Object.entries(how.key).map(([l, v]) => `${l}:${v}`).join(",");
+      opts = `<div class="ex-parts">${q.options.filter((o) => o.letter).map((o) => row(o.letter, o.text, [{ id: `${o.letter}:V`, text: "V" }, { id: `${o.letter}:F`, text: "F" }])).join("")}</div>`;
+      hint = "Marca cada afirmação como verdadeira (V) ou falsa (F).";
+    } else if (how.kind === "order") {
+      opts = `<ol class="ex-opts" data-order="${esc(how.key.join(","))}">${q.options.filter((o) => o.letter).map((o) => `<li><button type="button" class="ex-opt" data-l="${esc(o.letter)}"><span class="ex-l">${esc(o.letter)}</span><span class="ex-otext">${o.text ? fmt(o.text) : ""}</span><span class="ex-pos" aria-hidden="true"></span></button></li>`).join("")}</ol><p class="ex-seq" aria-live="polite"></p>`;
+      hint = "Clica nas opções pela ordem certa. Clica outra vez para desfazer.";
+    } else {
+      opts = `${q.options.length ? `<ol class="ex-colb">${q.options.map((o) => `<li><span class="ex-l">${esc(o.letter)}</span><span class="ex-otext">${o.text ? fmt(o.text) : ""}</span></li>`).join("")}</ol>` : ""}<label class="ex-write"><span>A tua resposta</span><textarea rows="${/essay/.test(q.type) ? 8 : /short|fill/.test(q.type) ? 2 : 4}" placeholder="Escreve aqui e depois compara com a solução. Fica guardado neste browser."></textarea></label>`;
+      hint = "";
+    }
+    const sol = q.answer || q.criterion
+      ? `${q.answer ? `<p class="ex-key">Resposta: ${q.isChoice || how.kind !== "open" ? `<b>${esc(q.answer)}</b></p>` : `</p>${fmt(q.answer)}`}` : ""}${q.criterion ? `<div class="ex-crit"><h4>Critérios de classificação${q.criterionPoints ? ` (${esc(q.criterionPoints)} pontos)` : ""}</h4>${fmt(q.criterion.replace(/;\s+/g, ";\n"))}</div>` : ""}`
+      : `<p class="ex-muted">Os critérios desta pergunta não estão disponíveis. Consulta o PDF oficial dos critérios.</p>`;
+    const self = how.kind === "open" || !correct && how.kind !== "order"
+      ? `<div class="ex-self"><span>Como correu?</span><button type="button" class="ex-btn-light" data-self="ok">${icon("check", "ex-i ex-i-sm")} Acertei</button><button type="button" class="ex-btn-light" data-self="no">Ainda não</button></div>`
+      : "";
+    const topics = q.topics.map((t) => topicUrl(p.grade, p.subject, t.id)).filter(Boolean)
+      .map((t) => `<a class="ex-tag" href="${esc(t!.url)}">${esc(t!.title)}</a>`).join("");
+    return `<li><details class="ex-q" id="${esc(anchor)}" data-year="${esc(p.year)}" data-kind="${autoChecked(q) ? "choice" : "open"}" data-qid="${esc(e.key)}:${esc(q.id)}">
+  <summary><span class="ex-num">${fromTopic ? n : esc(short)}</span><span class="ex-sum"><span class="ex-sum-title">${fromTopic ? `Exercício ${n}` : `Pergunta ${esc(short)}`}<span class="ex-src">${sourceLine}</span></span><span class="ex-preview">${esc(plain(q.statement, 150))}</span></span>${icon("chevron-down", "ex-i ex-chev")}</summary>
+  <div class="ex-qbody" data-answer="${esc(correct)}">
+    ${figs}
+    ${q.needsContext ? `<p class="ex-note">Esta pergunta refere-se a um texto ou figura do enunciado que não está aqui.${e.sourceUrl ? ` <a href="${esc(e.sourceUrl)}${q.page ? `#page=${q.page}` : ""}" target="_blank" rel="noopener nofollow">Abrir o enunciado${q.page ? ` na página ${q.page}` : ""}</a>.` : ""}</p>` : ""}
+    <div class="ex-statement">${fmt(q.statement)}</div>
+    ${hint ? `<p class="ex-hint">${esc(hint)}</p>` : ""}
+    ${opts}
+    <div class="ex-actions"><button type="button" class="ex-btn" data-act="sol">${icon("check", "ex-i ex-i-sm")} Ver solução</button>${how.kind === "order" ? `<button type="button" class="ex-btn-light" data-act="reset">Recomeçar</button>` : ""}<span class="ex-verdict" aria-live="polite"></span></div>
+    <div class="ex-sol" hidden>${sol}${self}</div>
+    ${topics ? `<p class="ex-tags">${topics}</p>` : ""}
+  </div>
+</details></li>`;
+  }
+}
+
+/** The key of a choice question as data-answer: "A,D", or "2.1:B,2.2:C" for sub-items; "" when unusable. */
+function choiceKeyOf(q: Question): string {
+  if (q.parts) return q.parts.every((pt) => pt.answer) ? q.parts.map((pt) => `${pt.n}:${pt.answer}`).join(",") : "";
+  return q.isChoice ? answerLetters(q) : "";
+}
+
+/** Whether the site answers the question by clicking (options, matching, order, true/false), not in writing. */
+function autoChecked(q: Question): boolean {
+  const key = choiceKeyOf(q);
+  const kind = interactionOf(q, key).kind;
+  return kind !== "open" && (kind !== "choice" || !!key);
+}
+
+/**
+ * Option letters of a choice answer ("B", "(B)", "Opção C", "A e D") as "A,D".
+ * Empty for anything else (roman numerals, V/F, "2.1 – B; 2.2 – C"): the page then only shows the answer.
+ */
+function answerLetters(q: Question): string {
+  const valid = new Set(q.options.map((o) => o.letter).filter(Boolean));
+  // "E" is a connective ("II E V") unless it is one of the options.
+  const tokens = q.answer.split(/[\s,;/()[\]\-–—.:]+/).filter(Boolean)
+    .filter((t) => valid.has(t.toUpperCase()) || !/^(e|ou|op[cç][aã]o|op[cç][oõ]es|alternativas?|respostas?|corretas?)$/i.test(t));
+  if (!tokens.length || tokens.some((t) => !valid.has(t.toUpperCase()))) return "";
+  const letters = [...new Set(tokens.map((t) => t.toUpperCase()))];
+  if (!q.multi && letters.length !== 1) return "";
+  return letters.join(",");
+}
+
+function gradeBlurb(g: string): string {
+  if (g === "9") return "Provas finais do 9.º ano, que cobrem a matéria do 3.º ciclo.";
+  if (g === "11") return "Realizados no fim do 11.º ano, cobrem a matéria do 10.º e do 11.º ano.";
+  if (g === "12") return "Realizados no fim do 12.º ano, cobrem a matéria do ensino secundário.";
+  return `Exames do ${g}.º ano.`;
+}
+
+function readme(opt: SiteOptions, n: number): string {
+  return `Exercícios de exames nacionais: site estático com PHP
+=====================================================
+
+Copia o conteúdo desta pasta para ${opt.base} no servidor (${opt.origin}${opt.base}).
+
+- Cada página é um index.php com o HTML já gerado. O PHP só junta o <head>, o menu e o rodapé do site:
+  _inc/head.php, _inc/topo.php e _inc/rodape.php. O rodapé inclui o footern.php da raiz do site.
+- Para mudar o menu ou o rodapé de todas as páginas, edita os ficheiros em _inc/.
+- sitemap.xml lista as páginas públicas: junta-o ao robots.txt (Sitemap: ${opt.origin}${opt.base}sitemap.xml)
+  ou ao Google Search Console.
+- assets/pesquisa.json alimenta a pesquisa de temas. media/ tem as imagens das perguntas.
+- Ficheiros: ${n}.
+
+Ao publicar uma versão nova
+- Apaga do servidor as pastas que já não vêm no ZIP (por exemplo as antigas "...-versao-2/"):
+  senão continuam acessíveis com o conteúdo antigo.
+- Se existir outra área de exercícios no site (por exemplo /exercicios-exames/), aponta os links do
+  menu e da página inicial para ${opt.base} e redireciona (301) só as páginas que têm equivalente aqui.
+  Não redireciones as do ensino básico, que esta área não cobre.
+`;
+}

@@ -3,13 +3,18 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import Link from "next/link";
+import { examSubject } from "@/lib/subject";
 
 interface TokenUsage {
   calls?: number;
   promptTokens?: number;
   completionTokens?: number;
   totalTokens?: number;
+  costUsd?: number;
 }
+
+// USD->EUR from the ECB daily rate (Frankfurter: free, no key, CORS on)
+type EurRate = { rate: number; date: string } | null;
 
 interface CriteriaAuditIssue {
   code: string;
@@ -30,9 +35,11 @@ interface Exam {
   sourceUrl?: string;
   batchIndex?: number;
   hasCriteria?: boolean;
+  criteriaError?: string;
   criteriaVerdict?: string | null;
   criteriaIssues?: CriteriaAuditIssue[] | null;
   criteriaMatchedQuestions?: number | null;
+  criteriaCostUsd?: number | null;
 }
 
 const terminalStatuses = new Set(["completed", "completed_with_warnings", "needs_review", "partial_failed", "error"]);
@@ -133,6 +140,14 @@ export default function ExamList() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [subjectFilter, setSubjectFilter] = useState("all");
+  const [eur, setEur] = useState<EurRate>(null);
+
+  useEffect(() => {
+    fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR")
+      .then((response) => response.json())
+      .then((data) => typeof data?.rates?.EUR === "number" && setEur({ rate: data.rates.EUR, date: data.date }))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const fetchExams = () => fetch("/api/exams").then((response) => response.json()).then((nextExams: Exam[]) => {
@@ -163,6 +178,7 @@ export default function ExamList() {
   const exportableExams = useMemo(() => exams.filter(isExportable), [exams]);
   const completedDurations = exams.map(getDurationMs).filter((value): value is number => typeof value === "number" && value > 0);
   const tokenTotals = exams.map((exam) => exam.tokenUsage?.totalTokens || 0).filter((total) => total > 0);
+  const totalCostUsd = exams.reduce((sum, exam) => sum + examCostUsd(exam), 0);
   const subjects = useMemo(() => Array.from(new Set(exams.map(inferSubject))).filter(Boolean).sort(), [exams]);
 
   const selectedCount = selectedIds.size;
@@ -231,11 +247,12 @@ export default function ExamList() {
 
   return (
     <div className="space-y-8">
-      <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-5">
         <Metric icon="file" label="Total" value={String(exams.length)} detail="exames na lista" />
         <Metric icon="check" label="Concluidos" value={String(exams.filter((exam) => exam.status === "completed").length)} detail="sem revisao" />
         <Metric icon="clock" label="Tempo medio" value={completedDurations.length ? formatDuration(avg(completedDurations)) : "Sem dados"} detail={`${completedDurations.length} com duracao`} />
         <Metric icon="tokens" label="Tokens medios" value={tokenTotals.length ? formatNumber(Math.round(avg(tokenTotals))) : "Sem dados"} detail={`${tokenTotals.length} com usage real`} />
+        <Metric icon="tokens" label="Custo total" value={formatCost(totalCostUsd, eur)} detail={eur ? `exames + critérios · $${totalCostUsd.toFixed(2)} · câmbio BCE ${eur.date}` : "exames + critérios · câmbio indisponível"} />
       </section>
 
       <section className="rounded-lg border border-[#dce5f2] bg-white p-5 shadow-[0_18px_55px_rgba(25,45,78,0.05)]">
@@ -265,6 +282,9 @@ export default function ExamList() {
           <a href="/api/exams/export-all" download className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#0b66f6] px-5 text-sm font-semibold text-[#0b66f6] transition hover:bg-[#eef5ff]">
             <DownloadIcon /> Download todos
           </a>
+          <a href="/api/exams/export-site" download title="Site de exercícios pronto a copiar para examesnacionais.com.pt/exercicios/" className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#0b66f6] px-5 text-sm font-semibold text-[#0b66f6] transition hover:bg-[#eef5ff]">
+            <DownloadIcon /> Download site de exercícios
+          </a>
           <button type="button" disabled={!selectedExportableCount || downloading} onClick={downloadSelected} className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#0b66f6] px-5 text-sm font-semibold text-white transition hover:bg-[#0052df] disabled:cursor-not-allowed disabled:bg-[#b8c5d8]">
             <DownloadIcon /> {downloading ? "A preparar..." : `Download selecionados (${selectedExportableCount})`}
           </button>
@@ -283,6 +303,7 @@ export default function ExamList() {
             visibleAllSelected={visibleAllSelected}
             onToggleVisible={toggleVisible}
             setSelectedIds={setSelectedIds}
+            eur={eur}
           />
         ))}
       </section>
@@ -294,12 +315,14 @@ function DayTable({
   group,
   selectedIds,
   setSelectedIds,
+  eur,
 }: {
   group: ReturnType<typeof groupByDay>[number];
   selectedIds: Set<string>;
   visibleAllSelected: boolean;
   onToggleVisible: () => void;
   setSelectedIds: Dispatch<SetStateAction<Set<string>>>;
+  eur: EurRate;
 }) {
   const groupSelected = group.exams.filter((exam) => selectedIds.has(exam.id)).length;
   const groupAllSelected = group.exams.length > 0 && groupSelected === group.exams.length;
@@ -313,7 +336,7 @@ function DayTable({
         </div>
         <label className="flex items-center gap-3 text-sm font-medium text-[#3d4965]">
           <input type="checkbox" checked={groupAllSelected} onChange={() => toggleGroup(group.exams, groupAllSelected, setSelectedIds)} className="h-4 w-4 rounded border-[#b8c5d8] text-[#0b66f6]" />
-          {groupSelected}/{group.exams.length} selecionados · Tokens: {group.totalTokens ? formatNumber(group.totalTokens) : "sem dados"}
+          {groupSelected}/{group.exams.length} selecionados · Tokens: {group.totalTokens ? formatNumber(group.totalTokens) : "sem dados"} · Custo: {formatCost(group.exams.reduce((sum, exam) => sum + examCostUsd(exam), 0), eur)}
         </label>
       </div>
 
@@ -369,7 +392,9 @@ function DayTable({
                   </div>
                 </td>
                 <td className="px-3 py-4 text-sm font-medium text-[#07122f] whitespace-nowrap">{formatDuration(getDurationMs(exam))}</td>
-                <td className="px-3 py-4 text-sm text-[#53617f] truncate">{exam.tokenUsage?.totalTokens ? formatNumber(exam.tokenUsage.totalTokens) : "-"}</td>
+                <td className="px-3 py-4 text-sm text-[#53617f] truncate">{exam.tokenUsage?.totalTokens ? formatNumber(exam.tokenUsage.totalTokens) : "-"}
+                  {examCostUsd(exam) > 0 && <div className="text-xs text-[#8a96ad]">{formatCost(examCostUsd(exam), eur, 4)}</div>}
+                </td>
                 <td className="px-3 py-4 text-sm text-[#53617f] leading-tight">{formatCompactDateTime(exam.createdAt)}</td>
               </tr>
             ))}
@@ -553,7 +578,15 @@ function CriteriaBadge({ exam }: { exam: Exam }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  if (!exam.hasCriteria) return null;
+  if (!exam.hasCriteria) {
+    if (!exam.criteriaError) return null;
+    return (
+      <span title={exam.criteriaError} className="mt-1.5 inline-flex items-center gap-1 rounded-md bg-red-50 px-1.5 py-0.5 text-[10px] font-semibold text-red-700">
+        <span className="h-1.5 w-1.5 rounded-full bg-current" />
+        Critérios falharam
+      </span>
+    );
+  }
 
   const isPass = exam.criteriaVerdict === 'PASS';
   const issues = exam.criteriaIssues ?? [];
@@ -720,11 +753,7 @@ function displayName(exam: Exam) {
 }
 
 function inferSubject(exam: Exam) {
-  const text = `${exam.filename} ${exam.sourceUrl || ""}`.toLowerCase();
-  if (text.includes("historia")) return "História";
-  if (text.includes("portugues")) return "Português";
-  if (text.includes("matemat")) return "Matemática";
-  return "Exame";
+  return examSubject(`${exam.filename} ${exam.sourceUrl || ""}`);
 }
 
 function progressFor(exam: Exam) {
@@ -782,6 +811,16 @@ function formatDuration(ms?: number) {
 
 function avg(values: number[]) {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function examCostUsd(exam: Exam) {
+  return (exam.tokenUsage?.costUsd || 0) + (exam.criteriaCostUsd || 0);
+}
+
+function formatCost(usd: number, eur: EurRate, digits = 2) {
+  const currency = eur ? "EUR" : "USD";
+  return new Intl.NumberFormat("pt-PT", { style: "currency", currency, minimumFractionDigits: digits, maximumFractionDigits: digits })
+    .format(eur ? usd * eur.rate : usd);
 }
 
 function formatNumber(value: number) {

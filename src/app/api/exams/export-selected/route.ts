@@ -4,6 +4,7 @@ import fs from 'fs';
 import archiver from 'archiver';
 import { getJobs } from '@/lib/storage';
 import { buildExamExportName, normalizeExamForExport } from '@/lib/examExport';
+import { buildWarningsReport } from '@/lib/warningsReport';
 
 type ExportSelectedRequest = {
   ids?: string[];
@@ -58,12 +59,32 @@ export async function POST(request: Request) {
             archive.file(absPath, { name: `${folder}/${relPath}` });
           }
         }
+
+        // Official criteria + human-readable warnings report, same as the
+        // single-exam export.
+        const criteriaJsonPath = path.join(outputDir, `${id}.criteria.json`);
+        let criteriaDoc: Record<string, unknown> | null = null;
+        if (fs.existsSync(criteriaJsonPath)) {
+          archive.file(criteriaJsonPath, { name: `${folder}/criteria.json` });
+          try {
+            criteriaDoc = JSON.parse(fs.readFileSync(criteriaJsonPath, 'utf-8'));
+          } catch {
+            criteriaDoc = null;
+          }
+        }
+        archive.append(buildWarningsReport(id, examData, criteriaDoc), { name: `${folder}/warnings.txt` });
       }
 
       if (job.status === 'error' || job.error) {
         archive.append(JSON.stringify(buildErrorReport(job, examData), null, 2), { name: `${folder}/error.json` });
       }
     }
+
+    // Topic list behind questions[].topics (Aprendizagens Essenciais), for building quiz filters.
+
+    const taxonomyPath = path.join(process.cwd(), "pipeline", "data", "taxonomy.json");
+
+    if (fs.existsSync(taxonomyPath)) archive.file(taxonomyPath, { name: "taxonomy.json" });
 
     archive.finalize();
   });

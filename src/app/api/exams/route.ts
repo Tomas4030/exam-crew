@@ -16,6 +16,7 @@ function readCriteriaSummary(id: string): {
   criteriaVerdict: string | null;
   criteriaIssues: CriteriaAuditIssue[] | null;
   criteriaMatchedQuestions: number | null;
+  criteriaCostUsd?: number | null;
 } {
   const criteriaPath = path.join(OUTPUT_DIR, `${id}.criteria.json`);
   if (!fs.existsSync(criteriaPath)) {
@@ -29,6 +30,7 @@ function readCriteriaSummary(id: string): {
       criteriaVerdict: doc.audit?.verdict ?? null,
       criteriaIssues: doc.audit?.issues ?? null,
       criteriaMatchedQuestions: doc.metadata?.matchedQuestions ?? null,
+      criteriaCostUsd: doc.metadata?.tokenUsage?.costUsd ?? null,
     };
   } catch {
     return { hasCriteria: true, criteriaVerdict: null, criteriaIssues: null, criteriaMatchedQuestions: null };

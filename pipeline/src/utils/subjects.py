@@ -74,7 +74,7 @@ SUBJECT_PROFILES = {
         "preview_profile": "humanities",
     },
     "literatura_portuguesa": {
-        "examCodes": ["732"],
+        "examCodes": ["734"],
         "keywords": ["literatura portuguesa"],
         "has_formula_sheet": False,
         "latex_heavy": False,
@@ -242,7 +242,7 @@ SUBJECT_PROFILES = {
         "preview_profile": "humanities",
     },
     "latim_a": {
-        "examCodes": ["734"],
+        "examCodes": ["732"],
         "keywords": ["latim a", "latim"],
         "has_formula_sheet": False,
         "latex_heavy": False,

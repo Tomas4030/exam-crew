@@ -466,7 +466,7 @@ function indexHtml(clientData: AnyObj) {
   <meta name="color-scheme" content="light">
   <title>${escapeHtml(title)}</title>
   <link rel="stylesheet" href="styles.css">
-  <script>window.MathJax={tex:{inlineMath:[['\\\\(','\\\\)']],displayMath:[['\\\\[','\\\\]']],processEscapes:true,macros:{sen:'\\\\operatorname{sen}',tg:'\\\\operatorname{tg}',cotg:'\\\\operatorname{cotg}',arctg:'\\\\operatorname{arctg}'}},startup:{typeset:false}};</script>
+  <script>window.MathJax={tex:{inlineMath:[['\\\\(','\\\\)'],['$','$']],displayMath:[['\\\\[','\\\\]'],['$$','$$']],processEscapes:true,macros:{sen:'\\\\operatorname{sen}',tg:'\\\\operatorname{tg}',cotg:'\\\\operatorname{cotg}',arcsen:'\\\\operatorname{arcsen}',arctg:'\\\\operatorname{arctg}',Arg:'\\\\operatorname{Arg}'}},startup:{typeset:false}};</script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
   <script defer src="criteria.js"></script>
   <script defer src="data.js"></script>

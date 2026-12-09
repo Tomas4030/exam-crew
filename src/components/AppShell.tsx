@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const navItems = [
   { href: "/upload", label: "Upload", match: ["/upload", "/preload"] },
+  { href: "/catalog", label: "Catálogo IAVE", match: ["/catalog"] },
   { href: "/exams", label: "Processamentos", match: ["/exams"] },
   { href: "/exams", label: "Resultados", match: ["/results"] },
 ];
@@ -14,7 +15,7 @@ export default function AppShell({
   active,
 }: {
   children: React.ReactNode;
-  active?: "upload" | "processamentos" | "resultados";
+  active?: "upload" | "catálogo iave" | "processamentos" | "resultados";
 }) {
   const pathname = usePathname();
 

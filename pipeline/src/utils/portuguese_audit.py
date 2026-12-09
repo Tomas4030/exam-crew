@@ -192,12 +192,35 @@ def _audit_scoring_policy(root: str, output: dict[str, Any], questions: list[dic
         for q in questions
         if q.get("groupId") and q.get("number")
     }
+
+    # Some years (e.g. 2015) number the scoring table continuously across groups
+    # (Grupo II = items 11.-20.) while the questions restart at 1 within each
+    # group. Detect a constant per-group offset and translate before comparing.
+    group_offsets: dict[str, int] = {}
+    for gid in {str(i.get("groupId") or "") for i in items if isinstance(i, dict)}:
+        policy_nums = sorted(
+            int(str(i.get("number")))
+            for i in items
+            if isinstance(i, dict) and str(i.get("groupId") or "") == gid
+            and str(i.get("number") or "").isdigit()
+        )
+        q_nums = sorted(
+            int(n) for g, n in by_key if g == gid and n.isdigit()
+        )
+        if policy_nums and q_nums and len(policy_nums) == len(q_nums):
+            offsets = {p - q for p, q in zip(policy_nums, q_nums)}
+            if len(offsets) == 1 and offsets != {0}:
+                group_offsets[gid] = offsets.pop()
+
     missing = []
     mismatched = []
     for item in items:
         if not isinstance(item, dict):
             continue
         key = (str(item.get("groupId") or ""), str(item.get("number") or ""))
+        offset = group_offsets.get(key[0], 0)
+        if offset and key[1].isdigit():
+            key = (key[0], str(int(key[1]) - offset))
         expected_points = item.get("points")
         q = by_key.get(key)
         if not q:

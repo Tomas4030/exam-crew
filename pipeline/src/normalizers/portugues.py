@@ -26,6 +26,7 @@ def normalize_portugues(
             included in the ZIP export.
     """
     _split_embedded_grupo_iii(output)
+    _unmark_answerable_group_entries(output)
     _repair_grupo_iii_composition(output, extraction)
     _strip_embedded_group_iii_from_other_questions(output)
     _normalize_group_metadata(output)
@@ -58,6 +59,40 @@ def normalize_portugues(
     _refresh_stats(output)
     _update_status_for_recovered_questions(output)
     return output
+
+
+def _unmark_answerable_group_entries(output: dict) -> None:
+    """Fix questions wrongly flagged isGroup=true (seen in 2011-2014 Grupo III).
+
+    A real group container has children and no points of its own. An entry with
+    points, a long statement and zero children is an answerable question — the
+    frontend hides isGroup entries, so the student would lose those points.
+    """
+    questions = output.get("questions") or []
+    parent_ids = {q.get("parentQuestion") for q in questions if q.get("parentQuestion")}
+    fixed = []
+    for q in questions:
+        if not q.get("isGroup"):
+            continue
+        statement = str(q.get("statement") or "")
+        if (
+            q.get("points")
+            and len(statement) > 80
+            and q.get("questionId") not in parent_ids
+        ):
+            q["isGroup"] = False
+            if not q.get("type") or q.get("type") == "group":
+                q["type"] = "essay"
+            fixed.append(f"{q.get('groupId') or '—'} nº{q.get('number')}")
+    if fixed:
+        output.setdefault("warnings", []).append({
+            "type": "portuguese_group_flag_repaired",
+            "severity": "info",
+            "message": (
+                f"{len(fixed)} pergunta(s) estavam marcadas como grupo e foram "
+                f"convertidas em perguntas respondíveis: {', '.join(fixed)}."
+            ),
+        })
 
 
 def _split_embedded_grupo_iii(output: dict) -> None:
@@ -691,6 +726,44 @@ def _repair_portuguese_text_sources(
             "type": "portuguese_text_sources_repaired",
             "message": f"Created {created} Portuguese text source crop(s) and linked {linked} question(s).",
         })
+
+    _remove_dead_text_sources(output)
+
+
+def _remove_dead_text_sources(output: dict) -> None:
+    """Drop text sources that ended up with neither a crop image nor text.
+
+    These render as an empty box (or worse: a stale media link) in the
+    frontend. Also strips sourceRefs/media pointing at the removed sources.
+    """
+    sources = output.get("sources") or []
+    dead_ids = {
+        s.get("sourceId")
+        for s in sources
+        if isinstance(s, dict)
+        and s.get("kind") == "text_source"
+        and not _source_has_usable_crop(s)
+        and not str(s.get("text") or "").strip()
+    }
+    if not dead_ids:
+        return
+    output["sources"] = [s for s in sources if s.get("sourceId") not in dead_ids]
+    for q in output.get("questions") or []:
+        if q.get("sourceRefs"):
+            q["sourceRefs"] = [
+                r for r in q["sourceRefs"]
+                if not (isinstance(r, dict) and r.get("sourceId") in dead_ids)
+            ]
+        if q.get("media"):
+            q["media"] = [
+                m for m in q["media"]
+                if not (isinstance(m, dict) and m.get("sourceId") in dead_ids)
+            ]
+    output.setdefault("warnings", []).append({
+        "type": "portuguese_dead_sources_removed",
+        "severity": "info",
+        "message": f"Removed {len(dead_ids)} texto(s) de apoio sem imagem nem texto: {sorted(dead_ids)}.",
+    })
 
 
 _FOOTER_RE = re.compile(
@@ -1538,8 +1611,13 @@ def _create_portuguese_text_source_crop(
     crop_box = _portuguese_text_crop_box(img.size, page_info or {}, top_pdf=top_pdf, bottom_pdf=bottom_pdf)
     cropped = img.crop(crop_box) if crop_box is not None else None
     if cropped is None or cropped.width < 120 or cropped.height < 120:
-        # Fallback: ship the whole page (minus margins) — a full-page image is
-        # always better than dumping raw extracted text into the preview.
+        # Fallback: ship the whole page (minus margins) — but only when the page
+        # is genuinely a support-text page. A page dominated by question
+        # statements would show the questions themselves as "texto de apoio".
+        page_text = str((page_info or {}).get("text") or "")
+        question_markers = re.findall(r"(?m)^\s*\d{1,2}\.\s+\S", page_text)
+        if len(question_markers) >= 2:
+            return None
         w, h = img.size
         cropped = img.crop((int(w * 0.03), int(h * 0.03), int(w * 0.97), int(h * 0.97)))
         if cropped.width < 120 or cropped.height < 120:
@@ -1782,10 +1860,42 @@ def _recover_missing_questions_from_scoring(output: dict, extraction: dict | Non
     existing = {(q.get("groupId") or "", str(q.get("number") or "")) for q in questions}
     recovered = 0
 
+    # Orphan leaves (no groupId) extracted from question pages: prefer adopting
+    # them into the group that misses their number over fabricating a recovered
+    # question (seen in 2025-1F: real GII nº7 sat orphaned on page 8 while the
+    # recovery cloned GI nº7 into the gap).
+    orphans = [
+        q for q in questions
+        if not q.get("isGroup") and not q.get("groupId") and q.get("number")
+    ]
+
     for entry in entries:
         gid = entry["group"]
         number = str(entry["number"])
         if (gid, number) in existing:
+            continue
+
+        orphan = next((o for o in orphans if str(o.get("number")) == number), None)
+        if orphan is not None and (orphan.get("statement") or "").strip():
+            roman = {"grupo_i": "I", "grupo_ii": "II", "grupo_iii": "III"}.get(gid, "")
+            orphan["groupId"] = gid
+            orphan["group"] = f"Grupo {roman}"
+            orphan["questionId"] = f"{gid}_q{number.replace('.', '_')}"
+            orphan["displayNumber"] = f"Grupo {roman}, item {number}"
+            if not orphan.get("points"):
+                orphan["points"] = entry["points"]
+            stmt = str(orphan.get("statement") or "").lstrip()
+            if stmt.startswith(f"{number}."):
+                stmt = stmt[len(number) + 1:].strip()
+                orphan["statement"] = stmt
+                orphan["statementPlain"] = stmt
+            orphans.remove(orphan)
+            existing.add((gid, number))
+            output.setdefault("warnings", []).append({
+                "type": "portuguese_orphan_adopted",
+                "severity": "info",
+                "message": f"Pergunta órfã nº{number} adotada como {gid} item {number}.",
+            })
             continue
 
         block = ""

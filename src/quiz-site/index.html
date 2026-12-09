@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exames nacionais · revisão</title>
+  <link rel="stylesheet" href="quiz.css">
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [["$", "$"], ["\\(", "\\)"]],
+        displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+        processEscapes: true,
+        macros: { sen: "\\operatorname{sen}", tg: "\\operatorname{tg}", cotg: "\\operatorname{cotg}", arcsen: "\\operatorname{arcsen}", arctg: "\\operatorname{arctg}", Arg: "\\operatorname{Arg}" }
+      },
+      startup: { typeset: false }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+  <script defer src="catalog.js"></script>
+  <script defer src="quiz.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#/">
+      <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="5" y="3" width="20" height="26" rx="2" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M10 10h10M10 15h10M10 20h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 21.5l2.5 2.5 5-6" fill="none" stroke="#c0322b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Exames nacionais</span>
+    </a>
+    <nav id="crumbs" class="crumbs" aria-label="Caminho"></nav>
+  </header>
+  <main id="app" class="app"></main>
+  <noscript>Ativa o JavaScript para usar o quiz.</noscript>
+</body>
+</html>

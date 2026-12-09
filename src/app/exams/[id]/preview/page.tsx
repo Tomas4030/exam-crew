@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import MathJaxProvider from "@/components/MathJaxProvider";
 import MathText from "@/components/MathText";
+import { examSubject, phaseLabel } from "@/lib/subject";
 
 interface Option {
   letter: string;
@@ -117,6 +118,9 @@ interface ExamData {
     subject?: string;
     year?: string;
     phase?: string;
+    examCode?: string;
+    originalFilename?: string;
+    sourceUrl?: string;
     stats?: { answerableItems?: number };
   };
   questions: Question[];
@@ -681,8 +685,10 @@ export default function PreviewPage() {
   function decodeEscapedPreviewText(text: string): string {
     if (!text) return "";
     return text
-      .replace(/\\n/g, "\n")
-      .replace(/\\t/g, "\t")
+      // decode literal \n / \t only outside math: inside it they start \neq, \text, \times…
+      .split(/(\$\$[\s\S]*?\$\$|\$[^$]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\])/)
+      .map((part, i) => (i % 2 ? part : part.replace(/\\n/g, "\n").replace(/\\t/g, "\t")))
+      .join("")
       .replace(/\\u2022/g, "•")
       .replace(/\\u00a0/g, " ")
       .replace(/\u0007/g, "")
@@ -896,8 +902,16 @@ export default function PreviewPage() {
             &larr; Voltar
           </Link>
           <h1 className="font-semibold text-lg truncate text-slate-900">
-            {data.metadata.title ||
-              `${data.metadata.subject || "Exame"} ${data.metadata.year || ""}`}
+            {[
+              examSubject(
+                `${data.metadata.subject || ""} ${data.metadata.originalFilename || ""} ${data.metadata.sourceUrl || ""}`,
+                data.metadata.examCode,
+              ),
+              data.metadata.year,
+              phaseLabel(`${data.metadata.phase || ""} ${data.metadata.sourceUrl || ""}`),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </h1>
           <span className="ml-auto text-sm text-slate-500">
             {selected + 1} / {questions.length}

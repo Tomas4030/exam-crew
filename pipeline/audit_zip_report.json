@@ -1,0 +1,482 @@
+[
+ {
+  "folder": "Portugues2008Fase1_r15j3p",
+  "pdf": "exam_1781283913852_34_r15j3p.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 13,
+  "totalPoints": 200,
+  "officialItems": 5,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": []
+ },
+ {
+  "folder": "Portugues2008Fase2_voysyg",
+  "pdf": "exam_1781283913867_35_voysyg.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 13,
+  "totalPoints": 200,
+  "officialItems": 11,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_ii nº1: zip=5 vs oficial=25; grupo_ii nº2: zip=5 vs oficial=25; grupo_ii nº3: zip=5 vs oficial=25; grupo_ii nº4: zip=5 vs oficial=25; grupo_ii nº5: zip=5 vs oficial=25; grupo_ii nº6: zip=5 vs oficial=25",
+   "ENUNCIADO NAO ENCONTRADO NO PDF (possivel reescrita/alucinacao): nº ['3']"
+  ]
+ },
+ {
+  "folder": "Portugues2009Fase1_615r4a",
+  "pdf": "exam_1781283913820_32_615r4a.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 14,
+  "totalPoints": 200,
+  "officialItems": 12,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_ii nº1: zip=5 vs oficial=25; grupo_ii nº2: zip=5 vs oficial=25; grupo_ii nº3: zip=5 vs oficial=25; grupo_ii nº4: zip=5 vs oficial=25; grupo_ii nº5: zip=5 vs oficial=25; grupo_ii nº6: zip=5 vs oficial=25; grupo_ii nº7: zip=5 vs oficial=25",
+   "ENUNCIADO NAO ENCONTRADO NO PDF (possivel reescrita/alucinacao): nº ['7']"
+  ]
+ },
+ {
+  "folder": "Portugues2009Fase2_zv52ms",
+  "pdf": "exam_1781283913836_33_zv52ms.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 14,
+  "totalPoints": 200,
+  "officialItems": 12,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_ii nº1: zip=5 vs oficial=25; grupo_ii nº2: zip=5 vs oficial=25; grupo_ii nº3: zip=5 vs oficial=25; grupo_ii nº4: zip=5 vs oficial=25; grupo_ii nº5: zip=5 vs oficial=25; grupo_ii nº6: zip=5 vs oficial=25; grupo_ii nº7: zip=5 vs oficial=25"
+  ]
+ },
+ {
+  "folder": "Portugues2010Fase1_4w1t4b",
+  "pdf": "exam_1781283913788_30_4w1t4b.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 14,
+  "totalPoints": 200,
+  "officialItems": 2,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_i nº1: zip=15 vs oficial=5",
+   "ENUNCIADO NAO ENCONTRADO NO PDF (possivel reescrita/alucinacao): nº ['7']"
+  ]
+ },
+ {
+  "folder": "Portugues2010Fase2_hf6zef",
+  "pdf": "exam_1781283913804_31_hf6zef.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 14,
+  "totalPoints": 200,
+  "officialItems": 2,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_i nº1: zip=15 vs oficial=5",
+   "ENUNCIADO NAO ENCONTRADO NO PDF (possivel reescrita/alucinacao): nº ['2', '3']"
+  ]
+ },
+ {
+  "folder": "Portugues2011Fase1_ifgi1m",
+  "pdf": "exam_1781283913734_28_ifgi1m.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 150,
+  "officialItems": 1,
+  "pipelineAuditVerdict": "REVIEW",
+  "processingStatus": "completed_with_warnings",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_i nº1: zip=15 vs oficial=5"
+  ]
+ },
+ {
+  "folder": "Portugues2011Fase2_a7p2km",
+  "pdf": "exam_1781283913761_29_a7p2km.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 150,
+  "officialItems": 1,
+  "pipelineAuditVerdict": "REVIEW",
+  "processingStatus": "completed_with_warnings",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_i nº1: zip=20 vs oficial=5"
+  ]
+ },
+ {
+  "folder": "Portugues2012Fase1_yr5eqf",
+  "pdf": "exam_1781283913678_26_yr5eqf.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 150,
+  "officialItems": 1,
+  "pipelineAuditVerdict": "REVIEW",
+  "processingStatus": "completed_with_warnings",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_i nº1: zip=20 vs oficial=5"
+  ]
+ },
+ {
+  "folder": "Portugues2012Fase2_ahsxw2",
+  "pdf": "exam_1781283913706_27_ahsxw2.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 150,
+  "officialItems": 1,
+  "pipelineAuditVerdict": "REVIEW",
+  "processingStatus": "completed_with_warnings",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_i nº1: zip=15 vs oficial=5"
+  ]
+ },
+ {
+  "folder": "Portugues2013Fase1_0zukvc",
+  "pdf": "exam_1781283913622_24_0zukvc.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 150,
+  "officialItems": 1,
+  "pipelineAuditVerdict": "REVIEW",
+  "processingStatus": "completed_with_warnings",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_i nº1: zip=15 vs oficial=5"
+  ]
+ },
+ {
+  "folder": "Portugues2013Fase2_is37ir",
+  "pdf": "exam_1781283913648_25_is37ir.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 150,
+  "officialItems": 1,
+  "pipelineAuditVerdict": "REVIEW",
+  "processingStatus": "completed_with_warnings",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_i nº1: zip=20 vs oficial=5"
+  ]
+ },
+ {
+  "folder": "Portugues2014Fase1_iey1ui",
+  "pdf": "exam_1781283913567_22_iey1ui.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 150,
+  "officialItems": 0,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": []
+ },
+ {
+  "folder": "Portugues2014Fase2_tltabj",
+  "pdf": "exam_1781283913594_23_tltabj.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 150,
+  "officialItems": 0,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": []
+ },
+ {
+  "folder": "Portugues2015Fase1_5jr4wv",
+  "pdf": "exam_1781283913503_20_5jr4wv.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 16,
+  "totalPoints": 200,
+  "officialItems": 0,
+  "pipelineAuditVerdict": "FAIL",
+  "processingStatus": "needs_review",
+  "issues": []
+ },
+ {
+  "folder": "Portugues2015Fase2_n7b1df",
+  "pdf": "exam_1781283913541_21_n7b1df.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 16,
+  "totalPoints": 200,
+  "officialItems": 0,
+  "pipelineAuditVerdict": "FAIL",
+  "processingStatus": "needs_review",
+  "issues": []
+ },
+ {
+  "folder": "Portugues2016Fase1_xmiunw",
+  "pdf": "exam_1781283913463_18_xmiunw.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 16,
+  "totalPoints": 200,
+  "officialItems": 0,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": []
+ },
+ {
+  "folder": "Portugues2016Fase2_f449tb",
+  "pdf": "exam_1781283913482_19_f449tb.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 16,
+  "totalPoints": 200,
+  "officialItems": 0,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": []
+ },
+ {
+  "folder": "Portugues2017Fase1_6k5joz",
+  "pdf": "exam_1781283913423_16_6k5joz.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 16,
+  "totalPoints": 200,
+  "officialItems": 0,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": []
+ },
+ {
+  "folder": "Portugues2017Fase2_s9qxqw",
+  "pdf": "exam_1781283913445_17_s9qxqw.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 16,
+  "totalPoints": 200,
+  "officialItems": 0,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "ENUNCIADO NAO ENCONTRADO NO PDF (possivel reescrita/alucinacao): nº ['6']"
+  ]
+ },
+ {
+  "folder": "Portugues2018Fase1_ow5st7",
+  "pdf": "exam_1781283913392_14_ow5st7.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 200,
+  "officialItems": 3,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_iii nº1: zip=40 vs oficial=6",
+   "ITENS OFICIAIS EM FALTA NO ZIP: grupo_iii nº10 (4 pts); grupo_iii nº5 (6 pts)"
+  ]
+ },
+ {
+  "folder": "Portugues2018Fase2_scyqiv",
+  "pdf": "exam_1781283913407_15_scyqiv.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 200,
+  "officialItems": 3,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_iii nº1: zip=40 vs oficial=6",
+   "ITENS OFICIAIS EM FALTA NO ZIP: grupo_iii nº10 (4 pts); grupo_iii nº5 (6 pts)",
+   "ENUNCIADO NAO ENCONTRADO NO PDF (possivel reescrita/alucinacao): nº ['3']"
+  ]
+ },
+ {
+  "folder": "Portugues2019Fase1_debvco",
+  "pdf": "exam_1781283913360_12_debvco.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 200,
+  "officialItems": 3,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_iii nº1: zip=40 vs oficial=6",
+   "ITENS OFICIAIS EM FALTA NO ZIP: grupo_iii nº10 (4 pts); grupo_iii nº5 (6 pts)",
+   "ENUNCIADO NAO ENCONTRADO NO PDF (possivel reescrita/alucinacao): nº ['1']"
+  ]
+ },
+ {
+  "folder": "Portugues2019Fase2_pwsrvw",
+  "pdf": "exam_1781283913375_13_pwsrvw.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 200,
+  "officialItems": 3,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_iii nº1: zip=40 vs oficial=6",
+   "ITENS OFICIAIS EM FALTA NO ZIP: grupo_iii nº10 (4 pts); grupo_iii nº5 (6 pts)"
+  ]
+ },
+ {
+  "folder": "Portugues2020Fase1_rhd2uo",
+  "pdf": "exam_1781283913309_10_rhd2uo.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 226,
+  "officialItems": 5,
+  "pipelineAuditVerdict": "REVIEW",
+  "processingStatus": "completed_with_warnings",
+  "issues": [
+   "CONTEUDO DUPLICADO: 3 perguntas com o mesmo enunciado (grupo_i_q3, grupo_i_q6, grupo_ii_q7)",
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_ii nº1: zip=13 vs oficial=3; grupo_iii nº1: zip=44 vs oficial=3",
+   "ITENS OFICIAIS EM FALTA NO ZIP: grupo_iii nº4 (4 pts); grupo_iii nº9 (6 pts); grupo_ii nº10 (4 pts)",
+   "ENUNCIADO NAO ENCONTRADO NO PDF (possivel reescrita/alucinacao): nº ['2']"
+  ]
+ },
+ {
+  "folder": "Portugues2020Fase2_1ecpub",
+  "pdf": "exam_1781283913333_11_1ecpub.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 226,
+  "officialItems": 7,
+  "pipelineAuditVerdict": "REVIEW",
+  "processingStatus": "completed_with_warnings",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_ii nº1: zip=13 vs oficial=3; grupo_ii nº4: zip=13 vs oficial=4; grupo_iii nº1: zip=44 vs oficial=3",
+   "ITENS OFICIAIS EM FALTA NO ZIP: grupo_iii nº4 (4 pts); grupo_iii nº9 (6 pts); grupo_ii nº10 (4 pts); grupo_ii nº9 (6 pts)"
+  ]
+ },
+ {
+  "folder": "Portugues2021Fase1_dlzyx9",
+  "pdf": "exam_1781283913272_8_dlzyx9.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 226,
+  "officialItems": 6,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_i nº1: zip=13 vs oficial=3; grupo_ii nº1: zip=13 vs oficial=3; grupo_iii nº1: zip=44 vs oficial=3",
+   "ITENS OFICIAIS EM FALTA NO ZIP: grupo_iii nº4 (4 pts); grupo_iii nº16 (1 pts); grupo_iii nº3 (9 pts)",
+   "ENUNCIADO NAO ENCONTRADO NO PDF (possivel reescrita/alucinacao): nº ['6']"
+  ]
+ },
+ {
+  "folder": "Portugues2021Fase2_yw0a5b",
+  "pdf": "exam_1781283913290_9_yw0a5b.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 226,
+  "officialItems": 4,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_iii nº1: zip=44 vs oficial=3",
+   "ITENS OFICIAIS EM FALTA NO ZIP: grupo_iii nº4 (4 pts); grupo_iii nº16 (1 pts); grupo_iii nº3 (9 pts)"
+  ]
+ },
+ {
+  "folder": "Portugues2022Fase1_m46mmt",
+  "pdf": "exam_1781283913231_6_m46mmt.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 226,
+  "officialItems": 0,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "ENUNCIADO NAO ENCONTRADO NO PDF (possivel reescrita/alucinacao): nº ['5']"
+  ]
+ },
+ {
+  "folder": "Portugues2022Fase2_maakkq",
+  "pdf": "exam_1781283913254_7_maakkq.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 226,
+  "officialItems": 4,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_iii nº1: zip=44 vs oficial=3",
+   "ITENS OFICIAIS EM FALTA NO ZIP: grupo_iii nº4 (4 pts); grupo_iii nº16 (1 pts); grupo_iii nº3 (9 pts)",
+   "ENUNCIADO NAO ENCONTRADO NO PDF (possivel reescrita/alucinacao): nº ['5']"
+  ]
+ },
+ {
+  "folder": "Portugues2023Fase1_k63cog",
+  "pdf": "exam_1781283913111_4_k63cog.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 226,
+  "officialItems": 6,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_i nº1: zip=13 vs oficial=3; grupo_ii nº1: zip=13 vs oficial=3; grupo_iii nº1: zip=44 vs oficial=3",
+   "ITENS OFICIAIS EM FALTA NO ZIP: grupo_iii nº4 (4 pts); grupo_iii nº16 (1 pts); grupo_iii nº3 (9 pts)"
+  ]
+ },
+ {
+  "folder": "Portugues2023Fase2_7rj8io",
+  "pdf": "exam_1781283913137_5_7rj8io.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 226,
+  "officialItems": 6,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_i nº1: zip=13 vs oficial=3; grupo_ii nº1: zip=13 vs oficial=3; grupo_iii nº1: zip=44 vs oficial=3",
+   "ITENS OFICIAIS EM FALTA NO ZIP: grupo_iii nº4 (4 pts); grupo_iii nº16 (1 pts); grupo_iii nº3 (9 pts)",
+   "ENUNCIADO NAO ENCONTRADO NO PDF (possivel reescrita/alucinacao): nº ['3']"
+  ]
+ },
+ {
+  "folder": "Portugues2024Fase1_11hlld",
+  "pdf": "exam_1781283913054_2_11hlld.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 226,
+  "officialItems": 6,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_i nº1: zip=13 vs oficial=3; grupo_ii nº1: zip=13 vs oficial=3; grupo_iii nº1: zip=44 vs oficial=3",
+   "ITENS OFICIAIS EM FALTA NO ZIP: grupo_iii nº4 (4 pts); grupo_iii nº16 (1 pts); grupo_iii nº3 (9 pts)"
+  ]
+ },
+ {
+  "folder": "Portugues2024Fase2_66z2go",
+  "pdf": "exam_1781283913077_3_66z2go.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 226,
+  "officialItems": 6,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_i nº1: zip=13 vs oficial=3; grupo_ii nº1: zip=13 vs oficial=3; grupo_iii nº1: zip=44 vs oficial=3",
+   "ITENS OFICIAIS EM FALTA NO ZIP: grupo_iii nº4 (4 pts); grupo_iii nº16 (1 pts); grupo_iii nº3 (9 pts)"
+  ]
+ },
+ {
+  "folder": "Portugues2025Fase1_hds5v2",
+  "pdf": "exam_1781283912762_0_hds5v2.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 16,
+  "totalPoints": 239,
+  "officialItems": 4,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_iii nº1: zip=44 vs oficial=3",
+   "ITENS OFICIAIS EM FALTA NO ZIP: grupo_iii nº4 (4 pts); grupo_iii nº16 (1 pts); grupo_iii nº3 (9 pts)",
+   "ENUNCIADO NAO ENCONTRADO NO PDF (possivel reescrita/alucinacao): nº ['6']"
+  ]
+ },
+ {
+  "folder": "Portugues2025Fase2_iz2op3",
+  "pdf": "exam_1781283913016_1_iz2op3.pdf",
+  "nativeTextOk": true,
+  "leafQuestions": 15,
+  "totalPoints": 226,
+  "officialItems": 4,
+  "pipelineAuditVerdict": "PASS",
+  "processingStatus": "completed",
+  "issues": [
+   "PONTOS DIFERENTES DA TABELA OFICIAL: grupo_iii nº1: zip=44 vs oficial=3",
+   "ITENS OFICIAIS EM FALTA NO ZIP: grupo_iii nº4 (4 pts); grupo_iii nº16 (1 pts); grupo_iii nº3 (9 pts)",
+   "ENUNCIADO NAO ENCONTRADO NO PDF (possivel reescrita/alucinacao): nº ['7']"
+  ]
+ }
+]

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import UploadDropzone from "@/components/UploadDropzone";
+import UploadSetForm from "@/components/UploadSetForm";
 
 export default function UploadPage() {
   return (
@@ -37,6 +38,13 @@ export default function UploadPage() {
               <InfoCard icon="clock" title="Processamento em segundo plano" body="Pode fechar a página e voltar mais tarde." />
             </div>
           </aside>
+
+          <section className="rounded-lg border border-[#dce5f2] bg-white p-8 shadow-[0_18px_55px_rgba(25,45,78,0.05)] lg:col-span-2">
+            <h2 className="mb-6 text-2xl font-bold tracking-[-0.03em] text-[#07122f]">
+              Exame completo: fases, versões e critérios
+            </h2>
+            <UploadSetForm />
+          </section>
         </div>
       </main>
     </AppShell>

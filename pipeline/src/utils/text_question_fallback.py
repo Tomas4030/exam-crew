@@ -54,7 +54,8 @@ def extract_questions_from_text_pages(extraction: dict, subject_profile: dict | 
     """
     questions = []
 
-    for page in extraction.get("pages", []):
+    # Only pages the pipeline kept (no formula sheets, no SFI/accessibility duplicate).
+    for page in extraction.get("_processed_pages") or extraction.get("pages", []):
         page_num = page.get("page")
         text = page.get("text") or ""
 

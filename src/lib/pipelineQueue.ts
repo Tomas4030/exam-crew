@@ -3,15 +3,32 @@ import path from "path";
 import { runPipeline } from "@/lib/process";
 import { runCriteria } from "@/lib/criteriaProcess";
 import { getJobs, updateJob } from "@/lib/storage";
+import { compressExamImagesInBackground } from "@/lib/siteExport/images";
+import type { ExamPhase } from "@/lib/types";
 
-type QueueItem = { examId: string; pdfPath: string; sourceUrl?: string };
+type QueueItem = {
+  examId: string;
+  pdfPath: string;
+  sourceUrl?: string;
+  /** Criteria PDF uploaded by the user (the IAVE site may be down); used instead of downloading. */
+  criteriaPdfPath?: string;
+  /** Year / phase / version declared on a set upload, written into the exam metadata before the criteria run. */
+  overrides?: { year?: string; phase?: ExamPhase; version?: '1' | '2' };
+};
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const QUEUE_FILE = path.join(DATA_DIR, "queue.json");
 
-const queue: QueueItem[] = [];
-let running = false;
-let recovered = false;
+// Next.js (dev) bundles each route on its own, so module-level state would give every route its own queue,
+// all overwriting data/queue.json (items were lost that way). Keep one queue per server process on globalThis.
+// `recovery` is the one startup-recovery run; runNext waits for it, so nothing is dequeued while it is still
+// deciding which jobs are orphaned (otherwise a job dequeued meanwhile could be re-enqueued and run twice).
+type QueueState = { queue: QueueItem[]; active: number; recovery?: Promise<void> };
+const g = globalThis as typeof globalThis & { __examCrewQueue?: QueueState };
+const state: QueueState = (g.__examCrewQueue ||= { queue: [], active: 0 });
+const queue = state.queue;
+// Exams run in parallel: each run is bound by model API latency, not local CPU.
+const CONCURRENCY = Math.max(1, Number(process.env.PIPELINE_CONCURRENCY) || 6);
 
 function persistQueue() {
   try {
@@ -27,13 +44,14 @@ function persistQueue() {
 /**
  * Crash recovery, run once per server start:
  *  1. Reload any queued items persisted before the restart.
- *  2. Jobs stuck in "processing" (the run died with the server) are re-enqueued
- *     when their PDF still exists, otherwise marked as error.
+ *  2. Jobs stuck in "processing" (the run died with the server), or left "queued" without being in the
+ *     queue, are re-enqueued when their PDF still exists, otherwise marked as error.
  */
-async function recoverOnStartup() {
-  if (recovered) return;
-  recovered = true;
+function recoverOnStartup(): Promise<void> {
+  return (state.recovery ||= recover());
+}
 
+async function recover() {
   try {
     if (existsSync(QUEUE_FILE)) {
       const saved: QueueItem[] = JSON.parse(readFileSync(QUEUE_FILE, "utf-8"));
@@ -48,7 +66,7 @@ async function recoverOnStartup() {
   try {
     const jobs = await getJobs();
     for (const job of jobs) {
-      if (job.status !== "processing") continue;
+      if (job.status !== "processing" && job.status !== "queued") continue;
       if (queue.some((q) => q.examId === job.id)) continue;
       const pdfPath = path.join(DATA_DIR, "uploads", `${job.id}.pdf`);
       if (existsSync(pdfPath)) {
@@ -91,59 +109,95 @@ export function removeFromQueue(examIds: string[]): number {
 }
 
 export function getQueueState() {
-  return { running, queued: queue.map((i) => i.examId) };
+  return { running: state.active > 0, queued: queue.map((i) => i.examId) };
 }
 
 async function runNext() {
-  if (running) return;
-  running = true;
-  try {
-    await recoverOnStartup();
-    while (queue.length > 0) {
-      const item = queue.shift()!;
-      persistQueue();
-      // The exam (and its PDF) may have been deleted while waiting in the queue.
-      if (!existsSync(item.pdfPath)) {
-        console.warn(`[Queue] Skipping ${item.examId}: PDF no longer exists (exam deleted?)`);
-        continue;
-      }
-      const startedAt = new Date().toISOString();
-      await updateJob(item.examId, { status: "processing", startedAt });
-      const result = await runPipeline(item.pdfPath, item.examId, item.sourceUrl);
-      const completedAt = new Date().toISOString();
-      const durationMs = Math.max(0, new Date(completedAt).getTime() - new Date(startedAt).getTime());
-      await updateJob(item.examId, result.success
-        ? {
-            status: result.status || "completed",
-            completedAt,
-            durationMs,
-            tokenUsage: result.tokenUsage,
-          }
-        : {
-            status: "error",
-            error: result.error || "Pipeline failed",
-            completedAt,
-            durationMs,
-          }
-      );
+  await recoverOnStartup();
+  while (state.active < CONCURRENCY && queue.length > 0) {
+    const item = queue.shift()!;
+    persistQueue();
+    state.active++;
+    void processItem(item).finally(() => {
+      state.active--;
+      void runNext();
+    });
+  }
+}
 
-      // Auto-build the official criteria right after a successful exam run, so the
-      // Critérios badge/panel is populated without the user opening the exam.
-      // Failures are logged but never block the queue — the user can still
-      // trigger/reprocess manually from the CriteriaPanel.
-      if (result.success) {
-        try {
-          const crit = await runCriteria(item.examId);
-          if (!crit.success) {
-            console.warn(`[Criteria:auto] ${item.examId} failed: ${crit.error}`);
-          }
-        } catch (err) {
-          console.warn(`[Criteria:auto] ${item.examId} threw:`, err);
-        }
+async function processItem(item: QueueItem) {
+  // The exam (and its PDF) may have been deleted while waiting in the queue.
+  if (!existsSync(item.pdfPath)) {
+    console.warn(`[Queue] Skipping ${item.examId}: PDF no longer exists (exam deleted?)`);
+    return;
+  }
+  const startedAt = new Date().toISOString();
+  await updateJob(item.examId, { status: "processing", startedAt });
+  const result = await runPipeline(item.pdfPath, item.examId, item.sourceUrl);
+  const completedAt = new Date().toISOString();
+  const durationMs = Math.max(0, new Date(completedAt).getTime() - new Date(startedAt).getTime());
+  await updateJob(item.examId, result.success
+    ? {
+        status: result.status || "completed",
+        completedAt,
+        durationMs,
+        tokenUsage: result.tokenUsage,
       }
+    : {
+        status: "error",
+        error: result.error || "Pipeline failed",
+        completedAt,
+        durationMs,
+      }
+  );
+
+  // Auto-build the official criteria right after a successful exam run, so the
+  // Critérios badge/panel is populated without the user opening the exam.
+  // Failures never block the queue; one retry covers transient network/model
+  // errors, and a final failure is stored on the job so the list shows it.
+  if (result.success) {
+    // Light WebP copies of the images for the public site, made now rather than at export time.
+    compressExamImagesInBackground(item.examId);
+    // The job record is the source of truth, so restarts and reprocessing keep the declared values.
+    const job = (await getJobs()).find((j) => j.id === item.examId);
+    const overrides = item.overrides || (job && { year: job.examYear, phase: job.examPhase, version: job.examVersion });
+    applyOverrides(item.examId, overrides);
+    const pdf = item.criteriaPdfPath || job?.criteriaPdfPath;
+    const criteriaPdf = pdf && existsSync(pdf) ? pdf : undefined;
+    let error = "";
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const crit = await runCriteria(item.examId, criteriaPdf ? { pdfPath: criteriaPdf } : undefined);
+        error = crit.success ? "" : crit.error || "Critérios falharam";
+      } catch (err) {
+        error = err instanceof Error ? err.message : String(err);
+      }
+      if (!error) break;
+      console.warn(`[Criteria:auto] ${item.examId} attempt ${attempt} failed: ${error}`);
     }
-  } finally {
-    running = false;
+    await updateJob(item.examId, { criteriaError: error || undefined });
+  }
+}
+
+/**
+ * Write the year / phase / version the user declared into the exam JSON. The criteria step reads
+ * metadata.version to pick the right answer key (V1 and V2 differ only in option order), and
+ * year/phase to check the criteria PDF belongs to this paper, so the declared values must win.
+ */
+function applyOverrides(examId: string, o: QueueItem["overrides"]) {
+  if (!o || (!o.year && !o.phase && !o.version)) return;
+  const file = path.join(DATA_DIR, "output", `${examId}.json`);
+  try {
+    const exam = JSON.parse(readFileSync(file, "utf-8"));
+    const md = (exam.metadata ||= {});
+    if (o.year) md.year = o.year;
+    if (o.phase) md.phase = o.phase === "ee" ? "Época Especial" : `${o.phase}ª Fase`;
+    if (o.version) md.version = o.version;
+    const tmp = `${file}.tmp`;
+    writeFileSync(tmp, JSON.stringify(exam, null, 2));
+    renameSync(tmp, file);
+  } catch (err) {
+    console.warn(`[Queue] Could not apply declared year/phase/version to ${examId}:`, err);
   }
 }
 

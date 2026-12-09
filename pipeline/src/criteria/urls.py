@@ -33,7 +33,7 @@ _SUBJECT_STEMS: dict[str, list[str]] = {
     "macs": ["MACS_835", "MACS"],
     "historia a": ["Historia-A", "HistoriaA_623", "Historia_623"],
     "historia b": ["Historia-B", "HistoriaB_723"],
-    "fisica e quimica": ["Fisica-Quimica-A", "FisicaQuimicaA_715", "FQA_715"],
+    "fisica e quimica": ["Fisica-Quimica-A", "Fisica-Quimica", "FisicaQuimicaA_715", "FQA_715"],
     "biologia e geologia": ["Biologia-Geologia", "BiologiaGeologia_702"],
     "geografia a": ["Geografia-A", "GeografiaA_719"],
     "filosofia": ["Filosofia_714", "Filosofia"],
@@ -76,7 +76,7 @@ def parse_year_phase(metadata: dict) -> tuple[str | None, int | None]:
 
     # Fall back to the source URL pattern /2022-1fase/
     if not year or not phase:
-        src = str(metadata.get("sourceUrl") or "")
+        src = str(metadata.get("sourceUrl") or "").strip()
         um = re.search(r"/(20\d{2})-([12])fase/", src, re.IGNORECASE)
         if um:
             year = year or um.group(1)
@@ -90,12 +90,21 @@ def candidate_urls(metadata: dict) -> list[str]:
     year, phase = parse_year_phase(metadata)
     if not year or not phase:
         return []
-    folder = f"{BASE}/{year}-{phase}fase"
+    # The exam's own folder first (exact; FQ, BioGeo, etc. live under /11ano/),
+    # then both grade folders when the source URL is unknown.
+    src = str(metadata.get("sourceUrl") or "").strip()
+    folders: list[str] = []
+    fm = re.search(r"^(.*/20\d{2}-[12]fase)/[^/]+\.pdf$", src, re.IGNORECASE)
+    if fm:
+        folders.append(fm.group(1))
+    for grade_base in (BASE, BASE.replace("/12ano", "/11ano")):
+        folder = f"{grade_base}/{year}-{phase}fase"
+        if folder not in folders:
+            folders.append(folder)
 
     stems: list[str] = []
 
     # 1) Stem straight from the exam's own URL — subject-agnostic and exact.
-    src = str(metadata.get("sourceUrl") or "")
     um = re.search(r"/([^/]+)\.pdf$", src, re.IGNORECASE)
     if um:
         stems.append(um.group(1))
@@ -103,7 +112,8 @@ def candidate_urls(metadata: dict) -> list[str]:
     # 2) Known stems for the subject.
     subject = _normalize_subject(str(metadata.get("subject") or ""))
     for subj_key, subj_stems in _SUBJECT_STEMS.items():
-        if subj_key in subject or subject in subj_key:
+        # metadata.subject comes from the profile key ("Fisica Quimica"), without "e".
+        if subject and (subj_key in subject or subject in subj_key or subj_key.replace(" e ", " ") == subject):
             stems.extend(subj_stems)
             break
 
@@ -115,12 +125,13 @@ def candidate_urls(metadata: dict) -> list[str]:
 
     urls: list[str] = []
     seen: set[str] = set()
-    for stem in stems:
-        for suffix in _CRITERIA_SUFFIXES:
-            url = f"{folder}/{stem}{suffix}.pdf"
-            if url not in seen:
-                seen.add(url)
-                urls.append(url)
+    for folder in folders:
+        for stem in stems:
+            for suffix in _CRITERIA_SUFFIXES:
+                url = f"{folder}/{stem}{suffix}.pdf"
+                if url not in seen:
+                    seen.add(url)
+                    urls.append(url)
     return urls
 
 

@@ -455,6 +455,46 @@ def _parse_cross_check(lines: list[tuple[int, str]]) -> dict[str, Any]:
     return out
 
 
+_GROUP_TOTAL_RE = re.compile(r"^GRUPO\s+I{1,3}\b[\s.]*(\d{1,3})\s*pontos", re.IGNORECASE)
+
+
+def _fill_missing_points_from_group_total(
+    lines: list[tuple[int, str]],
+    bounds: dict[str, tuple[int, int]],
+    items: list[dict[str, Any]],
+) -> None:
+    """Distribute a group's declared total over items without explicit points.
+
+    Legacy criteria (2008-2010) state the group total in the section header
+    ("GRUPO II ..... 50 pontos") and per-item points only for some items
+    (e.g. item 8 = 15); the MC items 1-7 share the remainder equally. Only
+    applies when the remainder divides evenly — never guesses.
+    """
+    for gid, (s, e) in bounds.items():
+        group_items = [it for it in items if it.get("groupId") == gid]
+        unpointed = [it for it in group_items if not it.get("points")]
+        if not unpointed:
+            continue
+        total = None
+        for _, text in lines[s:min(s + 3, e)]:
+            m = _GROUP_TOTAL_RE.match(text.strip())
+            if m:
+                total = int(m.group(1))
+                break
+        if not total:
+            continue
+        assigned = sum(int(it.get("points") or 0) for it in group_items)
+        remainder = total - assigned
+        if remainder <= 0 or remainder % len(unpointed):
+            continue
+        share = remainder // len(unpointed)
+        if not 1 <= share <= 50:
+            continue
+        for it in unpointed:
+            it["points"] = share
+            it["pointsInferred"] = "group_total_split"
+
+
 def parse_criteria_text(extracted: ExtractedCriteria) -> dict[str, Any]:
     """Parse a native-text criteria document into structured items + answer keys."""
     lines = _flatten(extracted)
@@ -480,6 +520,8 @@ def parse_criteria_text(extracted: ExtractedCriteria) -> dict[str, Any]:
     if "grupo_iii" in bounds:
         s, e = bounds["grupo_iii"]
         items += _parse_grupo_iii(lines, s, e)
+
+    _fill_missing_points_from_group_total(lines, bounds, items)
 
     # Build answer keys (per version) from items that carry a correctAnswer.
     versions: dict[str, list[dict[str, str]]] = {"1": [], "2": []}

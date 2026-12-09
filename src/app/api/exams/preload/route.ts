@@ -85,7 +85,7 @@ async function fetchPdf(url: string): Promise<Buffer> {
     });
     if (!response.ok) throw new Error(`HTTP ${response.status} ao descarregar ${url}`);
     const buffer = Buffer.from(await response.arrayBuffer());
-    if (buffer.length > 80 * 1024 * 1024) throw new Error(`PDF demasiado grande (máx 80MB): ${url}`);
+    if (buffer.length > 200 * 1024 * 1024) throw new Error(`PDF demasiado grande (máx 200MB): ${url}`);
     const ct = response.headers.get("content-type") || "";
     if (!looksLikePdf(buffer, ct, url)) throw new Error(`Não parece ser um PDF: ${url}`);
     return buffer;

@@ -23,8 +23,9 @@ export default function MathJaxProvider({ children }: { children: React.ReactNod
 
     window.MathJax = {
       tex: {
-        inlineMath: [['\\(', '\\)']],
-        displayMath: [['\\[', '\\]']],
+        // the pipeline model writes $…$ / $$…$$
+        inlineMath: [['\\(', '\\)'], ['$', '$']],
+        displayMath: [['\\[', '\\]'], ['$$', '$$']],
         packages: { '[+]': ['ams'] },
         macros: {
           sen: '\\operatorname{sen}',
@@ -32,6 +33,7 @@ export default function MathJaxProvider({ children }: { children: React.ReactNod
           cotg: '\\operatorname{cotg}',
           arcsen: '\\operatorname{arcsen}',
           arctg: '\\operatorname{arctg}',
+          Arg: '\\operatorname{Arg}',
         },
       },
       startup: { typeset: false },

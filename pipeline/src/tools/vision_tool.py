@@ -6,7 +6,33 @@ import re
 
 import httpx
 
-from ..config import OPENROUTER_BASE_URL, OPENROUTER_API_KEY, OPENROUTER_MODEL
+from ..config import (
+    OPENROUTER_BASE_URL, OPENROUTER_API_KEY, OPENROUTER_MODEL, OPENROUTER_REASONING, OPENROUTER_PROVIDER,
+    OPENROUTER_PROVIDER_SORT, OPENROUTER_QUANTIZATIONS,
+)
+
+_REASONING = {"enabled": False} if OPENROUTER_REASONING == "off" else {"effort": OPENROUTER_REASONING}
+# Reasoning tokens count against max_tokens: give thinking models headroom so the
+# short JSON budgets used below are not eaten by reasoning (empty answer).
+_REASONING_HEADROOM = 0 if OPENROUTER_REASONING == "off" else 16000
+_TIMEOUT_SCALE = 1 if OPENROUTER_REASONING == "off" else 4
+
+
+def _provider_preferences() -> dict:
+    """OpenRouter provider routing for every request. A pinned provider (OPENROUTER_PROVIDER) wins; otherwise
+    providers are sorted by OPENROUTER_PROVIDER_SORT (cheapest first by default) with the others as fallbacks.
+    require_parameters keeps out providers that would ignore response_format / reasoning."""
+    if OPENROUTER_PROVIDER:
+        return {"order": [OPENROUTER_PROVIDER], "allow_fallbacks": False}
+    prefs = {"sort": OPENROUTER_PROVIDER_SORT, "allow_fallbacks": True, "require_parameters": True}
+    if OPENROUTER_QUANTIZATIONS:
+        prefs["quantizations"] = OPENROUTER_QUANTIZATIONS
+    return prefs
+
+
+def _routing(payload: dict) -> dict:
+    payload["max_tokens"] += _REASONING_HEADROOM
+    return payload
 from ..utils.token_usage import record_usage
 
 
@@ -22,6 +48,7 @@ def _post_with_retries(payload: dict, timeout: float) -> dict | None:
     Retries on network errors, timeouts, retryable HTTP statuses, and malformed
     JSON bodies. Returns the parsed response dict, or None after all attempts.
     """
+    payload.setdefault("provider", _provider_preferences())
     last_error: str | None = None
     for attempt in range(_MAX_API_ATTEMPTS):
         if attempt:
@@ -75,7 +102,7 @@ def _call_vision(image_path: str, prompt: str, max_tokens: int = 2048) -> str | 
         b64 = base64.b64encode(f.read()).decode()
 
     data = _post_with_retries(
-        {
+        _routing({
             "model": OPENROUTER_MODEL,
             "messages": [{
                 "role": "user",
@@ -87,8 +114,9 @@ def _call_vision(image_path: str, prompt: str, max_tokens: int = 2048) -> str | 
             "max_tokens": max_tokens,
             "temperature": 0.05,
             "chat_template_kwargs": {"enable_thinking": False},
-        },
-        timeout=180,
+            "reasoning": _REASONING,
+        }),
+        timeout=180 * _TIMEOUT_SCALE,
     )
     if data is None:
         return None
@@ -99,14 +127,15 @@ def _call_vision(image_path: str, prompt: str, max_tokens: int = 2048) -> str | 
 def _call_text(prompt: str, max_tokens: int = 2048) -> str | None:
     """Send text-only prompt as fallback."""
     data = _post_with_retries(
-        {
+        _routing({
             "model": OPENROUTER_MODEL,
             "messages": [{"role": "user", "content": prompt}],
             "max_tokens": max_tokens,
             "temperature": 0.05,
             "chat_template_kwargs": {"enable_thinking": False},
-        },
-        timeout=120,
+            "reasoning": _REASONING,
+        }),
+        timeout=120 * _TIMEOUT_SCALE,
     )
     if data is None:
         return None

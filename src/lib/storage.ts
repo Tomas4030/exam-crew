@@ -11,11 +11,14 @@ async function ensureDataDir() {
 
 // In-process mutex: serializes every read-modify-write on jobs.json so two
 // concurrent API requests can't clobber each other's updates.
-let writeLock: Promise<void> = Promise.resolve();
+// One lock per server process (on globalThis): Next.js bundles routes separately, and per-bundle locks would let
+// two routes write jobs.json at once and drop each other's updates.
+const lockHolder = globalThis as typeof globalThis & { __examCrewJobsLock?: { p: Promise<void> } };
+const lock = (lockHolder.__examCrewJobsLock ||= { p: Promise.resolve() });
 
 function withLock<T>(fn: () => Promise<T>): Promise<T> {
-  const result = writeLock.then(fn, fn);
-  writeLock = result.then(
+  const result = lock.p.then(fn, fn);
+  lock.p = result.then(
     () => undefined,
     () => undefined,
   );

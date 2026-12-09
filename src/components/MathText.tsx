@@ -30,5 +30,12 @@ export default function MathText({ text, className }: { text: string; className?
     }
   }, [ready, text]);
 
-  return <span ref={ref} className={className}>{normalize(text)}</span>;
+  // The model marks emphasis with markdown **bold**; odd split parts are the bold ones.
+  const parts = normalize(text).split(/\*\*([\s\S]+?)\*\*/g);
+  return (
+    // key: remount on new text, since MathJax rewrites the DOM nodes React would try to patch.
+    <span key={text} ref={ref} className={className}>
+      {parts.map((p, i) => (i % 2 ? <strong key={i}>{p}</strong> : p))}
+    </span>
+  );
 }

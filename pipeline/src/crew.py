@@ -100,6 +100,29 @@ class ExamProcessingCrew:
         output.setdefault("metadata", {})["tokenUsage"] = get_token_usage()
         return output
 
+    def _run_whole_exam(self, preflight) -> dict:
+        from .engine import whole_exam
+        import fitz
+
+        source_url = os.environ.get("EXAM_SOURCE_URL") or ""
+        original_filename = os.environ.get("EXAM_ORIGINAL_FILENAME") or Path(self.pdf_path).name
+        cover = fitz.open(self.pdf_path)[0].get_text()
+        subject_key, _ = detect_subject("\n".join([cover, source_url, original_filename]))
+        report_progress("subject", f"Detected subject: {subject_key}")
+        # No fallback to the legacy crew: a failure is reported as an error
+        # (main.py turns the exception into an "error" stage and exit code 1).
+        output = whole_exam.run(self.pdf_path, exam_id=self.exam_id, out_dir=self.output_dir,
+                                subject_key=subject_key, source_url=source_url,
+                                original_filename=original_filename)
+        if not output["questions"]:
+            raise RuntimeError("Motor whole_exam não extraiu nenhuma pergunta")
+        output["metadata"]["preflight"] = getattr(preflight, "__dict__", None)
+        out_file = self.output_dir / f"{self.exam_id}.json"
+        output = self._attach_run_metrics(output)
+        out_file.write_text(json.dumps(output, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+        report_progress("done", f"Saved to {out_file}")
+        return output
+
     def run(self) -> dict:
         self.extracted_dir.mkdir(parents=True, exist_ok=True)
         self.output_dir.mkdir(parents=True, exist_ok=True)
@@ -112,6 +135,11 @@ class ExamProcessingCrew:
             msg = preflight.abort_reason or "PDF rejected by preflight"
             report_progress("error", msg)
             raise RuntimeError(msg)
+
+        # Default engine: whole exam in one model call. It never falls back to
+        # the legacy page-by-page crew below, which only runs with EXAM_ENGINE=legacy.
+        if (os.environ.get("EXAM_ENGINE") or "whole_exam") == "whole_exam":
+            return self._run_whole_exam(preflight)
 
         # Step 1: Extract PDF
         report_progress("extract", "Rendering PDF pages as images")
@@ -145,7 +173,8 @@ class ExamProcessingCrew:
         # version for accessibility. Detect and skip the duplicate.
         sfi_pages = []
         _SFI_MARKERS = ["sem figuras", "entrelinha 1,5", "entrelinha 1.5", "versão sfi",
-                        "prova de acessibilidade", "sem imagens"]
+                        "prova de acessibilidade", "sem imagens",
+                        "/sfi"]  # page header of the accessibility copy, e.g. "Prova 635/1.ª F./SFI"
         if len(pages_to_process) > 8:
             for page in pages_to_process:
                 text_lower = (page.get("text") or "").lower()
@@ -154,7 +183,9 @@ class ExamProcessingCrew:
 
             # If SFI pages found, also skip all pages after the first SFI marker
             # (the entire SFI section is a duplicate of the normal exam)
-            if sfi_pages:
+            # Only drop the SFI section when a normal copy comes before it;
+            # an SFI-only PDF must still be processed.
+            if sfi_pages and min(sfi_pages) > pages_to_process[0]["page"] + 1:
                 first_sfi = min(sfi_pages)
                 sfi_pages = [p["page"] for p in pages_to_process if p["page"] >= first_sfi]
                 pages_to_process = [p for p in pages_to_process if p["page"] < first_sfi]
@@ -517,6 +548,12 @@ Text:
                                           "possible_hallucination", "missing_table_data")
             ]
             output = validate_and_fix(output, extraction)
+
+        # Step 4.93: Anti-hallucination gate — every statement must exist in the
+        # PDF's native text; mismatches are rebuilt from the PDF or flagged.
+        from .utils.statement_guard import verify_and_repair_statements
+        report_progress("statement_guard", "Verifying statements against PDF native text")
+        output = verify_and_repair_statements(output, pdf_path=self.pdf_path)
 
         # Step 4.94: Subject-specific audit gate before any "done" status.
         # Historia audit only runs for historia_a exams — not for Portuguese or others.
