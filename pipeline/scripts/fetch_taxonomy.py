@@ -51,6 +51,9 @@ SUBJECTS = {
     "Espanhol": ("espanhol", {"11": "espanhol-continuacao-11-ano"}),
     "Espanhol Iniciação": ("espanhol-iniciacao", {"10": "espanhol-10-ano-iniciacao", "11": "espanhol-iniciacao-11-ano"}),
     "Alemão": ("alemao", {"10": "alemao-10-ano", "11": "alemao-11-ano"}),  # Alemão Iniciação pages
+    # Provas finais do 9.º ano: they test the whole 3.º ciclo (7.º-9.º).
+    "Matemática 9.º ano": ("matematica-3-ciclo", {g: f"matematica-{g}-ano" for g in ("7", "8", "9")}),
+    "Português 9.º ano": ("portugues-3-ciclo", {g: f"portugues-{g}-ano" for g in ("7", "8", "9")}),
 }
 OUT = Path(__file__).resolve().parent.parent / "data" / "taxonomy.json"
 

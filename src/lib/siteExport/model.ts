@@ -5,7 +5,7 @@ import { getJobs } from "@/lib/storage";
 import { normalizeExamForExport } from "@/lib/examExport";
 import { examSubject, phaseLabel } from "@/lib/subject";
 import { checkedTotal } from "./stats";
-import { examCodeOf, fallbackSubject, SiteSubject, siteSubjectNames, slugify, subjectByExamCode } from "./subjects";
+import { examCodeOf, fallbackSubject, ninthGradeCode, SiteSubject, siteSubjectNames, slugify, subjectByExamCode } from "./subjects";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyObj = Record<string, any>;
@@ -131,10 +131,12 @@ export async function siteImagesOf(jobId: string): Promise<string[]> {
 function toExam(job: AnyObj, raw: AnyObj, criteria: AnyObj | null): Exam | null {
   const md = raw.metadata || {};
   const source = String(md.sourceUrl || job.sourceUrl || "");
-  const code = examCodeOf(md.examCode) || examCodeOf(job.catalogId?.split("-")[0]);
+  // A prova final do 9.º ano is known by its archive folder: the cover's code (a 2-digit number) is easy to misread.
+  const code = ninthGradeCode(source) || examCodeOf(md.examCode) || examCodeOf(job.catalogId?.split("-")[0]);
   const subject = subjectByExamCode(code)
     || fallbackSubject(job.subjectName || examSubject(`${md.subject || ""} ${md.originalFilename || job.filename || ""} ${source}`, md.examCode));
-  const grade = String(job.schoolYear || source.match(/\/(\d{1,2})ano\//i)?.[1] || "12");
+  // A 91–95 code is a prova final do 9.º ano even when it came without the archive folder (uploaded by hand).
+  const grade = String(job.schoolYear || source.match(/\/(\d{1,2})ano\//i)?.[1] || (/^9[1-5]$/.test(code) ? "9" : "12"));
   const phaseText = phaseLabel(`${md.phase || ""} ${source}`);
   const phase = job.examPhase || (phaseText.startsWith("época") ? "ee" : phaseText.match(/^[12]/)?.[0] || "");
   const version = examVersion(job.examVersion, criteria?.metadata?.examVersion, md.version);

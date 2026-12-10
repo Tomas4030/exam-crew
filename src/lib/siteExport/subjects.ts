@@ -46,8 +46,12 @@ const LIST: SiteSubject[] = [
   S("849", "Italiano", "italiano", "languages", "#15803d"),
   S("732", "Latim A", "latim-a", "library", "#7c5c3b", "Latim A"),
   S("734", "Literatura Portuguesa", "literatura-portuguesa", "book-marked", "#8e3b5a", "Literatura Portuguesa"),
-  S("91", "Português", "portugues-9-ano", "book-open", "#b4235a"),
-  S("92", "Matemática", "matematica-9-ano", "sigma", "#2f5fd0"),
+  // Provas finais do 9.º ano, tagged with the 3.º ciclo topics (PLNM and PL2 against Português, as in the 12.º).
+  S("91", "Português", "portugues", "book-open", "#b4235a", "Português 9.º ano"),
+  S("92", "Matemática", "matematica", "sigma", "#2f5fd0", "Matemática 9.º ano"),
+  S("93", "Português Língua Não Materna (A2)", "portugues-lingua-nao-materna-a2", "languages", "#9d3b6c", "Português 9.º ano"),
+  S("94", "Português Língua Não Materna (B1)", "portugues-lingua-nao-materna-b1", "languages", "#9d3b6c", "Português 9.º ano"),
+  S("95", "Português Língua Segunda", "portugues-lingua-segunda", "book-open-text", "#9d3b6c", "Português 9.º ano"),
 ];
 
 const BY_CODE = new Map(LIST.map((s) => [s.code, s]));
@@ -66,6 +70,7 @@ const AREA_OF: Record<string, AreaId> = {
   "714": "humanidades", "712": "humanidades", "734": "humanidades", "91": "humanidades",
   "739": "linguas", "839": "linguas", "239": "linguas", "138": "linguas", "550": "linguas", "517": "linguas",
   "547": "linguas", "847": "linguas", "501": "linguas", "848": "linguas", "849": "linguas", "732": "linguas",
+  "93": "linguas", "94": "linguas", "95": "linguas",
   "706": "artes", "708": "artes",
 };
 export const areaOf = (s: SiteSubject): AreaId | undefined => AREA_OF[s.code];
@@ -73,7 +78,21 @@ export const areaOf = (s: SiteSubject): AreaId | undefined => AREA_OF[s.code];
 /** Last 3-digit code in "94/839" or "Prova 702", or the 2-digit 9.º ano codes. */
 export function examCodeOf(raw: unknown): string {
   const t = String(raw ?? "");
-  return t.match(/(\d{3})(?!.*\d{3})/)?.[1] || t.match(/\b(9[12])\b/)?.[1] || "";
+  return t.match(/(\d{3})(?!.*\d{3})/)?.[1] || t.match(/\b(9[1-5])\b/)?.[1] || "";
+}
+
+/**
+ * Code of a prova final do 9.º ano from the archive file name (/9ano/<year>-<phase>fase/<file>.pdf), for exams
+ * whose cover gave no code. Same rule as ninth_grade_code in pipeline/src/topics/classify.py.
+ */
+export function ninthGradeCode(source: string): string {
+  if (!/\/9ano\//i.test(source)) return "";
+  const name = (source.split("/").pop() || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (name.includes("materna")) return name.match(/9[34]/)?.[0] || "93";
+  if (name.includes("segunda") || /(^|\D)95(\D|$)/.test(name)) return "95";
+  if (name.includes("matem")) return "92";
+  if (name.includes("portug")) return "91";
+  return "";
 }
 
 /** Every subject name the site can show. */

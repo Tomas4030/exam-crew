@@ -51,6 +51,36 @@ BY_CODE = {"635": "Matemática A", "623": "História A", "639": "Português", "7
            "547": "Espanhol Iniciação", "847": "Espanhol", "501": "Alemão", "732": "Latim A", "734": "Literatura Portuguesa",
            "848": "Mandarim", "849": "Italiano"}
 APPROX_CODES = {"839", "739", "239", "138"}
+# Provas finais do 9.º ano (two-digit codes): 91 Português, 92 Matemática, 93/94 PLNM (A2/B1), 95 Português
+# Língua Segunda. PLNM and PL2 are tagged against Português do 3.º ciclo and marked approximate, like the 12.º.
+NINTH = {"91": ("Português 9.º ano", False), "92": ("Matemática 9.º ano", False), "93": ("Português 9.º ano", True),
+         "94": ("Português 9.º ano", True), "95": ("Português 9.º ano", True)}
+
+
+def ninth_grade_code(exam: dict) -> str | None:
+    """Code of a prova final do 9.º ano: from the archive file name (/9ano/...), else a two-digit exam code.
+    Same rule as ninthGradeCode in src/lib/siteExport/subjects.ts."""
+    md = exam.get("metadata") or {}
+    src = str(md.get("sourceUrl") or "")
+    if "/9ano/" not in src.lower():
+        # Like examCodeOf in subjects.ts: a three-digit code is a secundário exam; else a standalone 91–95.
+        raw = str(md.get("examCode") or "")
+        if re.search(r"\d{3}", raw):
+            return None
+        m = re.search(r"\b(9[1-5])\b", raw)
+        return m.group(1) if m else None
+    name = _plain(src.rsplit("/", 1)[-1])
+    if "materna" in name:
+        m = re.search(r"9[34]", name)
+        return m.group() if m else "93"
+    if "segunda" in name or re.search(r"(?<!\d)95(?!\d)", name):
+        return "95"
+    if "matem" in name:
+        return "92"
+    if "portug" in name:
+        return "91"
+    return None
+
 
 PROMPT = """Classificas perguntas de Exames Nacionais portugueses pelas Aprendizagens Essenciais da disciplina.
 
@@ -132,6 +162,9 @@ def load_taxonomy() -> dict:
 
 def exam_subject(exam: dict) -> tuple[str | None, bool]:
     md = exam.get("metadata") or {}
+    ninth = ninth_grade_code(exam)
+    if ninth:
+        return NINTH[ninth]
     code = (re.findall(r"\d{3}", str(md.get("examCode") or "")) or [""])[-1]
     if code in BY_CODE:
         return BY_CODE[code], code in APPROX_CODES
