@@ -5,7 +5,11 @@ the model may only answer with its topic ids. One model call per exam; result is
 data/output/<exam_id>.json as questions[].topics and metadata.topicTaxonomy.
 
   uv run python -m src.topics.classify <exam_id> [...]
-  uv run python -m src.topics.classify --all [--estimate] [--workers 6] [--skip-done]
+  uv run python -m src.topics.classify --all [--estimate] [--workers 6] [--skip-done] [--adaptive] [--no-write]
+
+--adaptive: after the call per exam, a second call only for the questions that need it (the model's doubts, empty or
+invalid answers, cut context), with their full context and the first answer; metadata.topicTaxonomy.review records
+which questions were flagged, why, and which ones the review changed. --no-write: compare without touching the data.
 """
 from __future__ import annotations
 
@@ -29,7 +33,7 @@ from ..tools.vision_tool import _parse_json, _post_with_retries
 TAXONOMY_PATH = Path(__file__).resolve().parents[2] / "data" / "taxonomy.json"
 MAX_TOPICS = 3
 # Bump when the prompt or the rules change in a way that should allow a re-run (see --skip-done --stale).
-CLASSIFIER_VERSION = "2026-12-09b"
+CLASSIFIER_VERSION = "2026-12-10"
 # Earlier curricula (e.g. Matemática B, programa de 2001): contents still in past exams but absent from the
 # current Aprendizagens Essenciais. Hand-made from the official documents named in each file.
 CURRICULA_DIR = Path(__file__).resolve().parent / "curricula"
@@ -60,11 +64,25 @@ devolve lista vazia: não forces o tópico mais parecido.
 Regras gerais:
 - O primeiro id é o conteúdo que a pergunta avalia; os seguintes só se a resolução os exige mesmo. Na dúvida, menos ids.
 - Lê os conteúdos completos de cada tópico e confirma que o período, a obra ou a técnica da pergunta lá cabe; o título não chega.
+- Se o contexto que tens não chega para decidir (falta uma figura ou parte do texto) ou hesitas entre tópicos, classifica
+  na mesma e junta o id da pergunta à lista "_duvidas".
 {rules}
-Responde só com JSON: {{"<id da pergunta>": ["<id do tópico>", ...], ...}}
+Responde só com JSON: {{"<id da pergunta>": ["<id do tópico>", ...], ..., "_duvidas": ["<id da pergunta>", ...]}}
 
-Perguntas:
+{intro}
 {questions}"""
+
+FIRST_INTRO = "Perguntas:"
+REVIEW_INTRO = """Perguntas a rever. Já foram classificadas uma vez (classificação provisória e motivo da revisão indicados);
+agora tens o contexto completo. Devolve a classificação final de cada uma, mesmo que fique igual à provisória:"""
+DOUBTS_KEY = "_duvidas"
+
+# How much of each piece of context goes into a prompt. The first pass sends every question of the exam in one
+# call; the review pass (--adaptive) sends only the flagged questions, so it can afford the full context.
+LIMITS = {
+    "first": {"statement": 4000, "option": 300, "source": 600, "criterion": 400, "asset": 250, "answer": 120},
+    "review": {"statement": 8000, "option": 600, "source": 3000, "criterion": 3000, "asset": 800, "answer": 400},
+}
 
 # Fixes for the error patterns an independent review found (data/topics_review/RELATORIO.md).
 SUBJECT_RULES = {
@@ -171,15 +189,94 @@ def _clip(s: str, n: int) -> str:
     return s if len(s) <= n else s[:n] + "…"
 
 
-def _source_text(s: dict) -> str:
+def _source_text(s: dict, n: int = 600) -> str:
     """Head and tail of a source: the author/work citation sits at the end of exam texts."""
     t = " ".join(str(s.get("text") or "").split())
     if not t:
-        return _clip(s.get("description"), 300)
-    return t if len(t) <= 600 else f"{t[:300]} […] {t[-300:]}"
+        return _clip(s.get("description"), n // 2)
+    return t if len(t) <= n else f"{t[:n // 2]} […] {t[-(n // 2):]}"
 
 
-def build_prompt(exam: dict, topics: dict[str, dict], criteria: dict | None, subject: str) -> str:
+# Where the content of a criterion starts (after the scoring levels that come first in many of them).
+_CRIT_START = re.compile(r"t[óo]picos de resposta|etapas de resolu|processo de resolu|cen[áa]rios de resposta"
+                         r"|a resposta (?:deve )?(?:integrar|abordar|contemplar|integra)|aspec?tos? seguintes", re.I)
+_CRIT_NEGATION = re.compile(r"\bn[ãa]o\b[^.;:]{0,40}$", re.I)
+_CRIT_POINTS = re.compile(r"\(?\b\d{1,3}\s*pontos?\b\)?|\.{3,}", re.I)
+# "os 2 pontos de interseção", "28 pontos percentuais": a quantity, not a score.
+_NOT_SCORE_BEFORE = re.compile(r"\b(?:os|dos|nos|aos|entre|com|sem|são|há|tem|têm)\s*\(?$", re.I)
+# Lower case only: "8 pontos Na resposta…" is a score followed by a new sentence.
+_NOT_SCORE_AFTER = re.compile(r"^\s*(?:percentua|de\s|do\s|da\s|dos\s|das\s|em\s|no\s|na\s|que\s|distintos|médios)")
+
+
+def criterion_text(raw, n: int) -> str:
+    """The part of an official criterion that says what is assessed, without the scoring points."""
+    t = " ".join(str(raw or "").split())
+    # "não são apresentados tópicos de resposta" is not where the content starts.
+    m = next((m for m in _CRIT_START.finditer(t) if not _CRIT_NEGATION.search(t[max(0, m.start() - 60):m.start()])), None)
+    if m and m.start() > 0:
+        t = t[m.start():]
+
+    def drop(m: re.Match) -> str:
+        if m.group(0).startswith(".") or not (_NOT_SCORE_BEFORE.search(t[max(0, m.start() - 12):m.start()])
+                                              or _NOT_SCORE_AFTER.match(t[m.end():m.end() + 14])):
+            return " "
+        return m.group(0)
+    return _clip(_CRIT_POINTS.sub(drop, t), n)
+
+
+def _ref_id(r) -> str:
+    return str(r if isinstance(r, str) else (r or {}).get("assetId") or (r or {}).get("id") or "")
+
+
+def _option(o: dict, n: int) -> str:
+    """Option text; an option drawn as an image goes by its description."""
+    t = _clip(o.get("text"), n)
+    if not t and o.get("imageAlt"):
+        t = "[imagem] " + _clip(o.get("imageAlt"), n)
+    return f"{o.get('letter')}) {t}"
+
+
+def asset_text(a: dict, n: int) -> str:
+    """What a figure or table shows: its description, or a table's own cells when the description is generic."""
+    d = " ".join(str(a.get("description") or "").split())
+    rows = a.get("rows") if isinstance(a.get("rows"), list) else []
+    if rows and (not d or len(d) < 60):
+        cells = [" / ".join(str(v) for v in (r.values() if isinstance(r, dict) else r)) for r in rows]
+        d = (d + ": " if d else "") + " | ".join(cells)
+    if not d:
+        return ""
+    return ("(descrição automática, pode ter erros) " if a.get("hallucination_risk") else "") + _clip(d, n)
+
+
+def _own_assets(q: dict, sources: dict, assets: dict) -> list[dict]:
+    """Figures and tables the question points to directly, not already sent with one of its sources."""
+    covered = {_ref_id(r) for ref in q.get("sourceRefs") or [] for r in (sources.get(ref.get("sourceId")) or {}).get("assetRefs") or []}
+    ids = dict.fromkeys(_ref_id(r) for k in ("assetRefs", "imageRefs", "tableRefs") for r in q.get(k) or [])
+    return [assets.get(i) or {"id": i} for i in ids if i and i not in covered]
+
+
+def review_reasons(q: dict, answer: dict, doubts: set, topics: dict, lim: dict) -> list[str]:
+    """Why a question should get the review pass (empty: the first answer stands)."""
+    qid = q["questionId"]
+    raw = answer.get(qid)
+    out = []
+    if qid in doubts:
+        out.append("o classificador teve dúvidas")
+    if raw == []:
+        out.append("ficou sem tópico")
+    elif not isinstance(raw, list) or not any(resolve_id(i, topics) for i in raw):
+        out.append("resposta em falta ou inválida")
+    if len(" ".join(str(q.get("statement") or "").split())) > lim["statement"] or any(
+            len(" ".join(str(o.get("text") or "").split())) > lim["option"] for o in q.get("options") or []):
+        out.append("enunciado ou opções cortados")
+    return out
+
+
+def build_prompt(exam: dict, topics: dict[str, dict], criteria: dict | None, subject: str,
+                 review: dict[str, dict] | None = None) -> str:
+    """The first pass (every question), or with `review` ({qid: {"ids", "reasons"}}) the review pass: only those
+    questions, with their full context and provisional answer."""
+    lim = LIMITS["review" if review is not None else "first"]
     # Full item lists: clipping them hid the items that tell periods/works apart.
     topic_lines = "\n".join(
         f"{t['id']}: {'[programa anterior] ' if t.get('curriculum') else ''}{t['grade']}.º | {t['theme']} | {t['topic']} — {'; '.join(t['items'])}"
@@ -189,22 +286,44 @@ def build_prompt(exam: dict, topics: dict[str, dict], criteria: dict | None, sub
                    "Essenciais. Usa-os só quando nenhum tópico atual da lista avalia esse conteúdo.\n"
                    if any(t.get("curriculum") for t in topics.values()) else "")
     sources = {s.get("sourceId"): s for s in exam.get("sources") or []}
+    assets = {a.get("id"): a for a in exam.get("assets") or [] if isinstance(a, dict) and a.get("id")}
     crit = {it.get("questionId"): it for it in (criteria or {}).get("items") or [] if it.get("status") == "matched"}
     blocks = []
     for q in exam.get("questions") or []:
-        parts = [f"### {q['questionId']} ({q.get('displayNumber') or q.get('number')}, {q.get('type')})", _clip(q.get("statement"), 1600)]
-        opts = " | ".join(f"{o.get('letter')}) {_clip(o.get('text'), 120)}" for o in q.get("options") or [])
+        qid = q["questionId"]
+        if review is not None and qid not in review:
+            continue
+        parts = [f"### {qid} ({q.get('displayNumber') or q.get('number')}, {q.get('type')})", _clip(q.get("statement"), lim["statement"])]
+        opts = " | ".join(_option(o, lim["option"]) for o in q.get("options") or [])
         if opts:
             parts.append("Opções: " + opts)
         for ref in q.get("sourceRefs") or []:
             s = sources.get(ref.get("sourceId"))
             if s:
-                parts.append(f"Fonte {s.get('label') or ''}: {_source_text(s)}")
-        if q["questionId"] in crit and crit[q["questionId"]].get("rawText"):
-            parts.append("Critério: " + _clip(crit[q["questionId"]]["rawText"], 300))
+                parts.append(f"Fonte {s.get('label') or ''}: {_source_text(s, lim['source'])}")
+                # The review also gets what the source's own figures and tables show (the first pass sends only its text).
+                if review is not None and s.get("text"):
+                    for r in s.get("assetRefs") or []:
+                        text = asset_text(assets.get(_ref_id(r)) or {}, lim["asset"])
+                        if text and text not in parts[-1]:
+                            parts.append(f"  {(assets.get(_ref_id(r)) or {}).get('label') or 'Figura'}: {text}")
+        for a in _own_assets(q, sources, assets):
+            text = asset_text(a, lim["asset"])
+            if text:
+                parts.append(f"{a.get('label') or a.get('type') or 'Figura'}: {text}")
+        item = crit.get(qid) or {}
+        if item.get("answer"):
+            parts.append("Resposta oficial: " + _clip(item["answer"], lim["answer"]))
+        if item.get("rawText"):
+            parts.append("Critério: " + criterion_text(item["rawText"], lim["criterion"]))
+        if review is not None:
+            r = review[qid]
+            ids = [i for i in r.get("ids") or [] if isinstance(i, str)]
+            parts.append(f"Classificação provisória: {json.dumps(ids, ensure_ascii=False)} — rever porque: {'; '.join(r.get('reasons') or [])}")
         blocks.append("\n".join(parts))
     rules = legacy_rule + (SUBJECT_RULES[subject] + "\n" if SUBJECT_RULES.get(subject) else "")
-    return PROMPT.format(topics=topic_lines, max=MAX_TOPICS, rules=rules, questions="\n\n".join(blocks))
+    return PROMPT.format(topics=topic_lines, max=MAX_TOPICS, rules=rules, questions="\n\n".join(blocks),
+                         intro=REVIEW_INTRO if review is not None else FIRST_INTRO)
 
 
 def _load(exam_id: str) -> tuple[dict, dict | None]:
@@ -343,15 +462,11 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def classify(exam_id: str, taxonomy: dict) -> dict:
-    exam, criteria = _load(exam_id)
-    subject, approx = exam_subject(exam)
-    if not subject or subject not in taxonomy["subjects"]:
-        return {"exam": exam_id, "error": "disciplina sem tópicos no site"}
-    topics = topic_index(taxonomy, subject)
+def _ask(prompt: str) -> tuple[dict | None, float]:
+    """One model call: (parsed JSON answer or None, cost)."""
     payload = {
         "model": OPENROUTER_MODEL,
-        "messages": [{"role": "user", "content": build_prompt(exam, topics, criteria, subject)}],
+        "messages": [{"role": "user", "content": prompt}],
         "max_tokens": 8000,
         "temperature": 0,
         "response_format": {"type": "json_object"},
@@ -359,11 +474,80 @@ def classify(exam_id: str, taxonomy: dict) -> dict:
     }
     data = _post_with_retries(payload, timeout=600)
     answer = _parse_json(((data or {}).get("choices") or [{}])[0].get("message", {}).get("content") or "") if data else None
-    if not isinstance(answer, dict):
-        record_failure(exam_id, "modelo não devolveu JSON")
+    return (answer if isinstance(answer, dict) else None), float(((data or {}).get("usage") or {}).get("cost") or 0)
+
+
+def review_targets(exam: dict, answer: dict, doubts: set, topics: dict) -> dict[str, list[str]]:
+    """{qid: reasons} of the questions that get the review pass; locked questions never do."""
+    locked = set(((exam.get("metadata") or {}).get("topicTaxonomy") or {}).get("locked") or [])
+    out = {}
+    for q in exam.get("questions") or []:
+        if q["questionId"] not in locked:
+            reasons = review_reasons(q, answer, doubts, topics, LIMITS["first"])
+            if reasons:
+                out[q["questionId"]] = reasons
+    return out
+
+
+def merge_review(answer: dict, review_answer: dict | None, targets: dict, topics: dict,
+                 had: set[str] | frozenset = frozenset()) -> list[str]:
+    """Take the review pass's answer for the reviewed questions, never losing a valid classification:
+    - a review answer with at least one known id replaces the first;
+    - an empty review answer ("no topic") stands only if neither the first answer nor the saved topics (`had`:
+      questions that already have topics in the file) are valid: a lone review cannot empty a classified question;
+    - anything else (missing, not a list, only unknown ids) keeps the first.
+    Returns the questions whose answer changed."""
+    def valid(v) -> bool:
+        return isinstance(v, list) and any(resolve_id(i, topics) for i in v)
+    changed = []
+    for qid in targets:
+        new = (review_answer or {}).get(qid)
+        if valid(new) or (new == [] and not valid(answer.get(qid)) and qid not in had):
+            if new != answer.get(qid):
+                changed.append(qid)
+            answer[qid] = new
+    return changed
+
+
+def pop_doubts(answer: dict) -> set[str]:
+    """Remove the doubts list from an answer (also misspelt: "_dúvidas", "duvidas") and return its question ids."""
+    out: set[str] = set()
+    for k in [k for k in answer if isinstance(k, str) and _plain(k).strip("_ ") in ("duvidas", "duvida")]:
+        v = answer.pop(k)
+        if isinstance(v, list):
+            out |= {str(x) for x in v}
+    return out
+
+
+def classify(exam_id: str, taxonomy: dict, adaptive: bool = False, write: bool = True) -> dict:
+    """Tag one exam. write=False: nothing is written; returns the questions whose topics would change."""
+    exam, criteria = _load(exam_id)
+    subject, approx = exam_subject(exam)
+    if not subject or subject not in taxonomy["subjects"]:
+        return {"exam": exam_id, "error": "disciplina sem tópicos no site"}
+    topics = topic_index(taxonomy, subject)
+    answer, cost = _ask(build_prompt(exam, topics, criteria, subject))
+    if answer is None:
+        if write:
+            record_failure(exam_id, "modelo não devolveu JSON")
         return {"exam": exam_id, "error": "modelo não devolveu JSON"}
+    doubts = pop_doubts(answer)
+    # Adaptive: a second call only for the questions that need it, with their full context.
+    targets = review_targets(exam, answer, doubts, topics)
+    review = {"mode": "adaptive" if adaptive else "off", "flagged": targets}
+    if adaptive and targets:
+        provisional = {qid: {"ids": answer.get(qid) if isinstance(answer.get(qid), list) else [], "reasons": r} for qid, r in targets.items()}
+        review_answer, cost2 = _ask(build_prompt(exam, topics, criteria, subject, review=provisional))
+        cost += cost2
+        if review_answer is None:
+            review["error"] = "a revisão não devolveu JSON: fica a primeira classificação"
+        else:
+            pop_doubts(review_answer)
+            had = {q["questionId"] for q in exam.get("questions") or [] if any(isinstance(t, dict) and t.get("id") in topics for t in q.get("topics") or [])}
+            review["changed"] = merge_review(answer, review_answer, targets, topics, had)
     # Re-read right before writing: the criteria step may have rewritten the file meanwhile.
     exam, _ = _load(exam_id)
+    before = {q["questionId"]: [t.get("id") for t in q.get("topics") or []] for q in exam.get("questions") or []}
     report = apply_topics(exam, answer, topics)
     known = {q["questionId"] for q in exam.get("questions") or []}
     unknown = sorted(k for k in answer if k not in known)
@@ -389,20 +573,30 @@ def classify(exam_id: str, taxonomy: dict) -> dict:
         meta["suspectEmpty"] = True  # the model emptied most classified questions: kept as they were, to re-run
     if report["rejected"] or unknown:
         meta["rejected"] = {**report["rejected"], **({"_unknownQuestions": unknown} if unknown else {})}
+    if review["flagged"]:
+        meta["review"] = review  # flagged questions and why; with --adaptive, which ones the review changed
     exam.setdefault("metadata", {})["topicTaxonomy"] = meta
     meta["complete"] = is_complete(exam)
+    if not write:
+        diff = {q["questionId"]: {"before": before.get(q["questionId"]), "after": [t["id"] for t in q.get("topics") or []],
+                                  **({"review": review["flagged"][q["questionId"]]} if q["questionId"] in review["flagged"] else {})}
+                for q in exam.get("questions") or [] if before.get(q["questionId"]) != [t["id"] for t in q.get("topics") or []]}
+        return {"exam": exam_id, "subject": subject, "questions": len(known), "flagged": len(review["flagged"]),
+                "changedByReview": review.get("changed") or [], "reviewError": review.get("error"), "diff": diff, "cost": cost}
     write_exam(exam_id, exam)
-    usage = (data or {}).get("usage") or {}
     pending = sorted(q for q, s in meta["questions"].items() if s not in FINAL_STATUSES)
     return {"exam": exam_id, "subject": subject, "questions": len(known), "untagged": report["untagged"],
-            "pending": pending, "complete": meta["complete"], "cost": usage.get("cost") or 0}
+            "pending": pending, "complete": meta["complete"], "flagged": len(review["flagged"]),
+            "changed": len(review.get("changed") or []), "cost": cost}
 
 
-def safe_classify(exam_id: str, taxonomy: dict) -> dict:
+def safe_classify(exam_id: str, taxonomy: dict, adaptive: bool = False, write: bool = True) -> dict:
     """classify(), with any failure (network, API) recorded in the exam JSON instead of stopping a batch."""
     try:
-        return classify(exam_id, taxonomy)
+        return classify(exam_id, taxonomy, adaptive, write)
     except Exception as e:  # noqa: BLE001
+        if not write:
+            return {"exam": exam_id, "error": f"{type(e).__name__}: {e}"}
         try:
             record_failure(exam_id, f"{type(e).__name__}: {e}")
         except Exception:  # noqa: BLE001  (the JSON itself cannot be written: the error is still returned)
@@ -410,20 +604,57 @@ def safe_classify(exam_id: str, taxonomy: dict) -> dict:
         return {"exam": exam_id, "error": f"{type(e).__name__}: {e}"}
 
 
-def estimate(exam_ids: list[str], taxonomy: dict) -> None:
-    """Rough cost before a batch run: ~3.5 chars per token, ~40 output tokens per question."""
+def prompt_sizes(exam: dict, criteria: dict | None, taxonomy: dict) -> dict | None:
+    """Characters of the first-pass prompt and of the review prompt for the questions flagged before any answer
+    (cut statements or options); the model's doubts and empty answers only show up in a run."""
+    subject, _ = exam_subject(exam)
+    if subject not in taxonomy["subjects"]:
+        return None
+    topics = topic_index(taxonomy, subject)
+    any_id = next(iter(topics))
+    known = {q["questionId"]: [any_id] for q in exam.get("questions") or []}
+    targets = review_targets(exam, known, set(), topics)
+    review = {q: {"ids": [], "reasons": r} for q, r in targets.items()}
+    # Rough ceiling: every question reviewed, with a full provisional answer and every reason.
+    worst = [i for i in list(topics)[:MAX_TOPICS]]
+    every = {q: {"ids": worst, "reasons": ["o classificador teve dúvidas", "resposta em falta ou inválida", "enunciado ou opções cortados"]}
+             for q in known}
+    return {"first": len(build_prompt(exam, topics, criteria, subject)), "questions": len(known), "flagged": len(targets),
+            "review": len(build_prompt(exam, topics, criteria, subject, review=review)) if targets else 0,
+            "reviewAll": len(build_prompt(exam, topics, criteria, subject, review=every)) if every else 0}
+
+
+def estimate(exam_ids: list[str], taxonomy: dict, adaptive: bool = False) -> None:
+    """Rough cost before a batch run: ~3.5 chars per token, ~40 output tokens per question. With --adaptive, adds
+    the review calls for the questions known to need one before the run (doubts of the model come on top)."""
     r = httpx.get(f"{OPENROUTER_BASE_URL}/models", headers={"Authorization": f"Bearer {OPENROUTER_API_KEY}"}, timeout=60)
     price = next((m["pricing"] for m in r.json()["data"] if m["id"] == OPENROUTER_MODEL), None)
-    tin = tout = 0
+    tin = tout = 0.0
+    flagged = 0
+    first_in = first_out = max_in = max_out = 0.0  # upper bound: every exam gets a review of every question
     for eid in exam_ids:
-        exam, criteria = _load(eid)
-        subject, _ = exam_subject(exam)
-        if subject in taxonomy["subjects"]:
-            tin += len(build_prompt(exam, topic_index(taxonomy, subject), criteria, subject)) / 3.5
-            tout += 40 * len(exam.get("questions") or []) + 300  # + reasoning
-    cost = tin * float(price["prompt"]) + tout * float(price["completion"]) if price else None
-    print(json.dumps({"exams": len(exam_ids), "inputTokens": int(tin), "outputTokens": int(tout),
-                      "model": OPENROUTER_MODEL, "estimatedUsd": round(cost, 3) if cost is not None else None}))
+        sizes = prompt_sizes(*_load(eid), taxonomy)
+        if not sizes:
+            continue
+        tin += sizes["first"] / 3.5
+        tout += 40 * sizes["questions"] + 300  # + reasoning
+        first_in, first_out = first_in + sizes["first"] / 3.5, first_out + 40 * sizes["questions"] + 300
+        max_in += sizes["reviewAll"] / 3.5
+        max_out += 40 * sizes["questions"] + 300
+        if adaptive and sizes["flagged"]:
+            flagged += sizes["flagged"]
+            tin += sizes["review"] / 3.5
+            tout += 40 * sizes["flagged"] + 300
+    def usd(i: float, o: float) -> float | None:
+        return round(i * float(price["prompt"]) + o * float(price["completion"]), 3) if price else None
+    out = {"exams": len(exam_ids), "inputTokens": int(tin), "outputTokens": int(tout), "model": OPENROUTER_MODEL,
+           "estimatedUsd": usd(tin, tout)}
+    if adaptive:
+        out.update({"flaggedBeforeRun": flagged, "approxMaxUsd": usd(first_in + max_in, first_out + max_out),
+                    "note": "estimatedUsd só conta as revisões já previsíveis; as dúvidas do modelo e as respostas vazias "
+                            "só se conhecem na corrida. approxMaxUsd: aproximação do pior caso, uma revisão de todas as perguntas em "
+                            "todos os exames (~3,5 caracteres por token, sem tokens de raciocínio do modelo)."})
+    print(json.dumps(out, ensure_ascii=False))
 
 
 def main() -> None:
@@ -438,6 +669,10 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true", help="only list the exams that would be classified")
     ap.add_argument("--subject", help='only exams of this taxonomy subject, e.g. "Matemática B"')
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--no-write", action="store_true",
+                    help="classify (paid) but write nothing: print, per exam, the questions whose topics would change")
+    ap.add_argument("--adaptive", action="store_true",
+                    help="second call per exam, only for the questions flagged for review, with their full context")
     args = ap.parse_args()
 
     taxonomy = load_taxonomy()
@@ -456,11 +691,11 @@ def main() -> None:
         print(json.dumps({"exams": len(ids), "ids": ids}, ensure_ascii=False))
         return None
     if args.estimate:
-        return estimate(ids, taxonomy)
+        return estimate(ids, taxonomy, args.adaptive)
 
     total = 0.0
     with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-        for res in pool.map(lambda i: safe_classify(i, taxonomy), ids):
+        for res in pool.map(lambda i: safe_classify(i, taxonomy, args.adaptive, not args.no_write), ids):
             total += res.get("cost") or 0
             print(json.dumps(res, ensure_ascii=False), flush=True)
     print(json.dumps({"done": len(ids), "costUsd": round(total, 4)}), flush=True)
