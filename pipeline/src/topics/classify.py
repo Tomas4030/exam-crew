@@ -111,7 +111,9 @@ SUBJECT_RULES = {
 - Composição de funções: 12.º derivadas (é onde a lista a tem), não 10.º/11.º.
 - Trigonometria básica (círculo trigonométrico, razões, funções e modelos periódicos): 11.º. 12.º trigonometria só para
   fórmulas da soma/duplicação, limite sen(x)/x ou derivadas trigonométricas.
-- Equação de plano ou perpendicularidade com vetores: produto escalar primeiro.""",
+- Equação de plano ou perpendicularidade com vetores: produto escalar primeiro.
+- Itens em alternativa ("integra-se nos Programas… homologados em 2001 e 2002" / "nas Aprendizagens Essenciais"):
+  classifica cada um pelo conteúdo que avalia; a referência ao programa não é razão para lista vazia.""",
     "História A": """- Arranque industrial em Inglaterra (séc. XVIII) é 11.º Triunfo dos Estados; industrialização do séc. XIX é transformações económicas.
 - Fim da Monarquia Constitucional e projeto republicano antes de 1910: Portugal, uma sociedade capitalista periférica.
 - 1.ª República, sua queda e golpe de 1926: Portugal no primeiro pós-guerra. Estado Novo até 1945: Portugal: o Estado Novo.

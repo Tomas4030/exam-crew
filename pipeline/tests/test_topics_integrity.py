@@ -106,7 +106,7 @@ def test_earlier_curriculum_topics_are_added_after_current_and_marked() -> None:
     assert ids[0] == "matematica-b.11.p.laplace" and not idx[ids[0]].get("curriculum")
     legacy = [i for i in ids if idx[i].get("curriculum") == "programa-2001"]
     assert "matematica-b.p2001.otimizacao.programacao-linear" in legacy
-    assert legacy_curricula("Matemática A") == []
+    assert legacy_curricula("História A") == []
     p = build_prompt({"questions": []}, idx, None, "Matemática B")
     assert "[programa anterior]" in p and "Usa-os só quando nenhum tópico atual" in p
 
@@ -128,4 +128,4 @@ def test_stale_detects_changed_earlier_curriculum() -> None:
     assert not is_done(_exam(meta), {"fetchedAt": "f"}, stale=True)
     assert is_done(_exam({**meta, "curriculaHash": curricula_hash("Matemática B")}), {"fetchedAt": "f"}, stale=True)
     # subjects without an earlier curriculum: an exam classified before the field existed is not stale
-    assert is_done(_exam({"subject": "Matemática A", "fetchedAt": "f", "classifierVersion": CLASSIFIER_VERSION}), {"fetchedAt": "f"}, stale=True)
+    assert is_done(_exam({"subject": "História A", "fetchedAt": "f", "classifierVersion": CLASSIFIER_VERSION}), {"fetchedAt": "f"}, stale=True)

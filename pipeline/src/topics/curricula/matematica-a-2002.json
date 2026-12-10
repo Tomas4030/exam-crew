@@ -1,0 +1,57 @@
+{
+  "subject": "Matemática A",
+  "curriculum": "programa-2002",
+  "label": "Programa de Matemática A (11.º e 12.º anos, homologados em 2002)",
+  "note": "Conteúdos do programa anterior de Matemática A que não estão nas Aprendizagens Essenciais atuais (programa do 11.º ano homologado a 1 de abril de 2002; programa do 12.º ano homologado a 17 de maio de 2002). Saíram em exames nacionais até 2016 e, depois, como itens em alternativa (2018 e 2019) para os alunos do programa anterior. A combinatória e as probabilidades do mesmo tema continuam nas Aprendizagens Essenciais.",
+  "homologated": "2002-05-17",
+  "sources": [
+    "https://www.dge.mec.pt/sites/default/files/Secundario/Documentos/Programas/matematica_a_11.pdf",
+    "https://www.dge.mec.pt/sites/default/files/Secundario/Documentos/Programas/matematica_a_12.pdf"
+  ],
+  "themes": [
+    {
+      "id": "matematica-a.p2002.geometria",
+      "title": "Geometria no Plano e no Espaço II (programa de 2002)",
+      "grade": "11",
+      "topics": [
+        {
+          "id": "matematica-a.p2002.geometria.programacao-linear",
+          "title": "Programação linear",
+          "items": [
+            "Programação linear: breve introdução"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "matematica-a.p2002.probabilidades",
+      "title": "Probabilidades e Combinatória (programa de 2002)",
+      "grade": "12",
+      "topics": [
+        {
+          "id": "matematica-a.p2002.probabilidades.variaveis-aleatorias",
+          "title": "Variáveis aleatórias e distribuições de probabilidade",
+          "items": [
+            "Variável aleatória; função massa de probabilidade; distribuição de probabilidades de uma variável aleatória discreta",
+            "Distribuição de frequências relativas versus distribuição de probabilidades",
+            "Valor médio e desvio padrão populacional de uma variável aleatória"
+          ]
+        },
+        {
+          "id": "matematica-a.p2002.probabilidades.modelo-binomial",
+          "title": "Modelo binomial",
+          "items": [
+            "Modelo binomial"
+          ]
+        },
+        {
+          "id": "matematica-a.p2002.probabilidades.modelo-normal",
+          "title": "Modelo normal",
+          "items": [
+            "Modelo normal; histograma versus função densidade"
+          ]
+        }
+      ]
+    }
+  ]
+}
