@@ -1,0 +1,99 @@
+{
+  "subject": "Matemática 9.º ano",
+  "curriculum": "programa-2013",
+  "label": "Programa e Metas Curriculares de Matemática do Ensino Básico (2013) – prova final do 9.º ano",
+  "note": "Conteúdos que aparecem nas provas finais do 9.º ano e que não estão nas Aprendizagens Essenciais atuais do 3.º ciclo. Os anos indicados são os do programa de 2013; alguns são do 2.º ciclo. As provas de 2008 a 2013 seguiam programas anteriores, que não foram comparados aqui.",
+  "homologated": "2013-06-17",
+  "sources": [
+    "https://www.dge.mec.pt/sites/default/files/Basico/Metas/Matematica/programa_matematica_basico.pdf"
+  ],
+  "themes": [
+    {
+      "id": "matematica-3-ciclo.p2013.5-ano",
+      "title": "Números naturais, triângulos e dados (programa de 2013, 5.º ano)",
+      "grade": "5",
+      "topics": [
+        {
+          "id": "matematica-3-ciclo.p2013.5-ano.divisores-e-multiplos",
+          "title": "Divisores, múltiplos, máximo divisor comum e mínimo múltiplo comum",
+          "items": [
+            "Divisores e múltiplos de um número natural",
+            "Máximo divisor comum por inspeção dos divisores e pelo algoritmo de Euclides",
+            "Relação entre o máximo divisor comum e o mínimo múltiplo comum de dois números",
+            "Números primos entre si; irredutibilidade de frações",
+            "Problemas com o máximo divisor comum e o mínimo múltiplo comum"
+          ]
+        },
+        {
+          "id": "matematica-3-ciclo.p2013.5-ano.desigualdade-triangular-e-criterios",
+          "title": "Desigualdade triangular e critérios de igualdade de triângulos",
+          "items": [
+            "Desigualdade triangular: existência de um triângulo dados os comprimentos dos lados",
+            "Critérios de igualdade de triângulos (LLL, LAL, ALA) e construção de triângulos",
+            "Relações entre lados e ângulos num triângulo"
+          ]
+        },
+        {
+          "id": "matematica-3-ciclo.p2013.5-ano.media-aritmetica",
+          "title": "Média aritmética",
+          "items": [
+            "Média aritmética de um conjunto de dados, incluindo dados em tabelas de frequências",
+            "Problemas envolvendo a média e a moda"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "matematica-3-ciclo.p2013.6-ano",
+      "title": "Números primos, círculo e rotações (programa de 2013, 6.º ano)",
+      "grade": "6",
+      "topics": [
+        {
+          "id": "matematica-3-ciclo.p2013.6-ano.numeros-primos",
+          "title": "Números primos e decomposição em fatores primos",
+          "items": [
+            "Números primos e números compostos; crivo de Eratóstenes",
+            "Teorema fundamental da aritmética: decomposição em fatores primos",
+            "Máximo divisor comum e mínimo múltiplo comum a partir da decomposição em fatores primos"
+          ]
+        },
+        {
+          "id": "matematica-3-ciclo.p2013.6-ano.perimetro-e-area-do-circulo",
+          "title": "Perímetro e área do círculo",
+          "items": [
+            "Fórmula do perímetro do círculo; o número pi",
+            "Fórmula da área do círculo",
+            "Áreas e perímetros de regiões que incluem círculos ou partes de círculos"
+          ]
+        },
+        {
+          "id": "matematica-3-ciclo.p2013.6-ano.rotacoes",
+          "title": "Rotações e reflexões no plano",
+          "items": [
+            "Rotação de centro e amplitude dados, de sentido positivo ou negativo",
+            "Reflexão central e reflexão axial",
+            "Imagens de figuras planas por rotações e reflexões",
+            "Simetrias de rotação de uma figura plana"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "matematica-3-ciclo.p2013.retas-e-planos",
+      "title": "Paralelismo e perpendicularidade de retas e planos (programa de 2013)",
+      "grade": "9",
+      "topics": [
+        {
+          "id": "matematica-3-ciclo.p2013.retas-e-planos.posicao-relativa",
+          "title": "Posição relativa de retas e planos no espaço",
+          "items": [
+            "Retas concorrentes, paralelas e não complanares no espaço",
+            "Paralelismo entre reta e plano e entre planos",
+            "Perpendicularidade entre reta e plano e critério de perpendicularidade de planos",
+            "Identificar retas e planos paralelos ou perpendiculares em sólidos (prismas, pirâmides, cubos)"
+          ]
+        }
+      ]
+    }
+  ]
+}
