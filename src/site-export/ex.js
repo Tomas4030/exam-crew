@@ -34,6 +34,8 @@
     $all("[data-total]").forEach(function (el) { el.textContent = visible.length; });
     $all(".ex-bar span").forEach(function (el) { el.style.width = (visible.length ? Math.round(100 * done / visible.length) : 0) + "%"; });
   }
+  // Topic guides are open from the start: typeset their formulas once MathJax is there.
+  $all(".ex-guide").forEach(function (g) { typeset(g); });
   $all(".ex-q").forEach(function (q) {
     if (isDone(q)) q.classList.add("is-done");
     q.addEventListener("toggle", function () { if (q.open) typeset(q); });
@@ -164,6 +166,42 @@
       applyFilters();
     }
   });
+
+  // ---------- home: subjects by school year and area ----------
+  var hf = document.querySelector("[data-home-filters]");
+  if (hf) {
+    var fGrade = "", fArea = "";
+    var rows = $all(".ex-row[data-grade]");
+    var applyHome = function () {
+      var shown = 0;
+      rows.forEach(function (r) {
+        var ok = (!fGrade || r.getAttribute("data-grade") === fGrade) && (!fArea || r.getAttribute("data-area") === fArea);
+        r.classList.toggle("ex-hidden", !ok);
+        if (ok) shown++;
+      });
+      $all("[data-group]").forEach(function (g) {
+        var n = $all(".ex-row:not(.ex-hidden)", g).length;
+        g.classList.toggle("ex-hidden", !n);
+        var c = g.querySelector("[data-group-count]");
+        if (c) c.textContent = n + (n === 1 ? " disciplina" : " disciplinas");
+      });
+      // Area counts follow the chosen year.
+      $all("[data-fcount]", hf).forEach(function (el) {
+        var id = el.getAttribute("data-fcount");
+        el.textContent = rows.filter(function (r) { return (!fGrade || r.getAttribute("data-grade") === fGrade) && (!id || r.getAttribute("data-area") === id); }).length;
+      });
+      var empty = document.querySelector("[data-home-empty]");
+      if (empty) empty.hidden = shown > 0;
+    };
+    hf.addEventListener("click", function (ev) {
+      var b = ev.target.closest("button[data-fgrade], button[data-farea]");
+      if (!b) return;
+      var isGrade = b.hasAttribute("data-fgrade");
+      if (isGrade) fGrade = b.getAttribute("data-fgrade"); else fArea = b.getAttribute("data-farea");
+      $all(isGrade ? "button[data-fgrade]" : "button[data-farea]", hf).forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      applyHome();
+    });
+  }
 
   // ---------- topic filter on the subject page ----------
   var tf = document.querySelector("[data-filter-topics]");

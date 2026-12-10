@@ -1,3 +1,4 @@
+import { parseGuide, type Guide } from "./guides";
 import fs from "fs";
 import path from "path";
 import { getJobs } from "@/lib/storage";
@@ -12,6 +13,7 @@ type AnyObj = Record<string, any>;
 const OUTPUT_DIR = path.join(process.cwd(), "data", "output");
 const TAXONOMY_FILE = path.join(process.cwd(), "pipeline", "data", "taxonomy.json");
 const CURRICULA_DIR = path.join(process.cwd(), "pipeline", "src", "topics", "curricula");
+const GUIDES_DIR = path.join(process.cwd(), "pipeline", "src", "topics", "guides");
 const CONCEPTS_FILE = path.join(process.cwd(), "pipeline", "src", "topics", "concepts.json");
 
 export interface Figure { src?: string; text?: string; caption: string }
@@ -101,7 +103,19 @@ export async function loadSiteData() {
   }
   const papers = linkPapers(exams);
   const taxonomy = loadTaxonomy();
-  return { papers, taxonomy, concepts: loadConcepts(taxonomy) };
+  return { papers, taxonomy, concepts: loadConcepts(taxonomy), guides: loadGuides(taxonomy) };
+}
+
+/** Topic guides (guides.ts), checked here: a malformed file stops the export instead of reaching a page. */
+function loadGuides(taxonomy: Map<string, TaxTheme[]>): Map<string, Guide> {
+  const out = new Map<string, Guide>();
+  if (!fs.existsSync(GUIDES_DIR)) return out;
+  const ids = new Set([...taxonomy.values()].flatMap((ths) => ths.flatMap((th) => th.topics.map((t) => t.id))));
+  for (const f of fs.readdirSync(GUIDES_DIR).filter((n) => n.endsWith(".json")).sort()) {
+    const g = parseGuide(JSON.parse(fs.readFileSync(path.join(GUIDES_DIR, f), "utf-8")), f, ids);
+    out.set(g.topic, g);
+  }
+  return out;
 }
 
 /** The images the public site ships for one exam (absolute paths), read the same way as the export. */

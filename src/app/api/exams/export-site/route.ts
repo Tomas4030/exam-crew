@@ -48,9 +48,19 @@ export async function GET(request: Request) {
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
   }
-  const { papers, taxonomy, concepts } = data;
+  const { papers, taxonomy, concepts, guides } = data;
   if (!papers.length) return NextResponse.json({ error: "Não há exames concluídos" }, { status: 404 });
-  const files = buildSite(papers, taxonomy, { base, origin, concepts });
+  let files;
+  try {
+    files = buildSite(papers, taxonomy, {
+      base, origin, concepts, guides,
+      // The site's AdSense account (already in _inc/rodape.php); a slot id turns the reserved ad spaces into ad units.
+      adClient: "ca-pub-9617133401675015", adSlot: process.env.EXPORT_ADSENSE_SLOT || undefined,
+    });
+  } catch (e) {
+    // e.g. a guide whose example question left its topic page
+    return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
+  }
   // Audit before zipping: broken links, canonicals, sitemap, lost URLs. ?force=1 exports anyway.
   const manifest = auditSite(files, papers, base, origin);
   console.log(`[site-export] auditoria: ${manifest.errors.length} erros, ${manifest.warnings.length} avisos`, manifest.counts);

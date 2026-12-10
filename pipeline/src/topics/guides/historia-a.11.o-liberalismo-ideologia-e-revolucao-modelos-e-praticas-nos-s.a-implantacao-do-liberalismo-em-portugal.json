@@ -1,0 +1,96 @@
+{
+  "topic": "historia-a.11.o-liberalismo-ideologia-e-revolucao-modelos-e-praticas-nos-s.a-implantacao-do-liberalismo-em-portugal",
+  "status": "rascunho",
+  "author": "Explicação original do ExamCrew, escrita com ajuda de IA (Claude) a partir das Aprendizagens Essenciais e dos critérios de classificação oficiais.",
+  "written": "2026-12-10",
+  "intro": "Entre a Revolução de 1820 e a Regeneração (1851), Portugal passou do absolutismo a uma monarquia constitucional, num processo cheio de avanços e recuos. Nos exames, este tema pede sobretudo para situar os acontecimentos, distinguir os textos constitucionais e explicar as dificuldades da implantação do liberalismo a partir de documentos.",
+  "sections": [
+    {
+      "kind": "timeline",
+      "items": [
+        {
+          "term": "1807–1811",
+          "text": "Invasões francesas; a corte parte para o Brasil e o país fica sob tutela britânica."
+        },
+        {
+          "term": "1808",
+          "text": "Abertura dos portos do Brasil ao comércio estrangeiro: Portugal perde o exclusivo do comércio colonial."
+        },
+        {
+          "term": "1820",
+          "text": "Revolução liberal no Porto; são convocadas Cortes Constituintes."
+        },
+        {
+          "term": "1822",
+          "text": "Constituição de 1822 (vintismo); independência do Brasil."
+        },
+        {
+          "term": "1823–1824",
+          "text": "Vila-Francada e Abrilada: tentativas absolutistas; a Constituição é suspensa."
+        },
+        {
+          "term": "1826",
+          "text": "D. Pedro outorga a Carta Constitucional."
+        },
+        {
+          "term": "1828–1834",
+          "text": "D. Miguel restaura o absolutismo; guerra civil entre liberais e absolutistas, que termina com a Convenção de Évora-Monte (1834)."
+        },
+        {
+          "term": "1836–1851",
+          "text": "Setembrismo (Constituição de 1838) e cabralismo (regresso da Carta); a Regeneração (1851) traz estabilidade."
+        }
+      ]
+    },
+    {
+      "kind": "concepts",
+      "items": [
+        {
+          "term": "Constituição de 1822",
+          "text": "Elaborada por Cortes eleitas; soberania na Nação, uma só câmara eleita, poder do rei limitado: uma constituição radical para a época."
+        },
+        {
+          "term": "Carta Constitucional de 1826",
+          "text": "Outorgada pelo rei e não votada pela Nação; cria uma segunda câmara (dos Pares) e o poder moderador do rei: liberalismo moderado."
+        },
+        {
+          "term": "Legislação de Mouzinho da Silveira",
+          "text": "Decretos de 1832 (abolição dos dízimos, extinção dos direitos dos forais e dos morgadios de menor rendimento, nova organização administrativa e judicial) que desmantelam a estrutura do Antigo Regime."
+        },
+        {
+          "term": "Setembrismo e cabralismo",
+          "text": "Setembristas: liberalismo mais democrático, ligado à Constituição de 1822. Cabralistas (Costa Cabral): ordem, centralização e regresso à Carta."
+        }
+      ]
+    },
+    {
+      "kind": "methods",
+      "items": [
+        "Num item de explicitar fatores, apresenta cada fator e liga-o a um excerto do documento, citando-o entre aspas.",
+        "Num item de comparar perspetivas, organiza a resposta por aspetos (por exemplo: legitimidade, aceitação, princípios) e diz o que cada documento defende em cada um."
+      ]
+    },
+    {
+      "kind": "mistakes",
+      "items": [
+        "Confundir a Constituição de 1822 (votada pelas Cortes, uma câmara) com a Carta de 1826 (outorgada pelo rei, duas câmaras).",
+        "Pensar que o liberalismo ficou implantado em 1820: só a vitória liberal na guerra civil (1834) o tornou definitivo.",
+        "Resumir o documento em vez de o usar como prova dos fatores pedidos."
+      ]
+    }
+  ],
+  "example": {
+    "exam": "8u3res",
+    "question": "grupo_ii_q1",
+    "steps": [
+      "Depois de 1820 o liberalismo foi interrompido duas vezes: em 1823, pela Vila-Francada, e em 1828, quando D. Miguel restaurou o absolutismo.",
+      "A ordem liberal só se impôs com a vitória militar dos liberais na guerra civil de 1832–1834, que terminou com a Convenção de Évora-Monte.",
+      "A resposta certa é, por isso, a do confronto bélico entre projetos políticos e ideológicos antagónicos (opção D)."
+    ]
+  },
+  "sources": [
+    {
+      "label": "Aprendizagens Essenciais de História A, 11.º ano (Direção-Geral da Educação)"
+    }
+  ]
+}

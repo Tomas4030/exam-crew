@@ -1,0 +1,74 @@
+{
+  "topic": "matematica-a.12.funcoes.derivadas-monotonia-e-concavidades",
+  "status": "rascunho",
+  "author": "Explicação original do ExamCrew, escrita com ajuda de IA (Claude) a partir das Aprendizagens Essenciais e dos critérios de classificação oficiais.",
+  "written": "2026-12-10",
+  "intro": "É um dos temas que mais pontos vale no exame de Matemática A: quase todos os anos há um item de resposta aberta para estudar a monotonia e os extremos (com a primeira derivada) ou as concavidades e os pontos de inflexão (com a segunda derivada). O método é sempre o mesmo e os critérios pontuam cada etapa.",
+  "sections": [
+    {
+      "kind": "concepts",
+      "items": [
+        {
+          "term": "Monotonia",
+          "text": "Se $f'(x) > 0$ num intervalo, $f$ é crescente nesse intervalo; se $f'(x) < 0$, é decrescente."
+        },
+        {
+          "term": "Extremo relativo",
+          "text": "Num ponto interior em que $f'$ muda de sinal, $f$ tem um extremo: mínimo se passa de negativo a positivo, máximo se passa de positivo a negativo. Um zero de $f'$ sem mudança de sinal não dá extremo."
+        },
+        {
+          "term": "Concavidade",
+          "text": "Se $f''(x) > 0$, o gráfico tem a concavidade voltada para cima; se $f''(x) < 0$, voltada para baixo. Onde $f''$ muda de sinal há um ponto de inflexão."
+        },
+        {
+          "term": "Ler o gráfico de f'",
+          "text": "Os zeros e o sinal de $f'$ dão a monotonia de $f$; a monotonia de $f'$ (crescente ou decrescente) dá as concavidades de $f$."
+        }
+      ]
+    },
+    {
+      "kind": "formulas",
+      "items": [
+        "$(u \\cdot v)' = u'v + uv'$ e $\\left(\\frac{u}{v}\\right)' = \\frac{u'v - uv'}{v^2}$",
+        "Regra da cadeia: $(f \\circ g)'(x) = f'(g(x)) \\cdot g'(x)$",
+        "$(e^u)' = u'e^u$, $(\\ln u)' = \\frac{u'}{u}$, $(x^\\alpha)' = \\alpha x^{\\alpha-1}$",
+        "$(\\operatorname{sen} u)' = u'\\cos u$, $(\\cos u)' = -u'\\operatorname{sen} u$"
+      ]
+    },
+    {
+      "kind": "methods",
+      "items": [
+        "Calcula $f'(x)$ e simplifica até poderes pôr em evidência um fator comum.",
+        "Resolve $f'(x) = 0$ no domínio indicado (ou no intervalo que o item pede).",
+        "Faz um quadro de sinal de $f'$ (cada fator numa linha) e, na última linha, a monotonia de $f$.",
+        "Responde exatamente ao que é pedido: os intervalos de monotonia e as abcissas dos extremos. Nas concavidades, repete o processo com a segunda derivada."
+      ]
+    },
+    {
+      "kind": "mistakes",
+      "items": [
+        "Dar como extremo um zero da derivada em que ela não muda de sinal.",
+        "Esquecer o domínio: um zero fora do intervalo pedido não entra no quadro.",
+        "Confundir as duas derivadas: o sinal de $f'$ dá a monotonia, o de $f''$ dá as concavidades.",
+        "Errar a derivada de um produto ou de uma composta: confirma cada fator antes de passar ao sinal."
+      ]
+    }
+  ],
+  "example": {
+    "exam": "lr7qbz",
+    "question": "q2_2",
+    "steps": [
+      "Em $\\left]-\\infty, 3\\right]$, $f(x) = 4 - e^{3-x}(x+1) - \\frac{1}{2}x^2$.",
+      "Derivada do produto: $\\left(e^{3-x}(x+1)\\right)' = -e^{3-x}(x+1) + e^{3-x} = -x\\,e^{3-x}$. Logo $f'(x) = x\\,e^{3-x} - x = x\\left(e^{3-x} - 1\\right)$.",
+      "$f'(x) = 0 \\Leftrightarrow x = 0 \\lor e^{3-x} = 1 \\Leftrightarrow x = 0 \\lor x = 3$.",
+      "Para $x < 3$, $e^{3-x} > 1$, por isso $e^{3-x} - 1 > 0$ e o sinal de $f'$ é o sinal de $x$: negativo antes de 0 e positivo entre 0 e 3.",
+      "$f$ é decrescente em $\\left]-\\infty, 0\\right]$ e crescente em $\\left[0, 3\\right]$; tem um mínimo relativo em $x = 0$."
+    ],
+    "note": "Os critérios oficiais aceitam os intervalos com o extremo 0 aberto ou fechado."
+  },
+  "sources": [
+    {
+      "label": "Aprendizagens Essenciais de Matemática A, 12.º ano (Direção-Geral da Educação)"
+    }
+  ]
+}

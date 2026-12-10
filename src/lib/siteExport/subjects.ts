@@ -52,6 +52,24 @@ const LIST: SiteSubject[] = [
 
 const BY_CODE = new Map(LIST.map((s) => [s.code, s]));
 
+/** Areas of the home page filter (the designer's grouping). A subject without one shows only under "Todas". */
+export const AREAS = [
+  { id: "ciencias", label: "Ciências e Matemática" },
+  { id: "linguas", label: "Línguas" },
+  { id: "humanidades", label: "Humanidades e Sociais" },
+  { id: "artes", label: "Artes" },
+] as const;
+export type AreaId = (typeof AREAS)[number]["id"];
+const AREA_OF: Record<string, AreaId> = {
+  "635": "ciencias", "735": "ciencias", "835": "ciencias", "702": "ciencias", "715": "ciencias", "92": "ciencias",
+  "639": "humanidades", "623": "humanidades", "723": "humanidades", "724": "humanidades", "719": "humanidades",
+  "714": "humanidades", "712": "humanidades", "734": "humanidades", "91": "humanidades",
+  "739": "linguas", "839": "linguas", "239": "linguas", "138": "linguas", "550": "linguas", "517": "linguas",
+  "547": "linguas", "847": "linguas", "501": "linguas", "848": "linguas", "849": "linguas", "732": "linguas",
+  "706": "artes", "708": "artes",
+};
+export const areaOf = (s: SiteSubject): AreaId | undefined => AREA_OF[s.code];
+
 /** Last 3-digit code in "94/839" or "Prova 702", or the 2-digit 9.º ano codes. */
 export function examCodeOf(raw: unknown): string {
   const t = String(raw ?? "");

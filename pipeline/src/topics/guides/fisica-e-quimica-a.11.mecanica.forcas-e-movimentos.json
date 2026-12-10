@@ -1,0 +1,69 @@
+{
+  "topic": "fisica-e-quimica-a.11.mecanica.forcas-e-movimentos",
+  "status": "rascunho",
+  "author": "Explicação original do ExamCrew, escrita com ajuda de IA (Claude) a partir das Aprendizagens Essenciais e dos critérios de classificação oficiais.",
+  "written": "2026-12-10",
+  "intro": "As Leis de Newton ligam as forças que atuam num corpo à forma como ele se move. Nos exames aparecem em situações concretas — veículos, quedas, planos inclinados, satélites — e pedem quase sempre duas coisas: identificar as forças e a resultante, e usar as equações do movimento para calcular uma grandeza.",
+  "sections": [
+    {
+      "kind": "concepts",
+      "items": [
+        {
+          "term": "1.ª Lei de Newton",
+          "text": "Se a resultante das forças é nula, o corpo está em repouso ou em movimento retilíneo uniforme (velocidade constante)."
+        },
+        {
+          "term": "2.ª Lei de Newton",
+          "text": "$\\vec{F}_R = m\\vec{a}$: a resultante das forças tem a direção e o sentido da aceleração."
+        },
+        {
+          "term": "3.ª Lei de Newton",
+          "text": "As forças de um par ação-reação têm a mesma intensidade e sentidos opostos e atuam em corpos diferentes."
+        },
+        {
+          "term": "Movimento circular uniforme",
+          "text": "A velocidade tem módulo constante mas muda de direção; a resultante aponta para o centro, com módulo $m\\frac{v^2}{r}$."
+        }
+      ]
+    },
+    {
+      "kind": "formulas",
+      "items": [
+        "Movimento uniformemente variado: $x = x_0 + v_0 t + \\frac{1}{2}at^2$ e $v = v_0 + at$",
+        "Peso: $P = mg$; lei da gravitação universal: $F_g = G\\frac{m_1 m_2}{r^2}$",
+        "Movimento circular uniforme: $a_c = \\frac{v^2}{r} = \\omega^2 r$, $\\omega = \\frac{2\\pi}{T}$",
+        "Plano inclinado sem atrito: a componente do peso paralela ao plano é $mg\\,\\operatorname{sen}\\theta$"
+      ]
+    },
+    {
+      "kind": "methods",
+      "items": [
+        "Desenha o corpo, as forças que atuam nele e escolhe um eixo no sentido do movimento.",
+        "Escreve a 2.ª Lei de Newton segundo esse eixo para obter a aceleração.",
+        "Usa as equações do movimento com a aceleração encontrada; confirma as unidades SI e os algarismos significativos pedidos."
+      ]
+    },
+    {
+      "kind": "mistakes",
+      "items": [
+        "Pensar que um corpo em movimento precisa de uma força no sentido do movimento: com velocidade constante a resultante é nula.",
+        "Pôr as duas forças de um par ação-reação no mesmo corpo.",
+        "No movimento circular uniforme, dizer que a aceleração é nula por o módulo da velocidade ser constante."
+      ]
+    }
+  ],
+  "example": {
+    "exam": "beivc3",
+    "question": "q6_2",
+    "steps": [
+      "O navio B mantém, durante todo o percurso, velocidade constante (o módulo é sempre 5,0 m/s e a trajetória é retilínea).",
+      "Velocidade constante significa aceleração nula.",
+      "Pela 2.ª Lei de Newton, $F_R = ma = 0$: a resultante das forças é constante e igual a zero (opção C)."
+    ]
+  },
+  "sources": [
+    {
+      "label": "Aprendizagens Essenciais de Física e Química A, 11.º ano (Direção-Geral da Educação)"
+    }
+  ]
+}
