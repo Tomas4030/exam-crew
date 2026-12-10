@@ -4,6 +4,7 @@ import { Concepts, Curriculum, Exam, Option, Paper, phaseName, phaseOrder, Quest
 import { SiteSubject, slugify } from "./subjects";
 import { interactionOf } from "./interact";
 import { reasonText, recommend, vectors } from "./related";
+import { percent, StatPaper, topicStats, TopicStats } from "./stats";
 
 /**
  * The public exercise site: one index.php per page (static HTML, crawlable), wrapped by the host site's own head,
@@ -204,6 +205,28 @@ ${inc("rodape.php")}
   };
   const nf = (n: number) => n.toLocaleString("pt-PT");
 
+  /** "Como este tema sai nos exames": closed by default, the headline in the summary. */
+  function statsHtml(st: TopicStats): string {
+    // A window that adds nothing (the subject has no older exams) is not repeated.
+    const windows = st.windows.filter((w, i, a) => w.of > 0 && !(i > 0 && a[i - 1].of === w.of));
+    if (!windows.length) return "";
+    const head = windows.find((w) => w.years === 5) || windows[0];
+    const yearsTxt = (w: { years: number; from: number }) => (w.from === st.latest ? `${st.latest}` : `${w.from} a ${st.latest}`);
+    const maxQ = Math.max(1, ...st.byYear.map((y) => y.questions));
+    const phases = st.phases.filter((p) => p.of > 0 && p.phase);
+    const ten = st.windows[st.windows.length - 1].of;
+    return `<details class="ex-box ex-st">
+  <summary>${icon("trending-up", "ex-i ex-i-sm")} Como este tema sai nos exames: em ${head.exams} de ${head.of} exames (${yearsTxt(head)})</summary>
+  <ul class="ex-st-grid">${windows.map((w) => `<li><b>${w.exams} de ${w.of}</b> exames<small>últimos ${w.years} anos (${yearsTxt(w)})</small></li>`).join("")}${
+    st.weight ? `<li><b>${esc(percent(st.weight.share))}</b> da cotação<small>média estimada em ${st.weight.exams} de ${ten} exames (${st.weight.from === st.weight.to ? st.weight.from : `${st.weight.from} a ${st.weight.to}`})</small></li>` : ""}</ul>
+  ${st.byYear.length > 1 ? `<div class="ex-st-years" role="img" aria-label="Perguntas por ano: ${esc(st.byYear.map((y) => `${y.year}: ${y.questions}`).join(", "))}">${st.byYear.map((y) => `<span><small><span class="ex-st-c">${String(y.year).slice(0, 2)}</span>${String(y.year).slice(2)}</small><span class="ex-st-bar" style="height:${Math.round((56 * y.questions) / maxQ)}px"></span><b>${y.questions || ""}</b></span>`).join("")}</div>
+  <p class="ex-st-cap">Perguntas por ano (todas as fases, últimos 10 anos)</p>` : ""}
+  ${phases.length > 1 ? `<p><strong>Por fase</strong> (últimos 10 anos): ${phases.map((p) => `${esc(phaseName(p.phase))}: ${p.exams} de ${p.of}`).join(" · ")}</p>` : ""}
+  ${st.types.length ? `<p><strong>Tipos de pergunta</strong> (últimos 10 anos): ${st.types.map((x) => `${esc(TYPE_LABEL[x.type] || "Outro")} (${x.n})`).join(" · ")}</p>` : ""}
+  <p class="ex-muted ex-st-note">Conta-se uma versão de cada prova. ${st.weight ? "A cotação é uma estimativa: só entram exames em que a soma das cotações dá o total da prova (nos outros faltam cotações de itens opcionais ou alternativos), uma pergunta com vários temas divide os pontos por eles e um item opcional conta pela parte que entra na nota. " : ""}São dados de exames passados: não dizem o que vai sair no próximo.</p>
+</details>`;
+  }
+
   const subjectStats = (papers: Paper[]) => {
     const years = papers.map((p) => +p.year).filter(Boolean);
     const questions = papers.reduce((n, p) => n + p.versions[0].questions.length, 0);
@@ -402,6 +425,11 @@ ${inc("rodape.php")}
 </div>`,
     }));
 
+    // How each topic comes up (stats.ts): one version per exam, points only from exams whose items add up.
+    const statPapers: StatPaper[] = s.papers.map((p) => ({
+      id: p.id, year: +p.year || 0, phase: p.phase, total: p.versions[0].pointsTotal,
+      questions: p.versions[0].questions.map((q) => ({ topics: q.topics.map((x) => x.id), points: Number(q.points) || 0, weight: q.weight, type: q.type })),
+    }));
     // Recommendations: curricular relations, shared questions and close contents first (related.ts).
     const relTopics = withQ.map((t) => ({ ...t, questions: new Set<unknown>(t.entries.map((x) => x.q)), recent: stats.get(t.id)!.recent, page: t }));
     const relVecs = vectors(relTopics);
@@ -427,6 +455,7 @@ ${inc("rodape.php")}
 <div class="ex-wrap">
   ${t.curriculum ? `<p class="ex-note">${esc(t.curriculum.note)}</p>` : ""}
   ${t.items.length ? `<details class="ex-box"><summary>${icon("lightbulb", "ex-i ex-i-sm")} O que este tema avalia (${esc(t.curriculum?.label || "Aprendizagens Essenciais")})</summary><ul>${t.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>${t.curriculum?.sources.length ? `<p class="ex-src">Fonte: ${t.curriculum.sources.map((u, i) => `<a href="${esc(u)}" rel="nofollow noopener" target="_blank">documento ${i + 1} (DGE)</a>`).join(", ")}</p>` : ""}</details>` : ""}
+  ${statsHtml(topicStats(t.id, statPapers))}
   ${filters(t.entries.map((x) => ({ year: x.p.year, choice: autoChecked(x.q) })))}
   <ol class="ex-qlist">${t.entries.map((x, i) => questionHtml(x.q, x.e, x.p, i + 1, true)).join("\n")}</ol>
   <section class="ex-section ex-related" aria-labelledby="ex-rel-h">

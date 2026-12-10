@@ -121,6 +121,19 @@
 .ex-box { background: #fff; border: 1px solid var(--ex-line); border-radius: 14px; padding: 0 18px; margin: 28px 0 0; }
 .ex-box summary { cursor: pointer; padding: 14px 0; font-weight: 700; color: var(--ex-brand-dark); display: flex; gap: 8px; align-items: center; }
 .ex-box ul { margin: 0 0 16px; padding-left: 20px; color: var(--ex-muted); }
+/* "Como este tema sai nos exames" */
+.ex-st > p { margin: 0 0 10px; font-size: 15px; }
+.ex-st ul.ex-st-grid { list-style: none; padding: 0; margin: 0 0 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
+.ex-st-grid li { background: var(--ex-bg); border-radius: 10px; padding: 10px 12px; color: var(--ex-muted); font-size: 14px; }
+.ex-st-grid b { display: block; color: var(--ex-ink); font-size: 20px; }
+.ex-st-grid small { display: block; font-size: 13px; }
+.ex-st-years { display: flex; gap: 6px; align-items: flex-end; height: 96px; padding-top: 16px; }
+.ex-st-years > span { flex: 1; display: flex; flex-direction: column-reverse; justify-content: flex-start; align-items: center; height: 100%; min-width: 0; }
+.ex-st-bar { display: block; width: 100%; max-width: 32px; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--c); }
+.ex-st-years b { font-size: 12px; line-height: 16px; color: var(--ex-ink); }
+.ex-st-years small { font-size: 11px; color: var(--ex-muted); margin-top: 4px; }
+.ex-st-cap { font-size: 13px !important; color: var(--ex-muted); margin-top: 4px !important; }
+.ex-st-note { font-size: 13px !important; }
 .ex-filters { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 28px 0 18px; }
 .ex-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .ex-pill { border: 1px solid var(--ex-line); background: #fff; color: var(--ex-ink); border-radius: 999px; padding: 6px 13px; font-size: 14px; font-weight: 600; cursor: pointer; }
@@ -244,3 +257,4 @@
 .ex-related h2 { font-size: 24px !important; }
 .ex-seen { margin-top: 16px; line-height: 1.8; }
 @media (max-width: 560px) { .ex-rank-list a { grid-template-columns: minmax(0, 1fr) auto; } .ex-rank-bar { display: none; } }
+@media (max-width: 480px) { .ex-st-years { gap: 3px; } .ex-st-c { display: none; } .ex-st-years small::before { content: "’"; } }

@@ -3,6 +3,7 @@ import path from "path";
 import { getJobs } from "@/lib/storage";
 import { normalizeExamForExport } from "@/lib/examExport";
 import { examSubject, phaseLabel } from "@/lib/subject";
+import { checkedTotal } from "./stats";
 import { examCodeOf, fallbackSubject, SiteSubject, siteSubjectNames, slugify, subjectByExamCode } from "./subjects";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -26,6 +27,8 @@ export interface Question {
   group: string;
   type: string;
   points: string;
+  /** Share of the points that enters the mark: 1; N/M for an optional item of a best-N-of-M pool; 0 for a group heading. */
+  weight: number;
   statement: string;
   options: Option[];
   isChoice: boolean;
@@ -55,6 +58,8 @@ export interface Exam {
   questions: Question[];
   sourceUrl: string;
   criteriaUrl: string;
+  /** Official total (200) when the items' points add up to it; 0 when they do not (missing or alternative items). */
+  pointsTotal: number;
   /** Asset files to ship: path inside the exam folder → absolute path on disk. */
   assets: Map<string, string>;
   createdAt: string;
@@ -127,9 +132,20 @@ function toExam(job: AnyObj, raw: AnyObj, criteria: AnyObj | null): Exam | null 
   const crit: Record<string, AnyObj> = {};
   for (const it of criteria?.items || []) if (it.questionId && it.status === "matched") crit[it.questionId] = it;
 
+  // Optional items ("the best N of these M count"): each counts for N/M of its points in the expected mark.
+  // `isMandatory` is what apply_scoring_policy sets from the cotations table (disciplineData.optional can be stale),
+  // and it only means "optional" when the table has a pool; the flagged items must be exactly the pool's M items.
+  const pool = md.scoringPolicy?.optionalPool;
+  // The structurer also sets isMandatory, so the item's number must be one of the table's pool items too.
+  const poolNumbers = new Set<string>((pool?.itemNumbers || []).map((n: unknown) => String(n).trim().replace(/\.$/, "")));
+  const optionalIds = new Set<string>(pool ? (raw.questions || []).filter((q: AnyObj) => q.isMandatory === false
+    && poolNumbers.has(String(q.number ?? q.displayNumber ?? "").trim().replace(/\.$/, ""))).map((q: AnyObj) => String(q.questionId)) : []);
+  const poolOk = !pool || (+pool.from > 0 && +pool.choose > 0 && +pool.choose <= +pool.from && optionalIds.size === +pool.from);
+  const poolShare = pool && poolOk ? +pool.choose / +pool.from : 1;
   const questions: Question[] = [];
   for (const q of raw.questions || []) {
     if (!q.statement && !(q.options || []).length) continue;
+    const isGroup = !!q.isGroup || String(q.type || "").toLowerCase() === "group";
     const item = crit[q.questionId];
     const options: Option[] = (q.options || []).map((o: AnyObj) => {
       const img = shipAsset(o.imageRelativePath, job.id, assets);
@@ -142,6 +158,7 @@ function toExam(job: AnyObj, raw: AnyObj, criteria: AnyObj | null): Exam | null 
       group: String(q.group || ""),
       type: String(q.type || ""),
       points: q.points ? String(q.points) : "",
+      weight: isGroup ? 0 : optionalIds.has(String(q.questionId)) ? poolShare : 1,
       statement: String(q.statement || ""),
       options,
       isChoice: options.length >= 2 && /multiple_choice|multi_select|true_false/.test(q.type),
@@ -171,6 +188,9 @@ function toExam(job: AnyObj, raw: AnyObj, criteria: AnyObj | null): Exam | null 
     questions,
     sourceUrl: /^https?:/i.test(source) ? source : "",
     criteriaUrl: /^https?:/i.test(String(criteria?.metadata?.sourcePdf || "")) ? criteria!.metadata.sourcePdf : "",
+    // National exams are out of 200 points unless the cotations table says otherwise.
+    pointsTotal: !poolOk ? 0 : checkedTotal(questions.filter((q) => q.weight > 0).map((q) => ({ points: Number(q.points), weight: q.weight })),
+      Number(md.scoringPolicy?.totalPoints) || 200),
     assets,
     createdAt: String(job.createdAt || ""),
   };
