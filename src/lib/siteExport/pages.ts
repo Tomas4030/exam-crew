@@ -3,6 +3,7 @@ import path from "path";
 import { Concepts, Curriculum, Exam, Option, Paper, phaseName, phaseOrder, Question, TaxTheme } from "./model";
 import { SiteSubject, slugify } from "./subjects";
 import { interactionOf } from "./interact";
+import { reasonText, recommend, vectors } from "./related";
 
 /**
  * The public exercise site: one index.php per page (static HTML, crawlable), wrapped by the host site's own head,
@@ -105,6 +106,8 @@ const TYPE_LABEL: Record<string, string> = {
 export function buildSite(papers: Paper[], taxonomy: Map<string, TaxTheme[]>, opt: SiteOptions): SiteFile[] {
   const files: SiteFile[] = [];
   const B = opt.base;
+  // Students' words and curricular relations (pipeline/src/topics/concepts.json), for the search and the recommendations.
+  const concepts = opt.concepts || { synonyms: [], subjects: {}, topics: {}, relations: {} };
   const abs = (u: string) => opt.origin.replace(/\/$/, "") + u;
   const gradeUrl = (g: string) => `${B}${g}-ano/`;
   const subjectUrl = (g: string, s: SiteSubject) => `${B}${g}-ano/${s.slug}/`;
@@ -399,12 +402,14 @@ ${inc("rodape.php")}
 </div>`,
     }));
 
+    // Recommendations: curricular relations, shared questions and close contents first (related.ts).
+    const relTopics = withQ.map((t) => ({ ...t, questions: new Set<unknown>(t.entries.map((x) => x.q)), recent: stats.get(t.id)!.recent, page: t }));
+    const relVecs = vectors(relTopics);
     for (const t of withQ) {
       const ts = stats.get(t.id)!;
       const lower = t.title.charAt(0).toLowerCase() + t.title.slice(1);
-      // Other topics of the same theme first, then the most frequent ones of the subject.
-      const related = [...withQ.filter((x) => x !== t && x.theme === t.theme && x.grade === t.grade),
-        ...ranked.filter((x) => x !== t && !(x.theme === t.theme && x.grade === t.grade))].slice(0, 6);
+      const related = recommend(relTopics.find((x) => x.page === t)!, relTopics, concepts.relations, relVecs, recentPapers)
+        .map((r) => ({ x: r.topic.page, why: reasonText(r) }));
       const seenIn = s.papers.filter((p) => t.entries.some((x) => x.p === p));
       files.push(page({
         path: t.url,
@@ -426,7 +431,7 @@ ${inc("rodape.php")}
   <ol class="ex-qlist">${t.entries.map((x, i) => questionHtml(x.q, x.e, x.p, i + 1, true)).join("\n")}</ol>
   <section class="ex-section ex-related" aria-labelledby="ex-rel-h">
     <h2 id="ex-rel-h">Continua a estudar ${esc(subject.name)}</h2>
-    ${related.length ? `<div class="ex-grid ex-grid-topics">${related.map((x) => `<a class="ex-topic" href="${esc(x.url)}"><small class="ex-topic-theme">${esc(x.theme)}</small><strong>${esc(x.title)}</strong><span>${plural(x.entries.length, "exercício", "exercícios")}</span></a>`).join("")}</div>` : ""}
+    ${related.length ? `<div class="ex-grid ex-grid-topics">${related.map(({ x, why }) => `<a class="ex-topic" href="${esc(x.url)}"><small class="ex-topic-theme">${esc(x.theme)}${x.grade !== t.grade ? ` · ${x.grade}.º ano` : ""}</small><strong>${esc(x.title)}</strong><span>${esc(why)} · ${plural(x.entries.length, "exercício", "exercícios")}</span></a>`).join("")}</div>` : ""}
     <p class="ex-muted ex-seen">${seenIn.length > 6 ? `Este tema saiu em ${seenIn.length} exames de ${esc(subject.name)}. Os mais recentes:` : "Este tema saiu nos exames:"} ${seenIn.slice(0, 6).map((p) => `<a href="${esc(examUrl(p, p.versions[0]))}">Exame de ${esc(p.year)}, ${esc(phaseName(p.phase).toLowerCase())}</a>`).join(", ")}.</p>
   </section>
 </div>`,
@@ -489,7 +494,6 @@ ${inc("rodape.php")}
   // ----- search index (read by src/site-export/search.js) -----
   // g: the grade of the subject's exam page; c: the grade of the topic's content (a 10.º ano topic can sit under an
   // 11.º ano exam). sj: subject, for "biologia", "fq"… y/f: exam year and phase. a: students' words (concepts.json).
-  const concepts = opt.concepts || { synonyms: [], subjects: {}, topics: {} };
   const entries: unknown[] = [];
   const shown = new Set<string>();
   for (const [k, s] of subjects) {

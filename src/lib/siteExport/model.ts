@@ -471,14 +471,20 @@ function loadTaxonomy(): Map<string, TaxTheme[]> {
 }
 
 /** Students' words for the official topics (pipeline/src/topics/concepts.json): synonyms, subject abbreviations, topic aliases. */
-export interface Concepts { synonyms: string[][]; subjects: Record<string, string[]>; topics: Record<string, { aliases: string[] }> }
+export interface Concepts {
+  synonyms: string[][];
+  subjects: Record<string, string[]>;
+  topics: Record<string, { aliases: string[] }>;
+  /** Curricular relations between topics of one subject: what to know before, what goes with it. */
+  relations: Record<string, { prerequisites?: string[]; related?: string[] }>;
+}
 
 /** Throws on a malformed file or a topic id the topic list does not have, so a typo cannot silently do nothing. */
 function loadConcepts(taxonomy: Map<string, TaxTheme[]>): Concepts {
-  const empty: Concepts = { synonyms: [], subjects: {}, topics: {} };
+  const empty: Concepts = { synonyms: [], subjects: {}, topics: {}, relations: {} };
   if (!fs.existsSync(CONCEPTS_FILE)) return empty;
   const c = JSON.parse(fs.readFileSync(CONCEPTS_FILE, "utf-8"));
-  const out: Concepts = { synonyms: c.synonyms || [], subjects: c.subjects || {}, topics: c.topics || {} };
+  const out: Concepts = { synonyms: c.synonyms || [], subjects: c.subjects || {}, topics: c.topics || {}, relations: c.relations || {} };
   // A term must keep a letter or digit once accents and punctuation go: "—" would match every page.
   const term = (w: unknown) => typeof w === "string" && /[a-z0-9]/.test(w.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase());
   if (!Array.isArray(out.synonyms) || out.synonyms.some((g) => !Array.isArray(g) || g.length < 2 || !g.every(term))) {
@@ -495,6 +501,33 @@ function loadConcepts(taxonomy: Map<string, TaxTheme[]>): Concepts {
   for (const [id, t] of Object.entries(out.topics)) {
     if (!ids.has(id)) throw new Error(`${CONCEPTS_FILE}: tópico desconhecido ${id}`);
     if (!t || !Array.isArray(t.aliases) || !t.aliases.every(term)) throw new Error(`${CONCEPTS_FILE}: aliases inválidos em ${id}`);
+  }
+  // Relations join topics of the same subject (the id starts with the subject's slug) and never a topic to itself.
+  const subjectOf = (id: string) => id.split(".")[0];
+  for (const [id, r] of Object.entries(out.relations)) {
+    if (!ids.has(id)) throw new Error(`${CONCEPTS_FILE}: relations: tópico desconhecido ${id}`);
+    // A typo ("prerequisite") or a bare list would otherwise do nothing, silently.
+    if (!r || typeof r !== "object" || Array.isArray(r)) throw new Error(`${CONCEPTS_FILE}: relations.${id} tem de ser um objeto { prerequisites, related }`);
+    const unknown = Object.keys(r).filter((k) => k !== "prerequisites" && k !== "related");
+    if (unknown.length) throw new Error(`${CONCEPTS_FILE}: relations.${id}: chave desconhecida ${unknown.join(", ")} (usa prerequisites ou related)`);
+    const seen = new Set<string>();
+    for (const kind of ["prerequisites", "related"] as const) {
+      const list = r[kind];
+      if (list === undefined) continue;
+      if (!Array.isArray(list)) throw new Error(`${CONCEPTS_FILE}: relations.${id}.${kind} tem de ser uma lista`);
+      for (const o of list) {
+        if (!ids.has(o)) throw new Error(`${CONCEPTS_FILE}: relations.${id}.${kind}: tópico desconhecido ${o}`);
+        if (o === id || subjectOf(o) !== subjectOf(id)) throw new Error(`${CONCEPTS_FILE}: relations.${id}.${kind}: ${o} não é outro tópico da mesma disciplina`);
+        if (seen.has(o)) throw new Error(`${CONCEPTS_FILE}: relations.${id}: ${o} aparece mais de uma vez`);
+        seen.add(o);
+      }
+    }
+  }
+  // Two topics cannot each come before the other: each page would say "Convém saber antes" of the other.
+  for (const [id, r] of Object.entries(out.relations)) {
+    for (const o of r.prerequisites || []) {
+      if (out.relations[o]?.prerequisites?.includes(id)) throw new Error(`${CONCEPTS_FILE}: ${id} e ${o} são pré-requisito um do outro`);
+    }
   }
   return out;
 }

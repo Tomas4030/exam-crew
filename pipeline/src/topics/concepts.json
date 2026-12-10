@@ -63,5 +63,26 @@
     "fisica-e-quimica-a.11.reacoes-em-sistemas-aquosos.reacoes-acido-base": { "aliases": ["pH", "ácidos", "bases"] },
     "portugues.11.gramatica.estrutura-e-funcoes-sintaticas": { "aliases": ["funções sintáticas"] },
     "portugues.10.educacao-literaria.obras-e-autores-sec-xii-xvi": { "aliases": ["Os Lusíadas", "Camões", "Gil Vicente"] }
+  },
+  "relationsNote": "Relações entre tópicos da mesma disciplina, para as recomendações: prerequisites = o que convém saber antes (a página do pré-requisito mostra este tópico como 'a seguir'); related = conteúdos que se estudam lado a lado (vale nos dois sentidos). Cada relação assenta no texto das AE dos dois tópicos (ex.: o produto escalar usa o cosseno; a derivada do 12.º parte da taxa de variação do 11.º).",
+  "relations": {
+    "matematica-a.10.geometria-analitica-no-plano-e-no-espaco-e-vetores.equacao-vetorial-da-reta-e-equacao-reduzida": { "prerequisites": ["matematica-a.10.geometria-analitica-no-plano-e-no-espaco-e-vetores.vetores-no-plano-e-no-espaco"] },
+    "matematica-a.11.geometria.produto-escalar": { "prerequisites": ["matematica-a.10.geometria-analitica-no-plano-e-no-espaco-e-vetores.vetores-no-plano-e-no-espaco", "matematica-a.11.geometria.trigonometria"] },
+    "matematica-a.11.geometria.funcoes-trigonometricas": { "prerequisites": ["matematica-a.11.geometria.trigonometria"] },
+    "matematica-a.11.matematica-discreta.progressoes-aritmeticas-e-geometricas": { "prerequisites": ["matematica-a.11.matematica-discreta.sucessoes"] },
+    "matematica-a.11.funcoes.calculo-diferencial": { "prerequisites": ["matematica-a.11.funcoes.polinomios"] },
+    "matematica-a.12.probabilidades-e-calculo-combinatorio.calculo-combinatorio": { "prerequisites": ["matematica-a.11.matematica-discreta.contagem"], "related": ["matematica-a.12.probabilidades-e-calculo-combinatorio.probabilidades"] },
+    "matematica-a.12.funcoes.continuidade-e-assintotas": { "prerequisites": ["matematica-a.11.funcoes.funcoes-racionais", "matematica-a.11.funcoes.calculo-diferencial"], "related": ["matematica-a.12.funcoes.derivadas-monotonia-e-concavidades"] },
+    "matematica-a.12.funcoes.derivadas-monotonia-e-concavidades": { "prerequisites": ["matematica-a.11.funcoes.calculo-diferencial"], "related": ["matematica-a.12.funcoes.funcoes-exponenciais-e-logaritmicas", "matematica-a.12.funcoes.funcoes-trigonometricas"] },
+    "matematica-a.12.funcoes.funcoes-exponenciais-e-logaritmicas": { "prerequisites": ["matematica-a.11.matematica-discreta.sucessoes"] },
+    "matematica-a.12.funcoes.funcoes-trigonometricas": { "prerequisites": ["matematica-a.11.geometria.funcoes-trigonometricas"] },
+    "matematica-a.12.numeros-complexos.numeros-complexos-formas-algebrica-e-trigonometrica": { "prerequisites": ["matematica-a.11.geometria.trigonometria"] },
+    "biologia-e-geologia.11.crescimento-renovacao-e-diferenciacao-celular.expressao-genetica-e-ciclo-celular": { "related": ["biologia-e-geologia.11.reproducao.meiose-e-ciclos-de-vida", "biologia-e-geologia.11.reproducao.reproducao-assexuada"] },
+    "biologia-e-geologia.11.reproducao.meiose-e-ciclos-de-vida": { "related": ["biologia-e-geologia.11.evolucao-biologica.teorias-e-mecanismos-da-evolucao"] },
+    "biologia-e-geologia.10.obtencao-de-materia.transporte-transmembranar-e-nutricao": { "related": ["biologia-e-geologia.10.distribuicao-de-materia.transporte-em-plantas-e-animais", "biologia-e-geologia.10.transformacao-e-utilizacao-de-energia-pelos-seres-vivos.metabolismo-energetico-e-trocas-gasosas"] },
+    "biologia-e-geologia.10.estrutura-e-dinamica-da-geosfera.sismologia-e-estrutura-interna-da-terra": { "related": ["biologia-e-geologia.10.geologia-e-metodos.tectonica-de-placas-e-tempo-geologico"] },
+    "biologia-e-geologia.10.estrutura-e-dinamica-da-geosfera.vulcanismo": { "related": ["biologia-e-geologia.10.geologia-e-metodos.tectonica-de-placas-e-tempo-geologico", "biologia-e-geologia.11.magmatismo-e-rochas-magmaticas.genese-classificacao-e-identificacao"] },
+    "biologia-e-geologia.11.deformacao-de-rochas.dobras-falhas-e-comportamento-dos-materiais": { "related": ["biologia-e-geologia.10.geologia-e-metodos.tectonica-de-placas-e-tempo-geologico"] },
+    "biologia-e-geologia.11.evolucao-biologica.teorias-e-mecanismos-da-evolucao": { "related": ["biologia-e-geologia.11.sistematica-dos-seres-vivos.classificacao-e-nomenclatura"] }
   }
 }
