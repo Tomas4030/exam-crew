@@ -5,11 +5,13 @@ the model may only answer with its topic ids. One model call per exam; result is
 data/output/<exam_id>.json as questions[].topics and metadata.topicTaxonomy.
 
   uv run python -m src.topics.classify <exam_id> [...]
-  uv run python -m src.topics.classify --all [--estimate] [--workers 6] [--skip-done] [--adaptive] [--no-write]
+  uv run python -m src.topics.classify --all [--estimate] [--workers 6] [--skip-done] [--adaptive] [--no-write] [--runs 2]
 
 --adaptive: after the call per exam, a second call only for the questions that need it (the model's doubts, empty or
 invalid answers, cut context), with their full context and the first answer; metadata.topicTaxonomy.review records
 which questions were flagged, why, and which ones the review changed. --no-write: compare without touching the data.
+--runs 2: two independent runs (double cost); a question changes only when both agree on its topics, otherwise it keeps
+what it had and is marked "unstable" for a person (a re-run of the same prompt changes ~20 % of the answers).
 """
 from __future__ import annotations
 
@@ -352,7 +354,10 @@ def resolve_id(raw, topics: dict[str, dict]) -> str | None:
 #   omitted     the question was missing from the answer: previous topics kept, to classify again
 #   invalid     the answer had only ids outside the list: previous topics kept, to classify again
 #   locked      listed in metadata.topicTaxonomy.locked (checked by hand): never rewritten
-FINAL_STATUSES = {"classified", "no_match", "locked"}
+#   unstable    --runs 2: both runs answered but disagreed (or both found no topic for a question that has topics):
+#               it keeps its topics and is left for a person (metadata.topicTaxonomy.consensus says why). Only a
+#               question that still has topics gets it; one without topics stays pending (omitted) for a re-run.
+FINAL_STATUSES = {"classified", "no_match", "locked", "unstable"}
 
 
 def apply_topics(exam: dict, answer: dict, topics: dict[str, dict]) -> dict:
@@ -415,7 +420,10 @@ def is_complete(exam: dict) -> bool:
     if states is None:
         return all(q.get("topics") for q in questions)
     locked = set(meta.get("locked") or [])
-    return all(q["questionId"] in locked or states.get(q["questionId"]) in FINAL_STATUSES for q in questions)
+    # An unstable question is settled only while it keeps topics; without them it must be classified again.
+    return all(q["questionId"] in locked or (states.get(q["questionId"]) in FINAL_STATUSES
+                                             and (states.get(q["questionId"]) != "unstable" or bool(q.get("topics"))))
+               for q in questions)
 
 
 def is_done(exam: dict, taxonomy: dict, stale: bool = False) -> bool:
@@ -519,18 +527,39 @@ def pop_doubts(answer: dict) -> set[str]:
     return out
 
 
-def classify(exam_id: str, taxonomy: dict, adaptive: bool = False, write: bool = True) -> dict:
-    """Tag one exam. write=False: nothing is written; returns the questions whose topics would change."""
-    exam, criteria = _load(exam_id)
-    subject, approx = exam_subject(exam)
-    if not subject or subject not in taxonomy["subjects"]:
-        return {"exam": exam_id, "error": "disciplina sem tópicos no site"}
-    topics = topic_index(taxonomy, subject)
+def _norm_answer(raw, topics: dict) -> list[str] | None:
+    """A question's answer as known ids (deduplicated, capped), or None when it is unusable (missing, not a list,
+    or only unknown ids). [] is an explicit "no topic"."""
+    if not isinstance(raw, list):
+        return None
+    ids = list(dict.fromkeys(i for i in (resolve_id(r, topics) for r in raw) if i))[:MAX_TOPICS]
+    return None if raw and not ids else ids
+
+
+def consensus(a: dict, b: dict, topics: dict, had: set[str] | frozenset = frozenset()) -> tuple[dict, dict[str, str]]:
+    """Two independent answers -> (agreed answer, {qid: why it is unstable}).
+    A question is agreed when both runs give the same main topic and the same set of topics. Both finding no topic
+    is agreed only for a question that has no topics yet (`had`): a classified question is never emptied this way.
+    A question one run missed or answered only with unknown ids is neither: it is left out (pending, to retry)."""
+    out, unstable = {}, {}
+    for qid in dict.fromkeys([*a, *b]):
+        x, y = _norm_answer(a.get(qid), topics), _norm_answer(b.get(qid), topics)
+        if x is None or y is None:
+            continue
+        elif x[:1] != y[:1] or set(x) != set(y):
+            unstable[qid] = "as corridas discordam"
+        elif not x and qid in had:
+            unstable[qid] = "as duas corridas não encontram tópico, mas a pergunta tem tópicos: rever à mão"
+        else:
+            out[qid] = x
+    return out, unstable
+
+
+def _one_run(exam: dict, topics: dict, criteria: dict | None, subject: str, adaptive: bool) -> tuple[dict | None, float, dict]:
+    """First pass and, with adaptive, the review pass: (answer or None, cost, review record)."""
     answer, cost = _ask(build_prompt(exam, topics, criteria, subject))
     if answer is None:
-        if write:
-            record_failure(exam_id, "modelo não devolveu JSON")
-        return {"exam": exam_id, "error": "modelo não devolveu JSON"}
+        return None, cost, {}
     doubts = pop_doubts(answer)
     # Adaptive: a second call only for the questions that need it, with their full context.
     targets = review_targets(exam, answer, doubts, topics)
@@ -545,11 +574,51 @@ def classify(exam_id: str, taxonomy: dict, adaptive: bool = False, write: bool =
             pop_doubts(review_answer)
             had = {q["questionId"] for q in exam.get("questions") or [] if any(isinstance(t, dict) and t.get("id") in topics for t in q.get("topics") or [])}
             review["changed"] = merge_review(answer, review_answer, targets, topics, had)
+    return answer, cost, review
+
+
+def classify(exam_id: str, taxonomy: dict, adaptive: bool = False, write: bool = True, runs: int = 1) -> dict:
+    """Tag one exam. write=False: nothing is written; returns the questions whose topics would change.
+    runs=2: two independent runs; only the questions both agree on are written (see consensus)."""
+    exam, criteria = _load(exam_id)
+    subject, approx = exam_subject(exam)
+    if not subject or subject not in taxonomy["subjects"]:
+        return {"exam": exam_id, "error": "disciplina sem tópicos no site"}
+    topics = topic_index(taxonomy, subject)
+    answer, cost, review = _one_run(exam, topics, criteria, subject, adaptive)
+    unstable: dict[str, str] = {}
+    if answer is not None and runs >= 2:
+        second, cost2, review2 = _one_run(exam, topics, criteria, subject, adaptive)
+        cost += cost2
+        if second is None:
+            answer = None
+        else:
+            had = {q["questionId"] for q in exam.get("questions") or [] if any(isinstance(t, dict) and t.get("id") in topics for t in q.get("topics") or [])}
+            answer, unstable = consensus(answer, second, topics, had)
+            # Agreeing with what is stored (same main topic, same set) changes nothing, not even the order.
+            current = {q["questionId"]: [t.get("id") for t in q.get("topics") or [] if isinstance(t, dict)] for q in exam.get("questions") or []}
+            for qid, ids in answer.items():
+                cur = current.get(qid) or []
+                if ids and ids[:1] == cur[:1] and set(ids) == set(cur):
+                    answer[qid] = cur
+            review = {**review, "flagged": {**review.get("flagged", {}), **review2.get("flagged", {})},
+                      "changed": sorted(set(review.get("changed") or []) | set(review2.get("changed") or []))}
+    if answer is None:
+        if write:
+            record_failure(exam_id, "modelo não devolveu JSON")
+        return {"exam": exam_id, "error": "modelo não devolveu JSON", "cost": cost}
     # Re-read right before writing: the criteria step may have rewritten the file meanwhile.
     exam, _ = _load(exam_id)
     before = {q["questionId"]: [t.get("id") for t in q.get("topics") or []] for q in exam.get("questions") or []}
     report = apply_topics(exam, answer, topics)
     known = {q["questionId"] for q in exam.get("questions") or []}
+    locked_now = set(((exam.get("metadata") or {}).get("topicTaxonomy") or {}).get("locked") or [])
+    unstable = {q: why for q, why in unstable.items() if q in known and q not in locked_now}
+    # Left out of the answer, so apply_topics kept their topics; "unstable" (final) only if they still have some.
+    with_topics = {q["questionId"] for q in exam.get("questions") or [] if q.get("topics")}
+    unstable = {q: why for q, why in unstable.items() if q in with_topics}
+    for qid in unstable:
+        report["status"][qid] = "unstable"
     unknown = sorted(k for k in answer if k not in known)
     prev = (exam.get("metadata") or {}).get("topicTaxonomy") or {}
     # Outcomes accumulate: a question omitted now keeps the outcome of an earlier run that classified it.
@@ -573,7 +642,13 @@ def classify(exam_id: str, taxonomy: dict, adaptive: bool = False, write: bool =
         meta["suspectEmpty"] = True  # the model emptied most classified questions: kept as they were, to re-run
     if report["rejected"] or unknown:
         meta["rejected"] = {**report["rejected"], **({"_unknownQuestions": unknown} if unknown else {})}
-    if review["flagged"]:
+    # Why each question is unstable survives later runs while it stays unstable.
+    reasons = {q: why for q, why in ((prev.get("consensus") or {}).get("unstable") or {}).items()
+               if meta["questions"].get(q) == "unstable"}
+    reasons.update(unstable)
+    if reasons:
+        meta["consensus"] = {"runs": max(runs, int((prev.get("consensus") or {}).get("runs") or 0)), "unstable": reasons}
+    if review.get("flagged"):
         meta["review"] = review  # flagged questions and why; with --adaptive, which ones the review changed
     exam.setdefault("metadata", {})["topicTaxonomy"] = meta
     meta["complete"] = is_complete(exam)
@@ -581,19 +656,21 @@ def classify(exam_id: str, taxonomy: dict, adaptive: bool = False, write: bool =
         diff = {q["questionId"]: {"before": before.get(q["questionId"]), "after": [t["id"] for t in q.get("topics") or []],
                                   **({"review": review["flagged"][q["questionId"]]} if q["questionId"] in review["flagged"] else {})}
                 for q in exam.get("questions") or [] if before.get(q["questionId"]) != [t["id"] for t in q.get("topics") or []]}
-        return {"exam": exam_id, "subject": subject, "questions": len(known), "flagged": len(review["flagged"]),
-                "changedByReview": review.get("changed") or [], "reviewError": review.get("error"), "diff": diff, "cost": cost}
+        return {"exam": exam_id, "subject": subject, "questions": len(known), "flagged": len(review.get("flagged") or {}),
+                "changedByReview": review.get("changed") or [], "reviewError": review.get("error"), "unstable": unstable,
+                "diff": diff, "cost": cost}
     write_exam(exam_id, exam)
-    pending = sorted(q for q, s in meta["questions"].items() if s not in FINAL_STATUSES)
+    no_topics = {q["questionId"] for q in exam.get("questions") or [] if not q.get("topics")}
+    pending = sorted(q for q, s in meta["questions"].items() if s not in FINAL_STATUSES or (s == "unstable" and q in no_topics))
     return {"exam": exam_id, "subject": subject, "questions": len(known), "untagged": report["untagged"],
-            "pending": pending, "complete": meta["complete"], "flagged": len(review["flagged"]),
-            "changed": len(review.get("changed") or []), "cost": cost}
+            "pending": pending, "complete": meta["complete"], "flagged": len(review.get("flagged") or {}),
+            "changed": len(review.get("changed") or []), "unstable": len(unstable), "cost": cost}
 
 
-def safe_classify(exam_id: str, taxonomy: dict, adaptive: bool = False, write: bool = True) -> dict:
+def safe_classify(exam_id: str, taxonomy: dict, adaptive: bool = False, write: bool = True, runs: int = 1) -> dict:
     """classify(), with any failure (network, API) recorded in the exam JSON instead of stopping a batch."""
     try:
-        return classify(exam_id, taxonomy, adaptive, write)
+        return classify(exam_id, taxonomy, adaptive, write, runs)
     except Exception as e:  # noqa: BLE001
         if not write:
             return {"exam": exam_id, "error": f"{type(e).__name__}: {e}"}
@@ -624,7 +701,7 @@ def prompt_sizes(exam: dict, criteria: dict | None, taxonomy: dict) -> dict | No
             "reviewAll": len(build_prompt(exam, topics, criteria, subject, review=every)) if every else 0}
 
 
-def estimate(exam_ids: list[str], taxonomy: dict, adaptive: bool = False) -> None:
+def estimate(exam_ids: list[str], taxonomy: dict, adaptive: bool = False, runs: int = 1) -> None:
     """Rough cost before a batch run: ~3.5 chars per token, ~40 output tokens per question. With --adaptive, adds
     the review calls for the questions known to need one before the run (doubts of the model come on top)."""
     r = httpx.get(f"{OPENROUTER_BASE_URL}/models", headers={"Authorization": f"Bearer {OPENROUTER_API_KEY}"}, timeout=60)
@@ -647,7 +724,9 @@ def estimate(exam_ids: list[str], taxonomy: dict, adaptive: bool = False) -> Non
             tout += 40 * sizes["flagged"] + 300
     def usd(i: float, o: float) -> float | None:
         return round(i * float(price["prompt"]) + o * float(price["completion"]), 3) if price else None
-    out = {"exams": len(exam_ids), "inputTokens": int(tin), "outputTokens": int(tout), "model": OPENROUTER_MODEL,
+    # --runs 2: every call is made twice.
+    tin, tout, first_in, first_out, max_in, max_out = (v * runs for v in (tin, tout, first_in, first_out, max_in, max_out))
+    out = {"exams": len(exam_ids), "runs": runs, "inputTokens": int(tin), "outputTokens": int(tout), "model": OPENROUTER_MODEL,
            "estimatedUsd": usd(tin, tout)}
     if adaptive:
         out.update({"flaggedBeforeRun": flagged, "approxMaxUsd": usd(first_in + max_in, first_out + max_out),
@@ -663,7 +742,8 @@ def main() -> None:
     ap.add_argument("--all", action="store_true", help="every exam in data/output")
     ap.add_argument("--estimate", action="store_true", help="only print the estimated cost")
     ap.add_argument("--skip-done", action="store_true",
-                    help="skip exams whose every question already has a final outcome (classified, no_match or locked)")
+                    help="skip exams whose every question already has a final outcome (classified, no_match, locked, or "
+                         "unstable while it keeps topics)")
     ap.add_argument("--stale", action="store_true",
                     help="with --skip-done, also redo exams classified with another taxonomy fetch or classifier version")
     ap.add_argument("--dry-run", action="store_true", help="only list the exams that would be classified")
@@ -671,6 +751,8 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--no-write", action="store_true",
                     help="classify (paid) but write nothing: print, per exam, the questions whose topics would change")
+    ap.add_argument("--runs", type=int, choices=(1, 2), default=1,
+                    help="2: two independent runs per exam (double cost); a question changes only when both agree")
     ap.add_argument("--adaptive", action="store_true",
                     help="second call per exam, only for the questions flagged for review, with their full context")
     args = ap.parse_args()
@@ -691,11 +773,11 @@ def main() -> None:
         print(json.dumps({"exams": len(ids), "ids": ids}, ensure_ascii=False))
         return None
     if args.estimate:
-        return estimate(ids, taxonomy, args.adaptive)
+        return estimate(ids, taxonomy, args.adaptive, args.runs)
 
     total = 0.0
     with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-        for res in pool.map(lambda i: safe_classify(i, taxonomy, args.adaptive, not args.no_write), ids):
+        for res in pool.map(lambda i: safe_classify(i, taxonomy, args.adaptive, not args.no_write, args.runs), ids):
             total += res.get("cost") or 0
             print(json.dumps(res, ensure_ascii=False), flush=True)
     print(json.dumps({"done": len(ids), "costUsd": round(total, 4)}), flush=True)

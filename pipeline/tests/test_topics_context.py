@@ -1,7 +1,7 @@
 """Context sent to the topic classifier and the adaptive review pass (no model call, no files)."""
 from __future__ import annotations
 
-from src.topics.classify import (DOUBTS_KEY, LIMITS, asset_text, build_prompt, criterion_text, merge_review, pop_doubts,
+from src.topics.classify import (DOUBTS_KEY, apply_topics, consensus, LIMITS, asset_text, build_prompt, criterion_text, merge_review, pop_doubts,
                                  review_targets)
 
 TOPICS = {
@@ -98,3 +98,57 @@ def test_table_cells_when_the_description_is_generic_and_uncertain_marked() -> N
     assert asset_text(tab, 250) == "Tabela referenciada no enunciado: 1. hipérbole / 1. ritmo"
     assert asset_text({"description": "Mapa de Portugal com rios", "hallucination_risk": True}, 250).startswith("(descrição automática")
     assert asset_text({"id": "x"}, 250) == ""
+
+
+def test_consensus_takes_only_what_both_runs_agree_on() -> None:
+    a = {"q1": ["bg.10.obt.nutricao", "bg.10.aet.exp"], "q2": ["bg.10.obt.nutricao"], "q3": [], "q4": [], "q5": ["inventado"],
+         "q6": ["bg.10.aet.exp"]}
+    b = {"q1": ["bg.10.obt.nutricao", "bg.10.aet.exp", "bg.10.aet.exp"], "q2": ["bg.10.aet.exp"], "q3": [], "q4": [],
+         "q5": ["bg.10.aet.exp"]}
+    out, unstable = consensus(a, b, TOPICS, had={"q4"})
+    assert out == {"q1": ["bg.10.obt.nutricao", "bg.10.aet.exp"], "q3": []}
+    # q5 (only unknown ids in one run) and q6 (missing in one run) are not disagreements: left out, to retry
+    assert set(unstable) == {"q2", "q4"}
+    assert "rever à mão" in unstable["q4"] and unstable["q2"] == "as corridas discordam"
+    # same set, different main topic: not agreed
+    assert consensus({"q1": ["bg.10.obt.nutricao", "bg.10.aet.exp"]}, {"q1": ["bg.10.aet.exp", "bg.10.obt.nutricao"]}, TOPICS)[0] == {}
+
+
+def test_unstable_questions_keep_their_topics() -> None:
+    ex = _exam()
+    old = [{"id": "bg.10.aet.exp", "grade": "10", "theme": "AET", "topic": "Competências experimentais"}]
+    ex["questions"][1]["topics"] = list(old)
+    out, unstable = consensus({"q2": ["bg.10.obt.nutricao"]}, {"q2": []}, TOPICS, had={"q2"})
+    rep = apply_topics(ex, out, TOPICS)
+    assert "q2" in unstable and rep["status"]["q2"] == "omitted" and ex["questions"][1]["topics"] == old
+
+
+def test_classify_two_runs_keeps_unstable_with_topics_and_retries_the_rest() -> None:
+    import copy
+    from src.topics import classify as C
+    old = [{"id": "bg.10.aet.exp", "grade": "10", "theme": "AET", "topic": "Competências experimentais"}]
+    exam = _exam()
+    exam["metadata"]["topicTaxonomy"] = {"subject": "Biologia e Geologia"}
+    exam["questions"][0]["topics"] = list(old)          # q1: classified, runs disagree -> unstable, kept
+    # q2: no topics, runs disagree -> stays pending; q3: no topics, one run misses it -> pending
+    answers = iter([{"q1": ["bg.10.obt.nutricao"], "q2": ["bg.10.obt.nutricao"], "q3": ["bg.10.aet.exp"]},
+                    {"q1": ["bg.10.aet.exp"], "q2": ["bg.10.aet.exp"]}])
+    written = {}
+    saved = (C._ask, C._load, C.write_exam, C.exam_subject, C.topic_index)
+    C._ask = lambda prompt: (next(answers), 0.0)
+    C._load = lambda eid: (copy.deepcopy(exam), None)
+    C.write_exam = lambda eid, ex: written.setdefault("exam", ex)
+    C.exam_subject = lambda ex: ("Biologia e Geologia", False)
+    C.topic_index = lambda tax, subj: TOPICS
+    try:
+        res = C.classify("x", {"subjects": {"Biologia e Geologia": {}}, "source": "", "fetchedAt": ""}, runs=2)
+    finally:
+        C._ask, C._load, C.write_exam, C.exam_subject, C.topic_index = saved
+    ex = written["exam"]; meta = ex["metadata"]["topicTaxonomy"]
+    assert ex["questions"][0]["topics"] == old and meta["questions"]["q1"] == "unstable"
+    assert "q1" in meta["consensus"]["unstable"] and res["unstable"] == 1
+    assert meta["questions"]["q2"] == "omitted" and meta["questions"]["q3"] == "omitted"
+    assert not meta["complete"] and set(res["pending"]) == {"q2", "q3"}
+    # unstable without topics is never complete
+    ex["questions"][0]["topics"] = []
+    assert not C.is_complete(ex)
