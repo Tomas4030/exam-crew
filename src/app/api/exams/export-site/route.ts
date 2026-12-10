@@ -48,9 +48,9 @@ export async function GET(request: Request) {
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
   }
-  const { papers, taxonomy } = data;
+  const { papers, taxonomy, concepts } = data;
   if (!papers.length) return NextResponse.json({ error: "Não há exames concluídos" }, { status: 404 });
-  const files = buildSite(papers, taxonomy, { base, origin });
+  const files = buildSite(papers, taxonomy, { base, origin, concepts });
   // Audit before zipping: broken links, canonicals, sitemap, lost URLs. ?force=1 exports anyway.
   const manifest = auditSite(files, papers, base, origin);
   console.log(`[site-export] auditoria: ${manifest.errors.length} erros, ${manifest.warnings.length} avisos`, manifest.counts);

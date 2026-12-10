@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { Curriculum, Exam, Option, Paper, phaseName, phaseOrder, Question, TaxTheme } from "./model";
+import { Concepts, Curriculum, Exam, Option, Paper, phaseName, phaseOrder, Question, TaxTheme } from "./model";
 import { SiteSubject, slugify } from "./subjects";
 import { interactionOf } from "./interact";
 
@@ -13,6 +13,8 @@ export interface SiteOptions {
   base: string;
   /** Origin for canonical URLs and the sitemap: "https://www.examesnacionais.com.pt". */
   origin: string;
+  /** Students' words for topics and subjects, for the search index. */
+  concepts?: Concepts;
 }
 
 export interface SiteFile { name: string; content?: string; file?: string; /** convert the image to WebP */ webp?: boolean }
@@ -484,28 +486,42 @@ ${inc("rodape.php")}
 <div class="ex-wrap"><ol class="ex-search-page" data-search-page></ol></div>`,
   }));
 
-  // ----- search index -----
-  const index: unknown[] = [];
+  // ----- search index (read by src/site-export/search.js) -----
+  // g: the grade of the subject's exam page; c: the grade of the topic's content (a 10.º ano topic can sit under an
+  // 11.º ano exam). sj: subject, for "biologia", "fq"… y/f: exam year and phase. a: students' words (concepts.json).
+  const concepts = opt.concepts || { synonyms: [], subjects: {}, topics: {} };
+  const entries: unknown[] = [];
+  const shown = new Set<string>();
   for (const [k, s] of subjects) {
     const st = subjectStats(s.papers);
-    index.push({ k: "d", t: s.subject.name, s: `${s.grade}.º ano · ${st.questions} exercícios`, u: subjectUrl(s.grade, s.subject), g: s.grade });
+    shown.add(s.subject.name);
+    entries.push({ k: "d", t: s.subject.name, s: `Exame do ${s.grade}.º ano · ${st.questions} exercícios`, u: subjectUrl(s.grade, s.subject), g: s.grade, sj: s.subject.name });
     for (const t of topicPages.get(k)!.values()) {
       if (!t.entries.length) continue;
-      index.push({ k: "t", t: t.title, s: `${s.subject.name} · ${t.grade}.º ano · ${t.theme}`, u: t.url, g: s.grade, n: t.entries.length,
-        w: `${t.theme} ${t.items.join(" ")}`.slice(0, 600) });
+      const aliases = concepts.topics[t.id]?.aliases || [];
+      entries.push({ k: "t", t: t.title, s: `${s.subject.name} · ${t.grade}.º ano · ${t.theme}`, u: t.url, g: s.grade, c: t.grade, sj: s.subject.name,
+        n: t.entries.length, w: `${t.theme} ${t.items.join(" ")}`.slice(0, 2000), ...(aliases.length ? { a: aliases.join(" · ") } : {}) });
     }
     for (const p of s.papers) {
-      index.push({ k: "e", t: `${s.subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()}`, s: `Exame nacional · ${s.grade}.º ano${p.code ? ` · Prova ${p.code}` : ""}`,
-        u: examUrl(p, p.versions[0]), g: s.grade });
+      entries.push({ k: "e", t: `${s.subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()}`, s: `Exame nacional · ${s.grade}.º ano${p.code ? ` · Prova ${p.code}` : ""}`,
+        u: examUrl(p, p.versions[0]), g: s.grade, sj: s.subject.name, y: String(p.year), f: p.phase === "ee" ? "3" : p.phase });
     }
   }
-  files.push({ name: "assets/pesquisa.json", content: JSON.stringify(index) });
+  // Subjects by their full name and by the abbreviations in concepts.json, only those this export has.
+  const sub: Record<string, string[]> = {};
+  for (const name of shown) sub[name] = [name];
+  for (const [alias, names] of Object.entries(concepts.subjects)) {
+    const here = names.filter((n) => shown.has(n));
+    if (here.length) sub[alias] = here;
+  }
+  files.push({ name: "assets/pesquisa.json", content: JSON.stringify({ v: 2, syn: concepts.synonyms, sub, e: entries }) });
 
   // ----- media, static assets, sitemap -----
   for (const p of papers) for (const e of p.versions) for (const [rel, file] of e.assets) files.push({ name: `media/${e.key}/${webpName(rel)}`, file, webp: webpName(rel) !== rel });
   const STATIC = path.join(process.cwd(), "src", "site-export");
   files.push({ name: "assets/ex.css", file: path.join(STATIC, "ex.css") });
-  files.push({ name: "assets/ex.js", file: path.join(STATIC, "ex.js") });
+  // One script for the pages: the search engine, then the page behaviour that uses it.
+  files.push({ name: "assets/ex.js", content: [fs.readFileSync(path.join(STATIC, "search.js"), "utf-8"), fs.readFileSync(path.join(STATIC, "ex.js"), "utf-8")].join("\n") });
   for (const f of ["head.php", "topo.php", "rodape.php"]) {
     files.push({ name: `_inc/${f}`, content: fs.readFileSync(path.join(STATIC, "inc", f), "utf-8").replace(/\{\{BASE\}\}/g, B) });
   }

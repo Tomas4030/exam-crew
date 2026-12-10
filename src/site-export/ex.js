@@ -214,30 +214,23 @@
   window.addEventListener("hashchange", openHash);
   openHash();
 
-  // ---------- search ----------
+  // ---------- search (engine in search.js, bundled before this file) ----------
   var index = null, loading = null;
   function loadIndex() {
     if (index) return Promise.resolve(index);
-    if (!loading) loading = fetch(BASE + "assets/pesquisa.json").then(function (r) { return r.json(); }).then(function (list) {
-      index = list.map(function (e) { e._t = norm(e.t); e._all = norm(e.t + " " + e.s + " " + (e.w || "")); return e; });
+    if (!loading) loading = fetch(BASE + "assets/pesquisa.json").then(function (r) { return r.json(); }).then(function (data) {
+      index = ExSearch.prepare(data);
       return index;
     });
     return loading;
   }
   var KIND = { t: "Tema", d: "Disciplina", e: "Exame" };
-  function search(q, scope) {
-    var words = norm(q).split(/\s+/).filter(function (w) { return w.length > 1; });
-    if (!words.length) return [];
-    return index.filter(function (e) {
-      return (!scope || e.g === scope) && words.every(function (w) { return e._all.indexOf(w) >= 0; });
-    }).map(function (e) {
-      var score = (e.k === "t" ? 30 : e.k === "d" ? 25 : 0) + (words.every(function (w) { return e._t.indexOf(w) >= 0; }) ? 50 : 0) + (e._t.indexOf(words[0]) === 0 ? 10 : 0) + Math.min(10, (e.n || 0) / 10);
-      return { e: e, score: score };
-    }).sort(function (a, b) { return b.score - a.score; }).map(function (x) { return x.e; });
-  }
+  function search(q, scope) { return ExSearch.search(index, q, scope); }
   function resultHtml(e) {
     return '<a href="' + esc(e.u) + '" role="option"><span>' + esc(e.t) + "<small>" + esc(e.s) + (e.n ? " · " + e.n + " exercícios" : "") + '</small></span><span class="ex-kind">' + KIND[e.k] + "</span></a>";
   }
+  function noneHtml(q) { return "Sem resultados para “" + esc(q) + "”. Experimenta outra palavra ou só o nome do tema."; }
+  function approxHtml(res) { return res.approximate ? "<p class='ex-muted ex-approx'>Nenhum resultado tem todas as palavras; estes têm quase todas.</p>" : ""; }
   $all(".ex-search").forEach(function (form) {
     var input = form.querySelector("input");
     var box = form.querySelector(".ex-results");
@@ -247,13 +240,15 @@
       var q = input.value.trim();
       if (q.length < 2) { box.hidden = true; return; }
       loadIndex().then(function () {
-        var res = search(q, scope).slice(0, 8);
+        var all = search(q, scope), res = all.slice(0, 8);
         cur = -1;
-        box.innerHTML = res.length ? res.map(resultHtml).join("") : "<p>Sem resultados para “" + esc(q) + "”.</p>";
+        box.innerHTML = res.length ? approxHtml(all) + res.map(resultHtml).join("") : "<p>" + noneHtml(q) + "</p>";
         box.hidden = false;
       });
     }
-    input.addEventListener("input", render);
+    // Waits for a pause in typing, so a slow phone does not search on every key.
+    var timer = 0;
+    input.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(render, 120); });
     input.addEventListener("focus", function () { loadIndex(); if (input.value.trim().length > 1) render(); });
     input.addEventListener("keydown", function (ev) {
       var links = $all("a", box);
@@ -276,7 +271,7 @@
     if (input) input.value = q;
     if (q) loadIndex().then(function () {
       var res = search(q, "");
-      page.innerHTML = res.length ? res.slice(0, 100).map(function (e) { return "<li>" + resultHtml(e) + "</li>"; }).join("") : "<li><p class='ex-muted' style='padding:12px'>Sem resultados para “" + esc(q) + "”.</p></li>";
+      page.innerHTML = res.length ? (res.approximate ? "<li>" + approxHtml(res) + "</li>" : "") + res.slice(0, 100).map(function (e) { return "<li>" + resultHtml(e) + "</li>"; }).join("") : "<li><p class='ex-muted' style='padding:12px'>" + noneHtml(q) + "</p></li>";
     });
   }
 })();

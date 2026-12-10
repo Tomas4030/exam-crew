@@ -58,6 +58,11 @@ export function examCodeOf(raw: unknown): string {
   return t.match(/(\d{3})(?!.*\d{3})/)?.[1] || t.match(/\b(9[12])\b/)?.[1] || "";
 }
 
+/** Every subject name the site can show. */
+export function siteSubjectNames(): Set<string> {
+  return new Set(LIST.map((s) => s.name));
+}
+
 export function subjectByExamCode(code: string): SiteSubject | undefined {
   return BY_CODE.get(code);
 }

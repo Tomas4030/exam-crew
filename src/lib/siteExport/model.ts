@@ -3,7 +3,7 @@ import path from "path";
 import { getJobs } from "@/lib/storage";
 import { normalizeExamForExport } from "@/lib/examExport";
 import { examSubject, phaseLabel } from "@/lib/subject";
-import { examCodeOf, fallbackSubject, SiteSubject, slugify, subjectByExamCode } from "./subjects";
+import { examCodeOf, fallbackSubject, SiteSubject, siteSubjectNames, slugify, subjectByExamCode } from "./subjects";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyObj = Record<string, any>;
@@ -11,6 +11,7 @@ type AnyObj = Record<string, any>;
 const OUTPUT_DIR = path.join(process.cwd(), "data", "output");
 const TAXONOMY_FILE = path.join(process.cwd(), "pipeline", "data", "taxonomy.json");
 const CURRICULA_DIR = path.join(process.cwd(), "pipeline", "src", "topics", "curricula");
+const CONCEPTS_FILE = path.join(process.cwd(), "pipeline", "src", "topics", "concepts.json");
 
 export interface Figure { src?: string; text?: string; caption: string }
 export interface Option { letter: string; text: string; image?: string; imageAlt?: string }
@@ -94,7 +95,8 @@ export async function loadSiteData() {
     if (exam && exam.questions.length) exams.push(exam);
   }
   const papers = linkPapers(exams);
-  return { papers, taxonomy: loadTaxonomy() };
+  const taxonomy = loadTaxonomy();
+  return { papers, taxonomy, concepts: loadConcepts(taxonomy) };
 }
 
 /** The images the public site ships for one exam (absolute paths), read the same way as the export. */
@@ -464,6 +466,35 @@ function loadTaxonomy(): Map<string, TaxTheme[]> {
         themes.push({ id: th.id, title: th.title, grade: String(th.grade), topics: th.topics, curriculum });
       }
     }
+  }
+  return out;
+}
+
+/** Students' words for the official topics (pipeline/src/topics/concepts.json): synonyms, subject abbreviations, topic aliases. */
+export interface Concepts { synonyms: string[][]; subjects: Record<string, string[]>; topics: Record<string, { aliases: string[] }> }
+
+/** Throws on a malformed file or a topic id the topic list does not have, so a typo cannot silently do nothing. */
+function loadConcepts(taxonomy: Map<string, TaxTheme[]>): Concepts {
+  const empty: Concepts = { synonyms: [], subjects: {}, topics: {} };
+  if (!fs.existsSync(CONCEPTS_FILE)) return empty;
+  const c = JSON.parse(fs.readFileSync(CONCEPTS_FILE, "utf-8"));
+  const out: Concepts = { synonyms: c.synonyms || [], subjects: c.subjects || {}, topics: c.topics || {} };
+  // A term must keep a letter or digit once accents and punctuation go: "—" would match every page.
+  const term = (w: unknown) => typeof w === "string" && /[a-z0-9]/.test(w.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase());
+  if (!Array.isArray(out.synonyms) || out.synonyms.some((g) => !Array.isArray(g) || g.length < 2 || !g.every(term))) {
+    throw new Error(`${CONCEPTS_FILE}: synonyms tem de ser uma lista de grupos com 2 ou mais termos com letras`);
+  }
+  const names = siteSubjectNames();
+  for (const [alias, list] of Object.entries(out.subjects)) {
+    if (!term(alias)) throw new Error(`${CONCEPTS_FILE}: abreviatura sem letras: "${alias}"`);
+    if (!Array.isArray(list) || !list.length || list.some((n) => !names.has(n))) {
+      throw new Error(`${CONCEPTS_FILE}: a abreviatura "${alias}" aponta para uma disciplina desconhecida: ${JSON.stringify(list)}`);
+    }
+  }
+  const ids = new Set([...taxonomy.values()].flatMap((ths) => ths.flatMap((th) => th.topics.map((t) => t.id))));
+  for (const [id, t] of Object.entries(out.topics)) {
+    if (!ids.has(id)) throw new Error(`${CONCEPTS_FILE}: tópico desconhecido ${id}`);
+    if (!t || !Array.isArray(t.aliases) || !t.aliases.every(term)) throw new Error(`${CONCEPTS_FILE}: aliases inválidos em ${id}`);
   }
   return out;
 }
