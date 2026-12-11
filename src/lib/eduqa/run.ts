@@ -15,7 +15,7 @@ import { existsSync, readFileSync, statSync } from "fs";
 import { mkdir, readFile, readdir, rename, rm, writeFile, copyFile } from "fs/promises";
 import path from "path";
 import { createJob, deleteJobs, getJobs, renameWithRetry, updateJob } from "@/lib/storage";
-import { enqueuePipeline, isInPipeline, removeFromQueue } from "@/lib/pipelineQueue";
+import { enqueuePipeline, isInPipeline, isQueueRecovered, removeFromQueue, setPipelineConcurrency } from "@/lib/pipelineQueue";
 import { runCriteria } from "@/lib/criteriaProcess";
 import { basicGradeCode, examKindOf, ninthGradeCode } from "@/lib/siteExport/subjects";
 import type { ExamJob, ExamPhase } from "@/lib/types";
@@ -332,6 +332,8 @@ export interface RunItem {
   priority: number;
   status: ItemStatus;
   attempts: number;
+  /** Times the job was found stuck outside the queue and enqueued again. */
+  requeues?: number;
   /** Exam created (import) or fixed (fix-criteria). */
   jobId?: string;
   /** Existing exams this item replaces once it is done (failed or incomplete copies). */
@@ -560,6 +562,7 @@ export async function setRunParallel(id: string, parallel: number): Promise<Run 
   const n = Math.max(1, Math.min(12, Math.round(parallel)));
   return changeRun(id, (r) => {
     r.parallel = n;
+    if (r.state === "running") setPipelineConcurrency(n);
     r.log.push({ at: new Date().toISOString(), msg: `Paralelismo: ${n}.` });
   });
 }
@@ -593,7 +596,10 @@ async function tick() {
   if (runner.busy) return;
   runner.busy = true;
   try {
-    for (const run of await listRuns()) {
+    const runs = await listRuns();
+    // The queue processes as many exams at once as the busiest running run asks for (kept across restarts).
+    setPipelineConcurrency(Math.max(0, ...runs.filter((r) => r.state === "running").map((r) => r.parallel)));
+    for (const run of runs) {
       if (run.state === "done") continue;
       await recover(run.id);
       await syncRun(run.id);
@@ -624,6 +630,9 @@ async function recover(id: string) {
 const log = (run: Run, msg: string) => run.log.push({ at: new Date().toISOString(), msg });
 
 /** Follow the exams of the run through the pipeline and settle the ones that finished. */
+const ORPHAN_GRACE_MS = 3 * 60_000;
+const MAX_REQUEUES = 3;
+
 async function syncRun(id: string) {
   const jobs = new Map((await getJobs()).map((j) => [j.id, j]));
   const finished: { item: RunItem; job: ExamJob }[] = [];
@@ -639,6 +648,23 @@ async function syncRun(id: string) {
       }
       if (isInPipeline(job.id)) {
         if (job.status === "processing") item.status = "processing";
+        continue;
+      }
+      // Waiting or running according to the job, but not in this server's queue: nothing will ever finish it.
+      // After a grace period (a job is created just before it is enqueued) it goes back to the queue, a few times.
+      // Only once the queue has recovered after a restart: until then the jobs it is re-enqueueing look orphaned too.
+      if (isQueueRecovered() && (job.status === "queued" || job.status === "processing") && Date.now() - Date.parse(job.updatedAt) > ORPHAN_GRACE_MS) {
+        item.requeues = (item.requeues || 0) + 1;
+        if (item.requeues > MAX_REQUEUES) {
+          item.status = "failed";
+          item.reason = "A prova ficou parada fora da fila várias vezes.";
+          item.finishedAt = new Date().toISOString();
+          log(run, `Falhou: ${item.label} — ${item.reason}`);
+        } else {
+          item.status = "queued";
+          log(run, `Prova parada fora da fila, volta à fila (${item.requeues}/${MAX_REQUEUES}): ${item.label}`);
+          void retryJob(job);
+        }
         continue;
       }
       if (job.status === "error") {
@@ -711,7 +737,11 @@ function validateJob(id: string): Validation {
 
 async function retryJob(job: ExamJob) {
   const pdfPath = path.join(UPLOADS, `${job.id}.pdf`);
-  if (!existsSync(pdfPath)) return;
+  if (!existsSync(pdfPath)) {
+    // Without its PDF the job can never run: an error with the real reason (the run then retries or fails it).
+    await updateJob(job.id, { status: "error", error: "O PDF da prova já não existe em data/uploads." });
+    return;
+  }
   await updateJob(job.id, { status: "queued", error: undefined });
   enqueuePipeline({ examId: job.id, pdfPath, sourceUrl: job.sourceUrl, criteriaPdfPath: job.criteriaPdfPath });
 }

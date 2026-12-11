@@ -33,7 +33,7 @@ const QUEUE_FILE = path.join(DATA_DIR, "queue.json");
 // all overwriting data/queue.json (items were lost that way). Keep one queue per server process on globalThis.
 // `recovery` is the one startup-recovery run; runNext waits for it, so nothing is dequeued while it is still
 // deciding which jobs are orphaned (otherwise a job dequeued meanwhile could be re-enqueued and run twice).
-type QueueState = { queue: QueueItem[]; active: number; recovery?: Promise<void>; running?: Set<string> };
+type QueueState = { queue: QueueItem[]; active: number; recovery?: Promise<void>; running?: Set<string>; concurrency?: number; recovered?: boolean };
 const g = globalThis as typeof globalThis & { __examCrewQueue?: QueueState };
 const state: QueueState = (g.__examCrewQueue ||= { queue: [], active: 0 });
 // Exams whose run (extraction + automatic criteria) is still going: the job status turns "completed" before the
@@ -46,7 +46,14 @@ export function isInPipeline(examId: string): boolean {
 }
 const queue = state.queue;
 // Exams run in parallel: each run is bound by model API latency, not local CPU.
-const CONCURRENCY = Math.max(1, Number(process.env.PIPELINE_CONCURRENCY) || 6);
+const DEFAULT_CONCURRENCY = Math.max(1, Number(process.env.PIPELINE_CONCURRENCY) || 6);
+const concurrency = () => state.concurrency || DEFAULT_CONCURRENCY;
+
+/** Exams processed at once (1–12): an EduQA run raises it to its own parallelism, never below the default. */
+export function setPipelineConcurrency(n: number) {
+  state.concurrency = Math.max(DEFAULT_CONCURRENCY, Math.min(12, Math.round(n)));
+  void runNext();
+}
 
 function persistQueue() {
   try {
@@ -66,7 +73,16 @@ function persistQueue() {
  *     queue, are re-enqueued when their PDF still exists, otherwise marked as error.
  */
 function recoverOnStartup(): Promise<void> {
-  return (state.recovery ||= recover());
+  // Next.js (dev) also loads server modules in short-lived helper processes (jest-worker). They must never
+  // recover: the jobs "processing" there are running in the real server, and re-enqueueing them started a second
+  // copy that died with the helper and left the job stuck, while both processes wrote data/jobs.json.
+  if (process.env.JEST_WORKER_ID) return (state.recovery ||= Promise.resolve());
+  return (state.recovery ||= recover().finally(() => { state.recovered = true; }));
+}
+
+/** Server start (instrumentation.ts): recover the queue left by the previous run and start processing it. */
+export function startQueue() {
+  void runNext();
 }
 
 async function recover() {
@@ -106,7 +122,17 @@ async function recover() {
   persistQueue();
 }
 
+// A recovery started by an older load of this module (dev hot reload) still marks itself as finished.
+if (state.recovery && state.recovered === undefined) void state.recovery.finally(() => { state.recovered = true; });
+
+/** True once the startup recovery has put the jobs left by the previous run back in the queue. */
+export function isQueueRecovered(): boolean {
+  return state.recovered === true;
+}
+
 export function enqueuePipeline(item: QueueItem) {
+  // Already waiting or running: a second copy would run over the same output files.
+  if (isInPipeline(item.examId)) return;
   queue.push(item);
   persistQueue();
   void runNext();
@@ -132,7 +158,7 @@ export function getQueueState() {
 
 async function runNext() {
   await recoverOnStartup();
-  while (state.active < CONCURRENCY && queue.length > 0) {
+  while (state.active < concurrency() && queue.length > 0) {
     const item = queue.shift()!;
     persistQueue();
     state.active++;
@@ -227,6 +253,4 @@ function applyOverrides(examId: string, o: QueueItem["overrides"]) {
   }
 }
 
-// Kick off recovery as soon as this module loads (first API hit after restart),
-// so orphaned jobs are fixed even if nothing new is enqueued.
-void runNext();
+// Recovery starts from instrumentation.ts (startQueue), in the server process only, not on module load.
