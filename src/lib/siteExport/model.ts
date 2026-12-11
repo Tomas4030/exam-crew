@@ -136,13 +136,15 @@ function toExam(job: AnyObj, raw: AnyObj, criteria: AnyObj | null): Exam | null 
   const source = String(md.sourceUrl || job.sourceUrl || "");
   // The provas of the ensino básico are known by their archive folder and file name: the cover's code (a 2-digit
   // number, or none) is easy to misread.
-  const code = basicGradeCode(source) || ninthGradeCode(source) || examCodeOf(md.examCode) || examCodeOf(job.catalogId?.split("-")[0]);
+  // Exams from the EduQA archive carry the official identity in their metadata (src/lib/eduqa).
+  const siteCode = String(md.siteCode || job.eduqa?.siteCode || "");
+  const code = siteCode || basicGradeCode(source) || ninthGradeCode(source) || examCodeOf(md.examCode) || examCodeOf(job.catalogId?.split("-")[0]);
   const subject = subjectByExamCode(code)
     || fallbackSubject(job.subjectName || examSubject(`${md.subject || ""} ${md.originalFilename || job.filename || ""} ${source}`, md.examCode));
   // A 91–95 code is a prova final do 9.º ano even when it came without the archive folder (uploaded by hand).
   // The archive folder wins for the provas of the ensino básico: the catalog and upload forms only know 9–12.
   const pathGrade = source.match(/\/(\d{1,2})ano\//i)?.[1];
-  const grade = String((basicGradeCode(source) && pathGrade) || job.schoolYear || pathGrade || (/^9[1-5]$/.test(code) ? "9" : "12"));
+  const grade = String((siteCode && (md.schoolYear || job.schoolYear)) || (basicGradeCode(source) && pathGrade) || job.schoolYear || pathGrade || (/^9[1-5]$/.test(code) ? "9" : "12"));
   const phaseText = phaseLabel(`${md.phase || ""} ${source}`);
   // For the provas of the ensino básico the archive folder gives the year (/4ano/2012/, /8ano/2024-1fase/).
   const year = String((basicGradeCode(source) && source.match(/\/\d{1,2}ano\/(\d{4})/i)?.[1]) || md.year || job.examYear || "");
@@ -477,15 +479,15 @@ function linkPapers(exams: Exam[]): Paper[] {
 }
 
 export function phaseOrder(phase: string): number {
-  return phase === "1" ? 1 : phase === "2" ? 2 : phase === "ee" ? 3 : 4;
+  return phase === "1" ? 1 : phase === "1c2" ? 1.5 : phase === "2" ? 2 : phase === "ee" ? 3 : 4;
 }
 
 export function phaseSlug(phase: string): string {
-  return phase === "ee" ? "epoca-especial" : phase ? `${phase}-fase` : "";
+  return phase === "ee" ? "epoca-especial" : phase === "1c2" ? "1-fase-2-chamada" : phase ? `${phase}-fase` : "";
 }
 
 export function phaseName(phase: string): string {
-  return phase === "ee" ? "Época especial" : phase ? `${phase}.ª fase` : "Fase única";
+  return phase === "ee" ? "Época especial" : phase === "1c2" ? "1.ª fase, 2.ª chamada" : phase ? `${phase}.ª fase` : "Fase única";
 }
 
 /** Throws when the topic list is missing or empty: without it every topic page would vanish from the export. */

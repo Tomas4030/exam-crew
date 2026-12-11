@@ -31,7 +31,22 @@ async function writeJobsAtomic(jobs: ExamJob[]): Promise<void> {
   await ensureDataDir();
   const tmp = `${JOBS_FILE}.tmp`;
   await writeFile(tmp, JSON.stringify(jobs, null, 2));
-  await rename(tmp, JOBS_FILE);
+  await renameWithRetry(tmp, JOBS_FILE);
+}
+
+// On Windows a reader (antivirus, file watcher, another process) briefly locks jobs.json and the rename fails with
+// EPERM/EBUSY/EACCES: retry for a few seconds instead of losing the update.
+export async function renameWithRetry(from: string, to: string): Promise<void> {
+  for (let i = 0; ; i++) {
+    try {
+      await rename(from, to);
+      return;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (i >= 20 || !["EPERM", "EBUSY", "EACCES"].includes(String(code))) throw err;
+      await new Promise((r) => setTimeout(r, 100 * (i + 1)));
+    }
+  }
 }
 
 export async function getJobs(): Promise<ExamJob[]> {

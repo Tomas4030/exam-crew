@@ -24,7 +24,7 @@ export interface QueueSetInput {
 }
 
 export function phaseName(phase: ExamPhase): string {
-  return phase === "ee" ? "época especial" : `${phase}.ª fase`;
+  return phase === "ee" ? "época especial" : phase === "1c2" ? "1.ª fase, 2.ª chamada" : `${phase}.ª fase`;
 }
 
 /**

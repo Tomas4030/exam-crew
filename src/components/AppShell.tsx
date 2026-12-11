@@ -7,6 +7,7 @@ const navItems = [
   { href: "/upload", label: "Upload", match: ["/upload", "/preload"] },
   { href: "/exams", label: "Processamentos", match: ["/exams"] },
   { href: "/exams", label: "Resultados", match: ["/results"] },
+  { href: "/runs", label: "Runs", match: ["/runs"] },
 ];
 
 export default function AppShell({
@@ -14,7 +15,7 @@ export default function AppShell({
   active,
 }: {
   children: React.ReactNode;
-  active?: "upload" | "catálogo iave" | "processamentos" | "resultados";
+  active?: "upload" | "catálogo iave" | "processamentos" | "resultados" | "runs";
 }) {
   const pathname = usePathname();
 

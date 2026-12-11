@@ -8,8 +8,8 @@ export type ExamStatus =
   | 'partial_failed'
   | 'error';
 
-/** "ee" = época especial. */
-export type ExamPhase = '1' | '2' | 'ee';
+/** "ee" = época especial; "1c2" = 1.ª fase, 2.ª chamada (exames de 1997–2003). */
+export type ExamPhase = '1' | '2' | 'ee' | '1c2';
 
 export interface ExamJob {
   id: string;
@@ -41,6 +41,24 @@ export interface ExamJob {
   catalogId?: string;
   /** Subject name from the catalog; wins over the guess from the exam code / filename. */
   subjectName?: string;
+  /** Imported from the official EduQA archive (src/lib/eduqa). */
+  eduqa?: EduqaJobInfo;
+}
+
+export interface EduqaJobInfo {
+  /** Identity of the prova (catalog.ts unitId): kind|grade|year|code|phase|component. */
+  unit: string;
+  /** Code the site and the classifier use ("635", "92", "4-mat"). */
+  siteCode: string;
+  kind: string;
+  /** Archive URLs of the paper(s) (cadernos merged in order) and of the criteria. */
+  papers: string[];
+  criteria?: string;
+  /** SHA-256 of the PDF given to the pipeline. */
+  sha256?: string;
+  runId?: string;
+  /** SHA-256 of the official criteria PDF last used to rebuild this exam's criteria (so it is done once). */
+  criteriaSha256?: string;
 }
 
 export interface TokenUsage {

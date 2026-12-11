@@ -13,7 +13,17 @@ type QueueItem = {
   /** Criteria PDF uploaded by the user (the IAVE site may be down); used instead of downloading. */
   criteriaPdfPath?: string;
   /** Year / phase / version declared on a set upload, written into the exam metadata before the criteria run. */
-  overrides?: { year?: string; phase?: ExamPhase; version?: '1' | '2' };
+  overrides?: QueueOverrides;
+};
+
+export type QueueOverrides = {
+  year?: string;
+  phase?: ExamPhase;
+  version?: '1' | '2';
+  /** Official identity from the EduQA archive: the site and the classifier read these from the metadata. */
+  siteCode?: string;
+  schoolYear?: string;
+  subject?: string;
 };
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -23,9 +33,17 @@ const QUEUE_FILE = path.join(DATA_DIR, "queue.json");
 // all overwriting data/queue.json (items were lost that way). Keep one queue per server process on globalThis.
 // `recovery` is the one startup-recovery run; runNext waits for it, so nothing is dequeued while it is still
 // deciding which jobs are orphaned (otherwise a job dequeued meanwhile could be re-enqueued and run twice).
-type QueueState = { queue: QueueItem[]; active: number; recovery?: Promise<void> };
+type QueueState = { queue: QueueItem[]; active: number; recovery?: Promise<void>; running?: Set<string> };
 const g = globalThis as typeof globalThis & { __examCrewQueue?: QueueState };
 const state: QueueState = (g.__examCrewQueue ||= { queue: [], active: 0 });
+// Exams whose run (extraction + automatic criteria) is still going: the job status turns "completed" before the
+// criteria step, so callers that wait for the whole run (EduQA runs) look here.
+const running: Set<string> = (state.running ||= new Set());
+
+/** True while the exam is waiting in the queue or its run (criteria included) has not finished. */
+export function isInPipeline(examId: string): boolean {
+  return running.has(examId) || queue.some((q) => q.examId === examId);
+}
 const queue = state.queue;
 // Exams run in parallel: each run is bound by model API latency, not local CPU.
 const CONCURRENCY = Math.max(1, Number(process.env.PIPELINE_CONCURRENCY) || 6);
@@ -118,7 +136,9 @@ async function runNext() {
     const item = queue.shift()!;
     persistQueue();
     state.active++;
+    running.add(item.examId);
     void processItem(item).finally(() => {
+      running.delete(item.examId);
       state.active--;
       void runNext();
     });
@@ -160,7 +180,10 @@ async function processItem(item: QueueItem) {
     compressExamImagesInBackground(item.examId);
     // The job record is the source of truth, so restarts and reprocessing keep the declared values.
     const job = (await getJobs()).find((j) => j.id === item.examId);
-    const overrides = item.overrides || (job && { year: job.examYear, phase: job.examPhase, version: job.examVersion });
+    const overrides = item.overrides || (job && {
+      year: job.examYear, phase: job.examPhase, version: job.examVersion,
+      siteCode: job.eduqa?.siteCode, schoolYear: job.eduqa ? job.schoolYear : undefined, subject: job.eduqa ? job.subjectName : undefined,
+    });
     applyOverrides(item.examId, overrides);
     const pdf = item.criteriaPdfPath || job?.criteriaPdfPath;
     const criteriaPdf = pdf && existsSync(pdf) ? pdf : undefined;
@@ -185,14 +208,17 @@ async function processItem(item: QueueItem) {
  * year/phase to check the criteria PDF belongs to this paper, so the declared values must win.
  */
 function applyOverrides(examId: string, o: QueueItem["overrides"]) {
-  if (!o || (!o.year && !o.phase && !o.version)) return;
+  if (!o || (!o.year && !o.phase && !o.version && !o.siteCode)) return;
   const file = path.join(DATA_DIR, "output", `${examId}.json`);
   try {
     const exam = JSON.parse(readFileSync(file, "utf-8"));
     const md = (exam.metadata ||= {});
     if (o.year) md.year = o.year;
-    if (o.phase) md.phase = o.phase === "ee" ? "Época Especial" : `${o.phase}ª Fase`;
+    if (o.phase) md.phase = o.phase === "ee" ? "Época Especial" : o.phase === "1c2" ? "1ª Fase – 2ª Chamada" : `${o.phase}ª Fase`;
     if (o.version) md.version = o.version;
+    if (o.siteCode) md.siteCode = o.siteCode;
+    if (o.schoolYear) md.schoolYear = o.schoolYear;
+    if (o.subject) md.subject = o.subject;
     const tmp = `${file}.tmp`;
     writeFileSync(tmp, JSON.stringify(exam, null, 2));
     renameSync(tmp, file);

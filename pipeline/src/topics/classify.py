@@ -214,6 +214,14 @@ def basic_grade_code(exam: dict) -> str | None:
 
 def exam_subject(exam: dict) -> tuple[str | None, bool]:
     md = exam.get("metadata") or {}
+    # Exams from the EduQA archive carry the site's code in their metadata (src/lib/eduqa).
+    site = str(md.get("siteCode") or "")
+    if site in BASIC:
+        return BASIC[site]
+    if site in NINTH:
+        return NINTH[site]
+    if site in BY_CODE:
+        return BY_CODE[site], site in APPROX_CODES
     basic = basic_grade_code(exam)
     if basic:
         return BASIC[basic]
