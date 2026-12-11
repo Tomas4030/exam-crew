@@ -34,6 +34,8 @@
     $all("[data-total]").forEach(function (el) { el.textContent = visible.length; });
     $all(".ex-bar span").forEach(function (el) { el.style.width = (visible.length ? Math.round(100 * done / visible.length) : 0) + "%"; });
   }
+  // Topic guides are open from the start: typeset their formulas once MathJax is there.
+  $all(".ex-guide").forEach(function (g) { typeset(g); });
   $all(".ex-q").forEach(function (q) {
     if (isDone(q)) q.classList.add("is-done");
     q.addEventListener("toggle", function () { if (q.open) typeset(q); });
@@ -165,6 +167,42 @@
     }
   });
 
+  // ---------- home: subjects by school year and area ----------
+  var hf = document.querySelector("[data-home-filters]");
+  if (hf) {
+    var fGrade = "", fArea = "";
+    var rows = $all(".ex-row[data-grade]");
+    var applyHome = function () {
+      var shown = 0;
+      rows.forEach(function (r) {
+        var ok = (!fGrade || r.getAttribute("data-grade") === fGrade) && (!fArea || r.getAttribute("data-area") === fArea);
+        r.classList.toggle("ex-hidden", !ok);
+        if (ok) shown++;
+      });
+      $all("[data-group]").forEach(function (g) {
+        var n = $all(".ex-row:not(.ex-hidden)", g).length;
+        g.classList.toggle("ex-hidden", !n);
+        var c = g.querySelector("[data-group-count]");
+        if (c) c.textContent = n + (n === 1 ? " disciplina" : " disciplinas");
+      });
+      // Area counts follow the chosen year.
+      $all("[data-fcount]", hf).forEach(function (el) {
+        var id = el.getAttribute("data-fcount");
+        el.textContent = rows.filter(function (r) { return (!fGrade || r.getAttribute("data-grade") === fGrade) && (!id || r.getAttribute("data-area") === id); }).length;
+      });
+      var empty = document.querySelector("[data-home-empty]");
+      if (empty) empty.hidden = shown > 0;
+    };
+    hf.addEventListener("click", function (ev) {
+      var b = ev.target.closest("button[data-fgrade], button[data-farea]");
+      if (!b) return;
+      var isGrade = b.hasAttribute("data-fgrade");
+      if (isGrade) fGrade = b.getAttribute("data-fgrade"); else fArea = b.getAttribute("data-farea");
+      $all(isGrade ? "button[data-fgrade]" : "button[data-farea]", hf).forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      applyHome();
+    });
+  }
+
   // ---------- topic filter on the subject page ----------
   var tf = document.querySelector("[data-filter-topics]");
   if (tf) tf.addEventListener("input", function () {
@@ -214,30 +252,23 @@
   window.addEventListener("hashchange", openHash);
   openHash();
 
-  // ---------- search ----------
+  // ---------- search (engine in search.js, bundled before this file) ----------
   var index = null, loading = null;
   function loadIndex() {
     if (index) return Promise.resolve(index);
-    if (!loading) loading = fetch(BASE + "assets/pesquisa.json").then(function (r) { return r.json(); }).then(function (list) {
-      index = list.map(function (e) { e._t = norm(e.t); e._all = norm(e.t + " " + e.s + " " + (e.w || "")); return e; });
+    if (!loading) loading = fetch(BASE + "assets/pesquisa.json").then(function (r) { return r.json(); }).then(function (data) {
+      index = ExSearch.prepare(data);
       return index;
     });
     return loading;
   }
   var KIND = { t: "Tema", d: "Disciplina", e: "Exame" };
-  function search(q, scope) {
-    var words = norm(q).split(/\s+/).filter(function (w) { return w.length > 1; });
-    if (!words.length) return [];
-    return index.filter(function (e) {
-      return (!scope || e.g === scope) && words.every(function (w) { return e._all.indexOf(w) >= 0; });
-    }).map(function (e) {
-      var score = (e.k === "t" ? 30 : e.k === "d" ? 25 : 0) + (words.every(function (w) { return e._t.indexOf(w) >= 0; }) ? 50 : 0) + (e._t.indexOf(words[0]) === 0 ? 10 : 0) + Math.min(10, (e.n || 0) / 10);
-      return { e: e, score: score };
-    }).sort(function (a, b) { return b.score - a.score; }).map(function (x) { return x.e; });
-  }
+  function search(q, scope) { return ExSearch.search(index, q, scope); }
   function resultHtml(e) {
     return '<a href="' + esc(e.u) + '" role="option"><span>' + esc(e.t) + "<small>" + esc(e.s) + (e.n ? " · " + e.n + " exercícios" : "") + '</small></span><span class="ex-kind">' + KIND[e.k] + "</span></a>";
   }
+  function noneHtml(q) { return "Sem resultados para “" + esc(q) + "”. Experimenta outra palavra ou só o nome do tema."; }
+  function approxHtml(res) { return res.approximate ? "<p class='ex-muted ex-approx'>Nenhum resultado tem todas as palavras; estes têm quase todas.</p>" : ""; }
   $all(".ex-search").forEach(function (form) {
     var input = form.querySelector("input");
     var box = form.querySelector(".ex-results");
@@ -247,13 +278,15 @@
       var q = input.value.trim();
       if (q.length < 2) { box.hidden = true; return; }
       loadIndex().then(function () {
-        var res = search(q, scope).slice(0, 8);
+        var all = search(q, scope), res = all.slice(0, 8);
         cur = -1;
-        box.innerHTML = res.length ? res.map(resultHtml).join("") : "<p>Sem resultados para “" + esc(q) + "”.</p>";
+        box.innerHTML = res.length ? approxHtml(all) + res.map(resultHtml).join("") : "<p>" + noneHtml(q) + "</p>";
         box.hidden = false;
       });
     }
-    input.addEventListener("input", render);
+    // Waits for a pause in typing, so a slow phone does not search on every key.
+    var timer = 0;
+    input.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(render, 120); });
     input.addEventListener("focus", function () { loadIndex(); if (input.value.trim().length > 1) render(); });
     input.addEventListener("keydown", function (ev) {
       var links = $all("a", box);
@@ -276,7 +309,7 @@
     if (input) input.value = q;
     if (q) loadIndex().then(function () {
       var res = search(q, "");
-      page.innerHTML = res.length ? res.slice(0, 100).map(function (e) { return "<li>" + resultHtml(e) + "</li>"; }).join("") : "<li><p class='ex-muted' style='padding:12px'>Sem resultados para “" + esc(q) + "”.</p></li>";
+      page.innerHTML = res.length ? (res.approximate ? "<li>" + approxHtml(res) + "</li>" : "") + res.slice(0, 100).map(function (e) { return "<li>" + resultHtml(e) + "</li>"; }).join("") : "<li><p class='ex-muted' style='padding:12px'>" + noneHtml(q) + "</p></li>";
     });
   }
 })();

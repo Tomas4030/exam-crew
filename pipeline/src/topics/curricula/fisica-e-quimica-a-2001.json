@@ -1,0 +1,69 @@
+{
+  "subject": "Física e Química A",
+  "curriculum": "programa-2001",
+  "label": "Programa de Física e Química A (10.º ano, homologado em 2001)",
+  "note": "Conteúdos do programa anterior de Física e Química A (10.º ano) que não estão nas Aprendizagens Essenciais atuais e que saíram em exames nacionais. Ficam de fora os que continuam nas Aprendizagens Essenciais (composição da troposfera, ozono, radicais livres e CFC, espetros, tabela periódica, volume molar, soluções).",
+  "homologated": "2001-03-12",
+  "sources": [
+    "https://www.dge.mec.pt/sites/default/files/Secundario/Documentos/Programas/fisica_quimica_a_10.pdf"
+  ],
+  "themes": [
+    {
+      "id": "fisica-e-quimica-a.p2001.estrelas-ao-atomo",
+      "title": "Das estrelas ao átomo (programa de 2001)",
+      "grade": "10",
+      "topics": [
+        {
+          "id": "fisica-e-quimica-a.p2001.estrelas-ao-atomo.nucleossintese",
+          "title": "Formação dos elementos no Universo e reações nucleares",
+          "items": [
+            "Breve história do Universo; escalas de tempo, comprimento e temperatura no Universo",
+            "Processo de formação de alguns elementos químicos no Universo: fusão nuclear do H e do He; síntese do C e do O",
+            "Reação nuclear versus reação química; fusão nuclear versus fissão nuclear; algumas reações nucleares e suas aplicações",
+            "Distribuição atual dos elementos no Universo"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fisica-e-quimica-a.p2001.atmosfera",
+      "title": "Na atmosfera da Terra: radiação, matéria e estrutura (programa de 2001)",
+      "grade": "10",
+      "topics": [
+        {
+          "id": "fisica-e-quimica-a.p2001.atmosfera.estrutura",
+          "title": "Evolução e estrutura em camadas da atmosfera",
+          "items": [
+            "Evolução da composição da atmosfera ao longo dos tempos (da atmosfera primitiva à atual)",
+            "Variação da temperatura e estrutura em camadas da atmosfera; curvas de variação da temperatura em função da altitude",
+            "Formação de iões na termosfera e na mesosfera"
+          ]
+        },
+        {
+          "id": "fisica-e-quimica-a.p2001.atmosfera.cfc-nomenclatura",
+          "title": "Nomenclatura dos alcanos e derivados halogenados; substitutos dos CFC",
+          "items": [
+            "Nomenclatura IUPAC dos alcanos e de alguns dos seus derivados halogenados",
+            "Substitutos dos CFC e suas limitações"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fisica-e-quimica-a.p2001.sol-ao-aquecimento",
+      "title": "Do Sol ao aquecimento (programa de 2001)",
+      "grade": "10",
+      "topics": [
+        {
+          "id": "fisica-e-quimica-a.p2001.sol-ao-aquecimento.radiacao-termica",
+          "title": "Radiação térmica e balanço energético da Terra",
+          "items": [
+            "Emissão e absorção de radiação; lei de Stefan-Boltzmann (potência emitida proporcional à quarta potência da temperatura absoluta)",
+            "Deslocamento de Wien",
+            "Equilíbrio radiativo e balanço energético da Terra; temperatura média de equilíbrio radiativo"
+          ]
+        }
+      ]
+    }
+  ]
+}

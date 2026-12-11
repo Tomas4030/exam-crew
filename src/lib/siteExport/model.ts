@@ -1,15 +1,20 @@
+import { parseGuide, type Guide } from "./guides";
 import fs from "fs";
 import path from "path";
 import { getJobs } from "@/lib/storage";
 import { normalizeExamForExport } from "@/lib/examExport";
 import { examSubject, phaseLabel } from "@/lib/subject";
-import { examCodeOf, fallbackSubject, SiteSubject, slugify, subjectByExamCode } from "./subjects";
+import { checkedTotal } from "./stats";
+import { examCodeOf, fallbackSubject, ninthGradeCode, SiteSubject, siteSubjectNames, slugify, subjectByExamCode } from "./subjects";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyObj = Record<string, any>;
 
 const OUTPUT_DIR = path.join(process.cwd(), "data", "output");
 const TAXONOMY_FILE = path.join(process.cwd(), "pipeline", "data", "taxonomy.json");
+const CURRICULA_DIR = path.join(process.cwd(), "pipeline", "src", "topics", "curricula");
+const GUIDES_DIR = path.join(process.cwd(), "pipeline", "src", "topics", "guides");
+const CONCEPTS_FILE = path.join(process.cwd(), "pipeline", "src", "topics", "concepts.json");
 
 export interface Figure { src?: string; text?: string; caption: string }
 export interface Option { letter: string; text: string; image?: string; imageAlt?: string }
@@ -24,6 +29,8 @@ export interface Question {
   group: string;
   type: string;
   points: string;
+  /** Share of the points that enters the mark: 1; N/M for an optional item of a best-N-of-M pool; 0 for a group heading. */
+  weight: number;
   statement: string;
   options: Option[];
   isChoice: boolean;
@@ -53,6 +60,8 @@ export interface Exam {
   questions: Question[];
   sourceUrl: string;
   criteriaUrl: string;
+  /** Official total (200) when the items' points add up to it; 0 when they do not (missing or alternative items). */
+  pointsTotal: number;
   /** Asset files to ship: path inside the exam folder → absolute path on disk. */
   assets: Map<string, string>;
   createdAt: string;
@@ -74,7 +83,10 @@ export interface Paper {
   versions: Exam[];
 }
 
-export interface TaxTheme { id: string; title: string; grade: string; topics: { id: string; title: string; items: string[] }[] }
+export interface Curriculum { label: string; note: string; sources: string[] }
+export interface TaxTheme { id: string; title: string; grade: string; topics: { id: string; title: string; items: string[] }[];
+  /** Set for themes of an earlier curriculum (pipeline/src/topics/curricula): not in the current Aprendizagens Essenciais. */
+  curriculum?: Curriculum }
 
 /** Every completed exam, reduced to what the public pages show. Older copies of a version are dropped. */
 export async function loadSiteData() {
@@ -90,7 +102,20 @@ export async function loadSiteData() {
     if (exam && exam.questions.length) exams.push(exam);
   }
   const papers = linkPapers(exams);
-  return { papers, taxonomy: loadTaxonomy() };
+  const taxonomy = loadTaxonomy();
+  return { papers, taxonomy, concepts: loadConcepts(taxonomy), guides: loadGuides(taxonomy) };
+}
+
+/** Topic guides (guides.ts), checked here: a malformed file stops the export instead of reaching a page. */
+function loadGuides(taxonomy: Map<string, TaxTheme[]>): Map<string, Guide> {
+  const out = new Map<string, Guide>();
+  if (!fs.existsSync(GUIDES_DIR)) return out;
+  const ids = new Set([...taxonomy.values()].flatMap((ths) => ths.flatMap((th) => th.topics.map((t) => t.id))));
+  for (const f of fs.readdirSync(GUIDES_DIR).filter((n) => n.endsWith(".json")).sort()) {
+    const g = parseGuide(JSON.parse(fs.readFileSync(path.join(GUIDES_DIR, f), "utf-8")), f, ids);
+    out.set(g.topic, g);
+  }
+  return out;
 }
 
 /** The images the public site ships for one exam (absolute paths), read the same way as the export. */
@@ -106,10 +131,12 @@ export async function siteImagesOf(jobId: string): Promise<string[]> {
 function toExam(job: AnyObj, raw: AnyObj, criteria: AnyObj | null): Exam | null {
   const md = raw.metadata || {};
   const source = String(md.sourceUrl || job.sourceUrl || "");
-  const code = examCodeOf(md.examCode) || examCodeOf(job.catalogId?.split("-")[0]);
+  // A prova final do 9.º ano is known by its archive folder: the cover's code (a 2-digit number) is easy to misread.
+  const code = ninthGradeCode(source) || examCodeOf(md.examCode) || examCodeOf(job.catalogId?.split("-")[0]);
   const subject = subjectByExamCode(code)
     || fallbackSubject(job.subjectName || examSubject(`${md.subject || ""} ${md.originalFilename || job.filename || ""} ${source}`, md.examCode));
-  const grade = String(job.schoolYear || source.match(/\/(\d{1,2})ano\//i)?.[1] || "12");
+  // A 91–95 code is a prova final do 9.º ano even when it came without the archive folder (uploaded by hand).
+  const grade = String(job.schoolYear || source.match(/\/(\d{1,2})ano\//i)?.[1] || (/^9[1-5]$/.test(code) ? "9" : "12"));
   const phaseText = phaseLabel(`${md.phase || ""} ${source}`);
   const phase = job.examPhase || (phaseText.startsWith("época") ? "ee" : phaseText.match(/^[12]/)?.[0] || "");
   const version = examVersion(job.examVersion, criteria?.metadata?.examVersion, md.version);
@@ -121,9 +148,20 @@ function toExam(job: AnyObj, raw: AnyObj, criteria: AnyObj | null): Exam | null 
   const crit: Record<string, AnyObj> = {};
   for (const it of criteria?.items || []) if (it.questionId && it.status === "matched") crit[it.questionId] = it;
 
+  // Optional items ("the best N of these M count"): each counts for N/M of its points in the expected mark.
+  // `isMandatory` is what apply_scoring_policy sets from the cotations table (disciplineData.optional can be stale),
+  // and it only means "optional" when the table has a pool; the flagged items must be exactly the pool's M items.
+  const pool = md.scoringPolicy?.optionalPool;
+  // The structurer also sets isMandatory, so the item's number must be one of the table's pool items too.
+  const poolNumbers = new Set<string>((pool?.itemNumbers || []).map((n: unknown) => String(n).trim().replace(/\.$/, "")));
+  const optionalIds = new Set<string>(pool ? (raw.questions || []).filter((q: AnyObj) => q.isMandatory === false
+    && poolNumbers.has(String(q.number ?? q.displayNumber ?? "").trim().replace(/\.$/, ""))).map((q: AnyObj) => String(q.questionId)) : []);
+  const poolOk = !pool || (+pool.from > 0 && +pool.choose > 0 && +pool.choose <= +pool.from && optionalIds.size === +pool.from);
+  const poolShare = pool && poolOk ? +pool.choose / +pool.from : 1;
   const questions: Question[] = [];
   for (const q of raw.questions || []) {
     if (!q.statement && !(q.options || []).length) continue;
+    const isGroup = !!q.isGroup || String(q.type || "").toLowerCase() === "group";
     const item = crit[q.questionId];
     const options: Option[] = (q.options || []).map((o: AnyObj) => {
       const img = shipAsset(o.imageRelativePath, job.id, assets);
@@ -136,6 +174,7 @@ function toExam(job: AnyObj, raw: AnyObj, criteria: AnyObj | null): Exam | null 
       group: String(q.group || ""),
       type: String(q.type || ""),
       points: q.points ? String(q.points) : "",
+      weight: isGroup ? 0 : optionalIds.has(String(q.questionId)) ? poolShare : 1,
       statement: String(q.statement || ""),
       options,
       isChoice: options.length >= 2 && /multiple_choice|multi_select|true_false/.test(q.type),
@@ -165,6 +204,9 @@ function toExam(job: AnyObj, raw: AnyObj, criteria: AnyObj | null): Exam | null 
     questions,
     sourceUrl: /^https?:/i.test(source) ? source : "",
     criteriaUrl: /^https?:/i.test(String(criteria?.metadata?.sourcePdf || "")) ? criteria!.metadata.sourcePdf : "",
+    // National exams are out of 200 points unless the cotations table says otherwise.
+    pointsTotal: !poolOk ? 0 : checkedTotal(questions.filter((q) => q.weight > 0).map((q) => ({ points: Number(q.points), weight: q.weight })),
+      Number(md.scoringPolicy?.totalPoints) || 200),
     assets,
     createdAt: String(job.createdAt || ""),
   };
@@ -435,9 +477,10 @@ export function phaseName(phase: string): string {
   return phase === "ee" ? "Época especial" : phase ? `${phase}.ª fase` : "Fase única";
 }
 
+/** Throws when the topic list is missing or empty: without it every topic page would vanish from the export. */
 function loadTaxonomy(): Map<string, TaxTheme[]> {
   const out = new Map<string, TaxTheme[]>();
-  if (!fs.existsSync(TAXONOMY_FILE)) return out;
+  if (!fs.existsSync(TAXONOMY_FILE)) throw new Error(`Falta a lista de temas (${TAXONOMY_FILE}): corre pipeline/scripts/fetch_taxonomy.py`);
   const tax = JSON.parse(fs.readFileSync(TAXONOMY_FILE, "utf-8"));
   for (const [name, s] of Object.entries<AnyObj>(tax.subjects || {})) {
     const themes: TaxTheme[] = [];
@@ -445,6 +488,82 @@ function loadTaxonomy(): Map<string, TaxTheme[]> {
       for (const th of g.themes || []) themes.push({ id: th.id, title: th.title, grade, topics: th.topics || [] });
     }
     out.set(name, themes);
+  }
+  if (!out.size) throw new Error(`A lista de temas (${TAXONOMY_FILE}) não tem disciplinas`);
+  // Earlier curricula go after the current themes, so the current topics keep their slugs.
+  if (fs.existsSync(CURRICULA_DIR)) {
+    for (const f of fs.readdirSync(CURRICULA_DIR).filter((n) => n.endsWith(".json")).sort()) {
+      const c = JSON.parse(fs.readFileSync(path.join(CURRICULA_DIR, f), "utf-8"));
+      const themes = out.get(c.subject);
+      if (!themes) continue;
+      const curriculum: Curriculum = { label: c.label, note: c.note, sources: c.sources || [] };
+      for (const th of c.themes || []) {
+        if (!th.id || !th.title || !th.grade || !th.topics?.length) throw new Error(`${f}: tema incompleto (id, title, grade, topics): ${th.id}`);
+        themes.push({ id: th.id, title: th.title, grade: String(th.grade), topics: th.topics, curriculum });
+      }
+    }
+  }
+  return out;
+}
+
+/** Students' words for the official topics (pipeline/src/topics/concepts.json): synonyms, subject abbreviations, topic aliases. */
+export interface Concepts {
+  synonyms: string[][];
+  subjects: Record<string, string[]>;
+  topics: Record<string, { aliases: string[] }>;
+  /** Curricular relations between topics of one subject: what to know before, what goes with it. */
+  relations: Record<string, { prerequisites?: string[]; related?: string[] }>;
+}
+
+/** Throws on a malformed file or a topic id the topic list does not have, so a typo cannot silently do nothing. */
+function loadConcepts(taxonomy: Map<string, TaxTheme[]>): Concepts {
+  const empty: Concepts = { synonyms: [], subjects: {}, topics: {}, relations: {} };
+  if (!fs.existsSync(CONCEPTS_FILE)) return empty;
+  const c = JSON.parse(fs.readFileSync(CONCEPTS_FILE, "utf-8"));
+  const out: Concepts = { synonyms: c.synonyms || [], subjects: c.subjects || {}, topics: c.topics || {}, relations: c.relations || {} };
+  // A term must keep a letter or digit once accents and punctuation go: "—" would match every page.
+  const term = (w: unknown) => typeof w === "string" && /[a-z0-9]/.test(w.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase());
+  if (!Array.isArray(out.synonyms) || out.synonyms.some((g) => !Array.isArray(g) || g.length < 2 || !g.every(term))) {
+    throw new Error(`${CONCEPTS_FILE}: synonyms tem de ser uma lista de grupos com 2 ou mais termos com letras`);
+  }
+  const names = siteSubjectNames();
+  for (const [alias, list] of Object.entries(out.subjects)) {
+    if (!term(alias)) throw new Error(`${CONCEPTS_FILE}: abreviatura sem letras: "${alias}"`);
+    if (!Array.isArray(list) || !list.length || list.some((n) => !names.has(n))) {
+      throw new Error(`${CONCEPTS_FILE}: a abreviatura "${alias}" aponta para uma disciplina desconhecida: ${JSON.stringify(list)}`);
+    }
+  }
+  const ids = new Set([...taxonomy.values()].flatMap((ths) => ths.flatMap((th) => th.topics.map((t) => t.id))));
+  for (const [id, t] of Object.entries(out.topics)) {
+    if (!ids.has(id)) throw new Error(`${CONCEPTS_FILE}: tópico desconhecido ${id}`);
+    if (!t || !Array.isArray(t.aliases) || !t.aliases.every(term)) throw new Error(`${CONCEPTS_FILE}: aliases inválidos em ${id}`);
+  }
+  // Relations join topics of the same subject (the id starts with the subject's slug) and never a topic to itself.
+  const subjectOf = (id: string) => id.split(".")[0];
+  for (const [id, r] of Object.entries(out.relations)) {
+    if (!ids.has(id)) throw new Error(`${CONCEPTS_FILE}: relations: tópico desconhecido ${id}`);
+    // A typo ("prerequisite") or a bare list would otherwise do nothing, silently.
+    if (!r || typeof r !== "object" || Array.isArray(r)) throw new Error(`${CONCEPTS_FILE}: relations.${id} tem de ser um objeto { prerequisites, related }`);
+    const unknown = Object.keys(r).filter((k) => k !== "prerequisites" && k !== "related");
+    if (unknown.length) throw new Error(`${CONCEPTS_FILE}: relations.${id}: chave desconhecida ${unknown.join(", ")} (usa prerequisites ou related)`);
+    const seen = new Set<string>();
+    for (const kind of ["prerequisites", "related"] as const) {
+      const list = r[kind];
+      if (list === undefined) continue;
+      if (!Array.isArray(list)) throw new Error(`${CONCEPTS_FILE}: relations.${id}.${kind} tem de ser uma lista`);
+      for (const o of list) {
+        if (!ids.has(o)) throw new Error(`${CONCEPTS_FILE}: relations.${id}.${kind}: tópico desconhecido ${o}`);
+        if (o === id || subjectOf(o) !== subjectOf(id)) throw new Error(`${CONCEPTS_FILE}: relations.${id}.${kind}: ${o} não é outro tópico da mesma disciplina`);
+        if (seen.has(o)) throw new Error(`${CONCEPTS_FILE}: relations.${id}: ${o} aparece mais de uma vez`);
+        seen.add(o);
+      }
+    }
+  }
+  // Two topics cannot each come before the other: each page would say "Convém saber antes" of the other.
+  for (const [id, r] of Object.entries(out.relations)) {
+    for (const o of r.prerequisites || []) {
+      if (out.relations[o]?.prerequisites?.includes(id)) throw new Error(`${CONCEPTS_FILE}: ${id} e ${o} são pré-requisito um do outro`);
+    }
   }
   return out;
 }

@@ -76,7 +76,8 @@ function normalizeUrls(body: PreloadRequest): string[] {
 
 async function fetchPdf(url: string): Promise<Buffer> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 45_000);
+  // Some archive PDFs are scanned and large (80 MB+, over a minute to download).
+  const timeout = setTimeout(() => controller.abort(), 180_000);
   try {
     const response = await fetch(url, {
       signal: controller.signal,

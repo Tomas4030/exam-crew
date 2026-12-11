@@ -1,0 +1,68 @@
+{
+  "topic": "portugues.10.gramatica.sintaxe",
+  "status": "rascunho",
+  "author": "Explicação original do ExamCrew, escrita com ajuda de IA (Claude) a partir das Aprendizagens Essenciais e dos critérios de classificação oficiais.",
+  "written": "2026-12-10",
+  "intro": "Nos exames de Português, a sintaxe aparece em itens curtos de escolha múltipla ou de completamento sobre frases do texto: identificar funções sintáticas e classificar orações. Responder bem depende de saber testar cada constituinte, não de decorar listas.",
+  "sections": [
+    {
+      "kind": "concepts",
+      "items": [
+        {
+          "term": "Sujeito",
+          "text": "Pode ser simples, composto, nulo subentendido (não está expresso mas recupera-se pela forma verbal ou pelo contexto), nulo indeterminado (não se sabe quem) ou nulo expletivo (verbos como chover ou haver no sentido de existir)."
+        },
+        {
+          "term": "Complementos",
+          "text": "Direto (substituível por o, a, os, as), indireto (substituível por lhe, lhes), oblíquo (exigido pelo verbo, com preposição) e agente da passiva."
+        },
+        {
+          "term": "Predicativo e modificador",
+          "text": "O predicativo do sujeito liga-se ao sujeito através de um verbo copulativo (ser, estar, ficar, parecer…); o modificador não é exigido pelo verbo e pode retirar-se."
+        },
+        {
+          "term": "Coordenação",
+          "text": "Orações coordenadas copulativas (e, nem), adversativas (mas, porém), disjuntivas (ou… ou), conclusivas (logo, portanto) e explicativas (pois)."
+        },
+        {
+          "term": "Subordinação",
+          "text": "Substantivas (completivas, relativas sem antecedente), adjetivas relativas (restritivas ou explicativas, estas entre vírgulas) e adverbiais (causais, finais, temporais, condicionais, concessivas, consecutivas, comparativas)."
+        }
+      ]
+    },
+    {
+      "kind": "methods",
+      "items": [
+        "Para encontrar o sujeito, pergunta ao verbo «quem é que…?»; se ninguém está expresso, vê se a forma verbal o deixa recuperar (sujeito nulo subentendido).",
+        "Para distinguir relativa restritiva de explicativa, retira a oração: se o sentido do antecedente muda (deixa de identificar qual), é restritiva; as explicativas vêm, em regra, entre vírgulas.",
+        "Para classificar uma oração adverbial, substitui a conjunção por outra do mesmo valor (desde que → se: condicional)."
+      ]
+    },
+    {
+      "kind": "mistakes",
+      "items": [
+        "Classificar como «sujeito simples» um sujeito que não está escrito na oração.",
+        "Confundir complemento oblíquo (exigido pelo verbo) com modificador (pode sair sem a frase ficar incompleta).",
+        "Classificar a oração pela palavra «que» sem ver a sua função: pode ser relativa, completiva ou consecutiva."
+      ]
+    }
+  ],
+  "example": {
+    "exam": "1dsx5a",
+    "question": "grupo_ii_q7",
+    "steps": [
+      "No texto lê-se «Hoje em dia, revela-se mais difícil mobilizar as crianças para a aprendizagem». O verbo é «revela-se» e «mais difícil» diz como é alguma coisa: falta saber o quê.",
+      "Pergunta-se ao verbo «O que se revela mais difícil?» e a resposta é «mobilizar as crianças para a aprendizagem». Pode trocar-se por «isso» («Isso revela-se mais difícil»), como qualquer sujeito.",
+      "É uma oração com o verbo no infinitivo que ocupa o lugar do sujeito: uma oração subordinada substantiva completiva com a função de sujeito, opção (A).",
+      "Não é complemento direto, porque «revelar-se» com «mais difícil» é usado como verbo copulativo, e «mais difícil» é o predicativo do sujeito, não a oração."
+    ]
+  },
+  "sources": [
+    {
+      "label": "Aprendizagens Essenciais de Português, 10.º ano (Direção-Geral da Educação)"
+    },
+    {
+      "label": "Dicionário Terminológico para consulta em linha (Direção-Geral da Educação)"
+    }
+  ]
+}

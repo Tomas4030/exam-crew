@@ -5,7 +5,9 @@ Run: uv run python scripts/fetch_taxonomy.py
 """
 from __future__ import annotations
 
+import argparse
 import json
+import os
 import re
 import unicodedata
 import urllib.request
@@ -49,6 +51,9 @@ SUBJECTS = {
     "Espanhol": ("espanhol", {"11": "espanhol-continuacao-11-ano"}),
     "Espanhol Iniciação": ("espanhol-iniciacao", {"10": "espanhol-10-ano-iniciacao", "11": "espanhol-iniciacao-11-ano"}),
     "Alemão": ("alemao", {"10": "alemao-10-ano", "11": "alemao-11-ano"}),  # Alemão Iniciação pages
+    # Provas finais do 9.º ano: they test the whole 3.º ciclo (7.º-9.º).
+    "Matemática 9.º ano": ("matematica-3-ciclo", {g: f"matematica-{g}-ano" for g in ("7", "8", "9")}),
+    "Português 9.º ano": ("portugues-3-ciclo", {g: f"portugues-{g}-ano" for g in ("7", "8", "9")}),
 }
 OUT = Path(__file__).resolve().parent.parent / "data" / "taxonomy.json"
 
@@ -164,7 +169,89 @@ def fetch(url: str) -> str:
         return r.read().decode("utf-8")
 
 
+def topic_ids(tax: dict) -> dict[str, tuple[str, str]]:
+    """topic id -> (subject, grade) for every topic of a taxonomy."""
+    return {tp["id"]: (s, g) for s, sd in tax.get("subjects", {}).items() for g, gd in sd["grades"].items()
+            for th in gd["themes"] for tp in th["topics"]}
+
+
+def check(new: dict, prev: dict | None, max_loss: float = 0.2) -> list[str]:
+    """Problems that must stop a fetch from replacing a good taxonomy: duplicate ids (slug collisions),
+    and against the previous file, lost subjects or grades, or a subject/grade losing over max_loss of its topics."""
+    problems = []
+    seen: dict[str, int] = {}
+    for sd in new.get("subjects", {}).values():
+        for gd in sd["grades"].values():
+            for th in gd["themes"]:
+                seen[th["id"]] = seen.get(th["id"], 0) + 1
+                for tp in th["topics"]:
+                    seen[tp["id"]] = seen.get(tp["id"], 0) + 1
+    problems += [f"id repetido: {i} ({n}x)" for i, n in seen.items() if n > 1]
+    if not prev:
+        return problems
+    for subj, sd in prev.get("subjects", {}).items():
+        nd = new.get("subjects", {}).get(subj)
+        if not nd:
+            problems.append(f"disciplina desapareceu: {subj}")
+            continue
+        for g, gd in sd["grades"].items():
+            ng = nd["grades"].get(g)
+            if not ng:
+                problems.append(f"ano desapareceu: {subj} {g}.º")
+                continue
+            before = {tp["id"] for t in gd["themes"] for tp in t["topics"]}
+            after = {tp["id"] for t in ng["themes"] for tp in t["topics"]}
+            if before and len(after) < len(before) * (1 - max_loss):
+                problems.append(f"{subj} {g}.º: {len(before)} -> {len(after)} tópicos")
+            # Same count but renamed titles change the slugs: classified questions would point to ids that are gone.
+            elif before and len(before - after) > len(before) * max_loss:
+                problems.append(f"{subj} {g}.º: {len(before - after)} de {len(before)} ids de tópicos mudaram")
+    return problems
+
+
+def diff(new: dict, prev: dict | None) -> dict:
+    a, b = set(topic_ids(prev or {})), set(topic_ids(new))
+    return {"added": sorted(b - a), "removed": sorted(a - b)}
+
+
+def save(out: dict, force: bool = False) -> bool:
+    """Replace taxonomy.json only when check() passes (or force); the previous file is kept as a snapshot
+    in data/taxonomy_history/, and a rejected fetch goes to taxonomy.candidate.json for inspection."""
+    prev = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else None
+    problems = check(out, prev)
+    changes = diff(out, prev)
+    print(json.dumps({"added": len(changes["added"]), "removed": changes["removed"][:50],
+                      "removedCount": len(changes["removed"])}, ensure_ascii=False))
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    if problems and not force:
+        cand = OUT.with_name("taxonomy.candidate.json")
+        cand.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+        print("RECUSADO (taxonomy.json não foi alterado):")
+        for p in problems:
+            print("  " + p)
+        print(f"  candidato -> {cand}")
+        print("  Revê e corre de novo com --force se a mudança for real.")
+        return False
+    if prev:
+        hist = OUT.parent / "taxonomy_history"
+        hist.mkdir(exist_ok=True)
+        snap = hist / f"taxonomy-{prev.get('fetchedAt', 'unknown')}.json"
+        n = 1
+        while snap.exists() and snap.read_text(encoding="utf-8") != json.dumps(prev, ensure_ascii=False, indent=1):
+            n += 1
+            snap = hist / f"taxonomy-{prev.get('fetchedAt', 'unknown')}-{n}.json"
+        if not snap.exists():
+            snap.write_text(json.dumps(prev, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp = OUT.with_name(f".{OUT.name}.tmp")
+    tmp.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
+    os.replace(tmp, OUT)
+    return True
+
+
 def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--force", action="store_true", help="replace taxonomy.json even if the checks fail")
+    args = ap.parse_args()
     out = {"source": BASE, "fetchedAt": date.today().isoformat(), "subjects": {}}
     for subject, spec in SUBJECTS.items():
         sslug, pages = spec if isinstance(spec, tuple) else (spec, {g: f"{spec}-{g}-ano" for g in ALL_GRADES})
@@ -190,9 +277,10 @@ def main() -> None:
             print(f"{subject} {grade}.º: {len(themes)} temas, {n} tópicos")
         assert grades, f"no themes parsed for {subject}"
         out["subjects"][subject] = {"slug": sslug, "grades": grades}
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
-    print("->", OUT)
+    if save(out, force=args.force):
+        print("->", OUT)
+    else:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

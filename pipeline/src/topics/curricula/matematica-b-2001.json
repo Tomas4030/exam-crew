@@ -1,0 +1,117 @@
+{
+ "subject": "Matemática B",
+ "curriculum": "programa-2001",
+ "label": "Programa de Matemática B (2001) – exame do 11.º ano",
+ "note": "Conteúdos do programa anterior de Matemática B (homologado em 2001) que não estão nas Aprendizagens Essenciais atuais. Eram avaliados no exame nacional do 11.º ano; no percurso de três anos (cursos tecnológicos), parte destes conteúdos era do 12.º ano.",
+ "homologated": "2001-02-22",
+ "sources": [
+  "https://dge.mec.pt/sites/default/files/Secundario/Documentos/Programas/matematica_b_10.pdf",
+  "https://www.dge.mec.pt/sites/default/files/Secundario/Documentos/Avaliacao/Matrizes/mat_b10_11.pdf"
+ ],
+ "themes": [
+  {
+   "id": "matematica-b.p2001.modelos-discretos",
+   "title": "Modelos discretos e contínuos não lineares (programa de 2001)",
+   "grade": "11",
+   "topics": [
+    {
+     "id": "matematica-b.p2001.modelos-discretos.sucessoes",
+     "title": "Sucessões e progressões",
+     "items": [
+      "Sucessões: definição e termo geral",
+      "Progressões aritméticas e crescimento linear",
+      "Progressões geométricas e crescimento exponencial",
+      "Modelação de situações reais com sucessões"
+     ]
+    },
+    {
+     "id": "matematica-b.p2001.modelos-discretos.exponenciais",
+     "title": "Funções exponenciais, logarítmicas e crescimento logístico",
+     "items": [
+      "Funções exponenciais e equações exponenciais",
+      "Funções logarítmicas",
+      "Crescimento logístico",
+      "Modelação de situações reais com funções exponenciais e logarítmicas"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "matematica-b.p2001.otimizacao",
+   "title": "Problemas de otimização (programa de 2001)",
+   "grade": "11",
+   "topics": [
+    {
+     "id": "matematica-b.p2001.otimizacao.programacao-linear",
+     "title": "Programação linear",
+     "items": [
+      "Aplicação da programação linear na resolução de problemas em contexto real"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "matematica-b.p2001.movimentos",
+   "title": "Movimentos periódicos (programa de 2001)",
+   "grade": "11",
+   "topics": [
+    {
+     "id": "matematica-b.p2001.movimentos.periodicos",
+     "title": "Movimentos periódicos e funções trigonométricas",
+     "items": [
+      "Medidas de ângulos: grau e radiano",
+      "Círculo trigonométrico e fórmulas trigonométricas",
+      "Coordenadas polares e relação com coordenadas retangulares",
+      "Funções e equações trigonométricas",
+      "Modelação de fenómenos periódicos com funções trigonométricas"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "matematica-b.p2001.funcoes",
+   "title": "Funções e gráficos: polinómios e movimentos não lineares (programa de 2001)",
+   "grade": "11",
+   "topics": [
+    {
+     "id": "matematica-b.p2001.funcoes.polinomios",
+     "title": "Polinómios e regressão polinomial",
+     "items": [
+      "Operações com polinómios",
+      "Teorema do resto e zeros de um polinómio",
+      "Equações de grau superior ao segundo",
+      "Regressão quadrática, cúbica e quártica com tecnologia gráfica"
+     ]
+    },
+    {
+     "id": "matematica-b.p2001.funcoes.racionais",
+     "title": "Funções racionais e assíntotas",
+     "items": [
+      "Estudo de uma função racional e operações com expressões racionais",
+      "Equações fracionárias",
+      "Assíntotas do gráfico de uma função racional",
+      "Problemas e modelação com funções racionais"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "matematica-b.p2001.probabilidades",
+   "title": "Modelos de probabilidades (programa de 2001)",
+   "grade": "11",
+   "topics": [
+    {
+     "id": "matematica-b.p2001.probabilidades.distribuicoes",
+     "title": "Contagem, variáveis aleatórias e distribuição normal",
+     "items": [
+      "Problemas de contagem",
+      "Distribuição de probabilidades de uma variável aleatória",
+      "Valor médio e desvio-padrão de uma distribuição de probabilidades",
+      "Características da distribuição normal",
+      "Modelo normal na resolução de problemas"
+     ]
+    }
+   ]
+  }
+ ]
+}

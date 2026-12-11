@@ -1,0 +1,74 @@
+{
+  "topic": "matematica-a.11.geometria.trigonometria",
+  "status": "rascunho",
+  "author": "Explicação original do ExamCrew, escrita com ajuda de IA (Claude) a partir das Aprendizagens Essenciais e dos critérios de classificação oficiais.",
+  "written": "2026-12-10",
+  "intro": "Nos exames, a trigonometria do 11.º ano aparece sobretudo em itens de geometria no círculo trigonométrico: exprimir comprimentos e áreas em função de um ângulo $\\alpha$ e depois simplificar. O ponto de partida é quase sempre o mesmo: escrever as coordenadas dos pontos em função de $\\alpha$.",
+  "sections": [
+    {
+      "kind": "concepts",
+      "items": [
+        {
+          "term": "Círculo trigonométrico",
+          "text": "Circunferência de centro na origem e raio 1. O ponto associado ao ângulo $\\alpha$ tem coordenadas $(\\cos\\alpha, \\operatorname{sen}\\alpha)$."
+        },
+        {
+          "term": "Radiano",
+          "text": "Amplitude do ângulo ao centro que subtende um arco de comprimento igual ao raio; $\\pi$ rad $= 180^\\circ$."
+        },
+        {
+          "term": "Tangente",
+          "text": "$\\operatorname{tg}\\alpha = \\frac{\\operatorname{sen}\\alpha}{\\cos\\alpha}$; é também o declive da reta que passa na origem e faz o ângulo $\\alpha$ com o semieixo positivo $Ox$, e a ordenada do ponto dessa reta com abcissa 1."
+        },
+        {
+          "term": "Redução ao 1.º quadrante",
+          "text": "Exprimir as razões de $\\pi-\\alpha$, $\\pi+\\alpha$, $-\\alpha$ ou $\\frac{\\pi}{2}\\pm\\alpha$ em função das de $\\alpha$, olhando para a simetria dos pontos no círculo."
+        }
+      ]
+    },
+    {
+      "kind": "formulas",
+      "items": [
+        "Fórmula fundamental: $\\operatorname{sen}^2\\alpha + \\cos^2\\alpha = 1$",
+        "$1 + \\operatorname{tg}^2\\alpha = \\frac{1}{\\cos^2\\alpha}$",
+        "$\\operatorname{sen}(\\pi-\\alpha) = \\operatorname{sen}\\alpha$, $\\cos(\\pi-\\alpha) = -\\cos\\alpha$",
+        "$\\operatorname{sen}(-\\alpha) = -\\operatorname{sen}\\alpha$, $\\cos(-\\alpha) = \\cos\\alpha$",
+        "$\\operatorname{sen}\\left(\\frac{\\pi}{2}-\\alpha\\right) = \\cos\\alpha$, $\\cos\\left(\\frac{\\pi}{2}-\\alpha\\right) = \\operatorname{sen}\\alpha$"
+      ]
+    },
+    {
+      "kind": "methods",
+      "items": [
+        "Marca na figura as coordenadas de cada ponto em função de $\\alpha$: no círculo, $(\\cos\\alpha, \\operatorname{sen}\\alpha)$; o ponto diametralmente oposto é $(-\\cos\\alpha, -\\operatorname{sen}\\alpha)$.",
+        "Para uma área, escolhe uma base e uma altura que sejam paralelas aos eixos: o comprimento é então uma diferença de abcissas ou de ordenadas.",
+        "Usa os sinais do quadrante em que $\\alpha$ está: se $\\alpha \\in \\left]\\frac{\\pi}{2}, \\pi\\right[$, $\\cos\\alpha < 0$ e um comprimento horizontal pode ser $-\\cos\\alpha$.",
+        "No fim, compara com a expressão pedida e transforma com a fórmula fundamental ou com $\\operatorname{tg}\\alpha = \\frac{\\operatorname{sen}\\alpha}{\\cos\\alpha}$."
+      ]
+    },
+    {
+      "kind": "mistakes",
+      "items": [
+        "Escrever um comprimento negativo: um comprimento é sempre positivo, por isso no 2.º quadrante a distância à origem segundo $Ox$ é $-\\cos\\alpha$, não $\\cos\\alpha$.",
+        "Ter a calculadora em graus quando o ângulo está em radianos.",
+        "Num item «Mostre que…», partir da expressão final em vez de chegar a ela: os critérios pontuam as etapas que levam ao resultado."
+      ]
+    }
+  ],
+  "example": {
+    "exam": "lr7qbz",
+    "question": "q8",
+    "steps": [
+      "$C = (0, 1)$ e a reta $r$ é $y = 1$, por isso $B$ e $C$ têm a mesma ordenada e $[BC]$ é horizontal.",
+      "$B$ está na reta que passa na origem com inclinação $\\alpha$, $y = \\operatorname{tg}\\alpha \\, x$. Com $y = 1$: $x_B = \\frac{1}{\\operatorname{tg}\\alpha} = \\frac{\\cos\\alpha}{\\operatorname{sen}\\alpha}$, logo $\\overline{BC} = \\frac{\\cos\\alpha}{\\operatorname{sen}\\alpha}$.",
+      "$[BD]$ contém um diâmetro, por isso $D$ é o ponto da circunferência oposto ao da direção de $B$: $D = (-\\cos\\alpha, -\\operatorname{sen}\\alpha)$.",
+      "A altura do triângulo relativa à base $[BC]$ é a distância de $D$ à reta $y = 1$: $1 - (-\\operatorname{sen}\\alpha) = 1 + \\operatorname{sen}\\alpha$.",
+      "Área $= \\frac{1}{2} \\times \\frac{\\cos\\alpha}{\\operatorname{sen}\\alpha} \\times (1 + \\operatorname{sen}\\alpha) = \\frac{\\cos\\alpha\\,(1+\\operatorname{sen}\\alpha)}{2\\operatorname{sen}\\alpha}$, como se pedia."
+    ],
+    "note": "O critério oficial aceita outros processos, por exemplo somar as áreas dos triângulos [OBC] e [OCD]."
+  },
+  "sources": [
+    {
+      "label": "Aprendizagens Essenciais de Matemática A, 11.º ano (Direção-Geral da Educação)"
+    }
+  ]
+}

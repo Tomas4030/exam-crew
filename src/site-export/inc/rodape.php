@@ -1,7 +1,49 @@
-<?php /* Rodapé do site (footern.php na raiz) + os mesmos scripts do fim do index.php. */ ?>
-<div class="py-12 py-lg-20 bkcinza">
-	<?php $exFooter = $_SERVER['DOCUMENT_ROOT'] . '/footern.php'; if (is_file($exFooter)) { include $exFooter; } ?>
-</div>
+<?php /* Rodapé do layout novo (2026-12) + os scripts de medição e publicidade do site, carregados ao primeiro scroll ou clique. */ ?>
+<footer class="dv-foot">
+  <div class="dv-foot-in">
+    <div class="dv-foot-brand">
+      <a class="dv-foot-logo" href="https://www.ginasiosdavinci.com/" target="_blank" rel="noopener"><img src="/images/weblogoblue-dv-200-01.svg" alt="Ginásios da Educação Da Vinci" width="150" height="41" loading="lazy"></a>
+      <p>Os Ginásios da Educação Da Vinci são uma rede franchising de serviços de educação dirigidos não só a jovens, mas também a adultos. Além de explicações e apoio escolar, a marca oferece uma vasta gama de outros serviços de carácter educativo e pedagógico, dirigido a todas as idades.</p>
+      <div class="dv-social">
+        <a href="https://www.facebook.com/davinci.portugal/" target="_blank" rel="noopener" aria-label="Facebook"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a>
+        <a href="https://www.instagram.com/ginasios.davinci_portugal/" target="_blank" rel="noopener" aria-label="Instagram"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg></a>
+        <a href="https://www.youtube.com/gedavinci" target="_blank" rel="noopener" aria-label="YouTube"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg></a>
+      </div>
+    </div>
+    <div class="dv-foot-col">
+      <p class="dv-foot-h">Serviços</p>
+      <div class="dv-foot-list">
+        <a href="https://www.ginasiosdavinci.com/" target="_blank" rel="noopener">Explicações</a>
+        <a href="https://www.explicanet.com/" target="_blank" rel="noopener">Explicações online</a>
+        <a href="https://www.salas.pt/" target="_blank" rel="noopener">Aluguer de salas</a>
+        <a href="https://www.traducoes-davinci.com/" target="_blank" rel="noopener">Traduções</a>
+        <a href="https://www.ginasiosdavinci.com/cursos-de-formacao/" target="_blank" rel="noopener">Formação profissional</a>
+        <a href="https://www.cursos-linguas-ingles-frances-alemao.com/" target="_blank" rel="noopener">Cursos de idiomas</a>
+        <a href="https://www.ginasiosdavinci.com/cursos-de-linguas/" target="_blank" rel="noopener">Idiomas online</a>
+        <a href="https://www.ginasiosdavinci.com/exame_ingles_cambridge/" target="_blank" rel="noopener">Exames Inglês Cambridge</a>
+        <a href="https://www.ginasiosdavinci.com/summerschool/" target="_blank" rel="noopener">Summer School</a>
+      </div>
+    </div>
+    <div class="dv-foot-col dv-wide">
+      <p class="dv-foot-h">Contactos · Master</p>
+      <div class="dv-foot-list">
+        <a href="tel:+351289108105">+351 289 108 105</a>
+        <a href="mailto:ginasios@davinci.com.pt">ginasios@davinci.com.pt</a>
+        <a href="https://www.ginasiosdavinci.com/" target="_blank" rel="noopener">www.ginasiosdavinci.com</a>
+        <span>Master Office: Largo do Carmo, n.º 51, Faro</span>
+      </div>
+      <div class="dv-foot-list dv-foot-sep">
+        <a href="https://www.ginasiosdavinci.com/contactos.php" target="_blank" rel="noopener">Contactos – Unidades</a>
+        <a href="https://www.ginasiosdavinci.com/franchising.php" target="_blank" rel="noopener">Franchising</a>
+        <a href="https://www.ginasiosdavinci.com/bolsa-de-colaboradores/" target="_blank" rel="noopener">Recrutamento</a>
+        <a href="https://www.ginasiosdavinci.com/privacidade-websites/" target="_blank" rel="noopener">Termos de privacidade</a>
+      </div>
+    </div>
+  </div>
+  <div class="dv-foot-legal">As unidades franchisadas dos Ginásios da Educação Da Vinci são jurídica e financeiramente independentes.<br>
+    <a href="https://www.livroreclamacoes.pt/Inicio/" target="_blank" rel="noopener">Livro de Reclamações</a> ·
+    <a href="https://www.cniacc.pt/pt/rede-centros-de-arbitragem" target="_blank" rel="noopener">Centros de Arbitragem de Conflitos de Consumo</a></div>
+</footer>
 <script>
 function loadGTM() {
   if (window.gtmLoaded) return;
@@ -38,21 +80,4 @@ function loadAds() {
 function loadAllAnalytics() { loadGTM(); loadGtag(); loadAds(); }
 window.addEventListener('scroll', loadAllAnalytics, { once: true });
 window.addEventListener('click', loadAllAnalytics, { once: true });
-
-// Same as the site: the menu is transparent at the top and turns teal and fixed once the page scrolls.
-if (window.jQuery) {
-  $(window).on('scroll', function() {
-    if ($(window).scrollTop() > 50) {
-      $('.navbar').css({ 'position': 'fixed', 'top': '0', 'width': '100%', 'background': 'linear-gradient(135deg, #3cb9a7 0%, #57d0bd 100%)', 'z-index': '9999' });
-    } else {
-      $('.navbar').css({ 'position': '', 'background': '' });
-    }
-  });
-}
-</script>
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-  var botaoArquivo = document.querySelector('[data-id="arquivo"]');
-  if (botaoArquivo && typeof arquivo === "function") botaoArquivo.addEventListener("click", arquivo);
-});
 </script>

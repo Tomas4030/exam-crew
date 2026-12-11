@@ -1,0 +1,66 @@
+{
+  "topic": "biologia-e-geologia.11.crescimento-renovacao-e-diferenciacao-celular.expressao-genetica-e-ciclo-celular",
+  "status": "rascunho",
+  "author": "Explicação original do ExamCrew, escrita com ajuda de IA (Claude) a partir das Aprendizagens Essenciais e dos critérios de classificação oficiais.",
+  "written": "2026-12-10",
+  "intro": "Este tema junta a forma como a informação do DNA dá origem às proteínas (replicação, transcrição e tradução) e a forma como as células se dividem (ciclo celular e mitose). Nos exames, surge quase sempre a partir de uma experiência ou de um caso real: é preciso reconhecer qual dos processos está em causa e explicar a consequência.",
+  "sections": [
+    {
+      "kind": "concepts",
+      "items": [
+        {
+          "term": "Replicação",
+          "text": "Cópia do DNA antes da divisão celular; é semiconservativa: cada molécula nova tem uma cadeia antiga e uma nova."
+        },
+        {
+          "term": "Transcrição",
+          "text": "Síntese de RNA mensageiro complementar à cadeia molde de um gene; nos eucariontes ocorre no núcleo e o pré-mRNA é processado antes de sair."
+        },
+        {
+          "term": "Tradução",
+          "text": "Nos ribossomas, a sequência de codões do mRNA é lida e os tRNA trazem os aminoácidos correspondentes, que formam uma cadeia polipeptídica."
+        },
+        {
+          "term": "Mutação génica",
+          "text": "Alteração da sequência de nucleótidos de um gene; pode mudar a sequência de aminoácidos e, com ela, a estrutura e a função da proteína."
+        },
+        {
+          "term": "Ciclo celular",
+          "text": "Interfase (G1, S — em que o DNA replica —, G2) seguida da mitose (prófase, metáfase, anáfase, telófase) e da citocinese."
+        }
+      ]
+    },
+    {
+      "kind": "methods",
+      "items": [
+        "Para obter uma sequência: DNA molde → mRNA por complementaridade (A–U, T–A, C–G, G–C); mRNA → aminoácidos lendo os codões no código genético.",
+        "Num gráfico da quantidade de DNA por célula: a subida para o dobro é a fase S; a descida para metade é o fim da mitose (separação das células-filhas).",
+        "Numa resposta de explicação, liga sempre o dado da experiência ao processo e à consequência (por exemplo: menos proteína necessária à replicação → menos divisão celular)."
+      ]
+    },
+    {
+      "kind": "mistakes",
+      "items": [
+        "Trocar transcrição (DNA → RNA, no núcleo) com tradução (RNA → proteína, nos ribossomas).",
+        "Dizer que o DNA se replica durante a mitose: a replicação acontece na fase S da interfase.",
+        "Esquecer a citocinese: nas células animais faz-se por estrangulamento; nas vegetais, pela formação de uma placa celular."
+      ]
+    }
+  ],
+  "example": {
+    "exam": "h6gdg3",
+    "question": "grupo_i_q10",
+    "steps": [
+      "(a) A molécula complementar à cadeia molde de um gene é produzida na transcrição: é o RNA mensageiro.",
+      "(b) Nos ribossomas ocorre a tradução da informação genética.",
+      "(c) Da tradução resulta uma cadeia de aminoácidos (um polipéptido).",
+      "(d) Uma proteína formada pela ligação de duas ou mais cadeias polipeptídicas (subunidades) tem estrutura quaternária."
+    ],
+    "note": "A numeração das opções muda entre as versões do exame; o que conta é o termo escolhido."
+  },
+  "sources": [
+    {
+      "label": "Aprendizagens Essenciais de Biologia e Geologia, 11.º ano (Direção-Geral da Educação)"
+    }
+  ]
+}
