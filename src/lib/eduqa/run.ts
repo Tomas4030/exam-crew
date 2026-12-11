@@ -557,9 +557,9 @@ async function createRunNow(name: string, opts: CreateRunOptions): Promise<{ run
   return { run, created: true };
 }
 
-/** How many items of the run may be in flight at once (1–12). */
+/** How many items of the run may be in flight at once (1–24). */
 export async function setRunParallel(id: string, parallel: number): Promise<Run | null> {
-  const n = Math.max(1, Math.min(12, Math.round(parallel)));
+  const n = Math.max(1, Math.min(24, Math.round(parallel)));
   return changeRun(id, (r) => {
     r.parallel = n;
     if (r.state === "running") setPipelineConcurrency(n);

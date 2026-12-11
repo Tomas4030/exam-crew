@@ -1,4 +1,5 @@
-import { readFile, writeFile, mkdir, rename } from 'fs/promises';
+import { readFile, writeFile, mkdir, rename, rm } from 'fs/promises';
+import { existsSync } from 'fs';
 import path from 'path';
 import { ExamJob } from './types';
 
@@ -29,9 +30,15 @@ function withLock<T>(fn: () => Promise<T>): Promise<T> {
 // never leave jobs.json truncated/corrupted.
 async function writeJobsAtomic(jobs: ExamJob[]): Promise<void> {
   await ensureDataDir();
-  const tmp = `${JOBS_FILE}.tmp`;
+  // A temp name of its own: two writers sharing "jobs.json.tmp" renamed each other's file (ENOENT).
+  const tmp = `${JOBS_FILE}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`;
   await writeFile(tmp, JSON.stringify(jobs, null, 2));
-  await renameWithRetry(tmp, JOBS_FILE);
+  try {
+    await renameWithRetry(tmp, JOBS_FILE);
+  } catch (err) {
+    await rm(tmp, { force: true });
+    throw err;
+  }
 }
 
 // On Windows a reader (antivirus, file watcher, another process) briefly locks jobs.json and the rename fails with
@@ -50,11 +57,16 @@ export async function renameWithRetry(from: string, to: string): Promise<void> {
 }
 
 export async function getJobs(): Promise<ExamJob[]> {
-  try {
-    const data = await readFile(JOBS_FILE, 'utf-8');
-    return JSON.parse(data);
-  } catch {
-    return [];
+  if (!existsSync(JOBS_FILE)) return [];
+  // A file that exists but cannot be read right now (Windows lock during a rename) must never read as "no jobs":
+  // the next write would replace every exam with an empty list. Retry, then fail loudly.
+  for (let i = 0; ; i++) {
+    try {
+      return JSON.parse(await readFile(JOBS_FILE, 'utf-8'));
+    } catch (err) {
+      if (i >= 20) throw err;
+      await new Promise((r) => setTimeout(r, 50 * (i + 1)));
+    }
   }
 }
 

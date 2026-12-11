@@ -49,9 +49,9 @@ const queue = state.queue;
 const DEFAULT_CONCURRENCY = Math.max(1, Number(process.env.PIPELINE_CONCURRENCY) || 6);
 const concurrency = () => state.concurrency || DEFAULT_CONCURRENCY;
 
-/** Exams processed at once (1–12): an EduQA run raises it to its own parallelism, never below the default. */
+/** Exams processed at once (1–24): an EduQA run raises it to its own parallelism, never below the default. */
 export function setPipelineConcurrency(n: number) {
-  state.concurrency = Math.max(DEFAULT_CONCURRENCY, Math.min(12, Math.round(n)));
+  state.concurrency = Math.max(DEFAULT_CONCURRENCY, Math.min(24, Math.round(n)));
   void runNext();
 }
 

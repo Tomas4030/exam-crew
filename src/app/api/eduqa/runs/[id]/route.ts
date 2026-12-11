@@ -18,7 +18,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const action = body?.action;
   if (action === "parallel") {
     const n = Number(body?.parallel);
-    if (!Number.isFinite(n) || n < 1) return NextResponse.json({ error: "Indica parallel (1–12)." }, { status: 400 });
+    if (!Number.isFinite(n) || n < 1) return NextResponse.json({ error: "Indica parallel (1–24)." }, { status: 400 });
     const run = await setRunParallel(id, n);
     if (!run) return NextResponse.json({ error: "Run não encontrada." }, { status: 404 });
     return NextResponse.json({ id: run.id, state: run.state, parallel: run.parallel });
