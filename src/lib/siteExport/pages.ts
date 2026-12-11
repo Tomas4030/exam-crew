@@ -2,7 +2,7 @@ import { guideHtml, type Guide } from "./guides";
 import fs from "fs";
 import path from "path";
 import { Concepts, Curriculum, Exam, Option, Paper, phaseName, phaseOrder, Question, TaxTheme } from "./model";
-import { AREAS, areaOf, SiteSubject, slugify } from "./subjects";
+import { AREAS, areaOf, ExamKind, shownCode, SiteSubject, slugify } from "./subjects";
 import { interactionOf } from "./interact";
 import { reasonText, recommend, vectors } from "./related";
 import { percent, StatPaper, topicStats, TopicStats } from "./stats";
@@ -254,7 +254,7 @@ ${inc("rodape.php")}
     const span = st.from ? (st.from === st.to ? `${st.from}` : `${st.from}–${st.to}`) : "";
     const pct = Math.max(4, Math.round((100 * st.questions) / max));
     return `<a class="ex-row ex-row-g${esc(grade)}" href="${esc(subjectUrl(grade, s))}" data-grade="${esc(grade)}" data-area="${esc(areaOf(s) || "")}">
-  <span class="ex-row-code"><small>Prova</small><b>${esc(s.code || "—")}</b></span>
+  <span class="ex-row-code"><small>Prova</small><b>${esc(shownCode(s.code) || "—")}</b></span>
   <span class="ex-row-name"><strong>${esc(s.name)}</strong><small>${plural(st.exams, "prova", "provas")}${span ? ` · ${span}` : ""}</small></span>
   <span class="ex-row-count"><span class="ex-row-n"><b>${nf(st.questions)}</b><span>exercícios</span></span><span class="ex-row-bar"><span style="width:${pct}%"></span></span></span>
   <span class="ex-go" aria-hidden="true">${icon("arrow-right", "ex-i")}</span>
@@ -357,19 +357,20 @@ ${afterBand()}`,
     const list = byQuestions(all.filter((s) => s.grade === g));
     const gq = list.reduce((n, s) => n + subjectStats(s.papers).questions, 0);
     const gp = list.reduce((n, s) => n + s.papers.length, 0);
+    const W = kindWords(list.flatMap((s) => s.papers));
     files.push(page({
       path: gradeUrl(g),
-      title: `Exercícios de ${g === "9" ? "Provas Finais" : "Exames Nacionais"} do ${g}.º Ano por Disciplina`,
+      title: fit(TITLE_MAX, `Exercícios de ${W.Many} do ${g}.º Ano por Disciplina`, `Exercícios de ${W.Many} do ${g}.º Ano`, `Exercícios do ${g}.º Ano por Disciplina`),
       description: fit(DESC_MAX,
-        `Exercícios ${g === "9" ? "das provas finais" : "dos exames nacionais"} do ${g}.º ano por disciplina e por tema: ${[...list].sort((a, b) => a.subject.name.localeCompare(b.subject.name, "pt")).map((s) => s.subject.name).join(", ")}. Com soluções e critérios oficiais.`,
-        `Exercícios ${g === "9" ? "das provas finais" : "dos exames nacionais"} do ${g}.º ano em ${list.length} disciplinas, como ${list.slice(0, 4).map((s) => s.subject.name).join(", ")}. Com soluções e critérios oficiais.`,
-        `Exercícios ${g === "9" ? "das provas finais" : "dos exames nacionais"} do ${g}.º ano em ${list.length} disciplinas, por tema e por exame, com soluções e critérios oficiais.`),
+        `Exercícios ${W.ofMany} do ${g}.º ano por disciplina e por tema: ${[...list].sort((a, b) => a.subject.name.localeCompare(b.subject.name, "pt")).map((s) => s.subject.name).join(", ")}. Com soluções e critérios oficiais.`,
+        `Exercícios ${W.ofMany} do ${g}.º ano em ${list.length} disciplinas, como ${list.slice(0, 4).map((s) => s.subject.name).join(", ")}. Com soluções e critérios oficiais.`,
+        `Exercícios ${W.ofMany} do ${g}.º ano em ${list.length} disciplinas, por tema e por ${W.noun}, com soluções e critérios oficiais.`),
       crumbs: [["Exames Nacionais", "/"], ["Exercícios", B], [`${g}.º ano`, gradeUrl(g)]],
       body: `<header class="ex-hero ex-hero-sm"><span class="ex-deco ex-deco-sun" aria-hidden="true"></span><div class="ex-wrap">{{BACK}}
-  <p class="ex-eyebrow">Exames nacionais · ${g}.º ano</p>
-  <h1>Exercícios de ${examsKind(g)} do ${g}.º ano</h1>
+  <p class="ex-eyebrow">${esc(W.many.replace(/^./, (c) => c.toUpperCase()))} · ${g}.º ano</p>
+  <h1>Exercícios de ${W.many} do ${g}.º ano</h1>
   <p class="ex-lead">${esc(gradeBlurb(g))} Escolhe a disciplina.</p>
-  <ul class="ex-stats"><li><b>${nf(gq)}</b> exercícios</li><li><b>${nf(gp)}</b> exames</li><li><b>${list.length}</b> disciplinas</li></ul>
+  <ul class="ex-stats"><li><b>${nf(gq)}</b> exercícios</li><li><b>${nf(gp)}</b> ${W.nouns}</li><li><b>${list.length}</b> disciplinas</li></ul>
   ${searchBox(`Pesquisa um tema do ${g}.º ano…`, `${g}`, true)}
 </div></header>
 <div class="ex-wrap ex-body">
@@ -417,6 +418,8 @@ ${afterBand()}`,
   // ----- subject, topic and exam pages -----
   for (const [k, s] of subjects) {
     const { grade, subject } = s;
+    const W = kindWords(s.papers);
+    const code = shownCode(subject.code);
     const sUrl = subjectUrl(grade, subject);
     const st = subjectStats(s.papers);
     const tps = [...topicPages.get(k)!.values()];
@@ -433,7 +436,7 @@ ${afterBand()}`,
         .filter((t) => t && t.entries.length);
       if (!cards.length) return "";
       return `<section class="ex-grade-block"><h2>${g}.º ano</h2><div class="ex-grid ex-grid-topics">${cards.map((t) => `<a class="ex-topic" href="${esc(t.url)}" data-search="${esc(`${t.title} ${t.theme} ${t.items.join(" ")}`.toLowerCase())}">
-  <small class="ex-topic-theme">${esc(t.theme)}</small><strong>${esc(t.title)}</strong><span>${plural(t.entries.length, "exercício", "exercícios")} · saiu em ${plural(stats.get(t.id)!.exams, "exame", "exames")}</span>
+  <small class="ex-topic-theme">${esc(t.theme)}</small><strong>${esc(t.title)}</strong><span>${plural(t.entries.length, "exercício", "exercícios")} · saiu em ${plural(stats.get(t.id)!.exams, W.noun, W.nouns)}</span>
 </a>`).join("")}</div></section>`;
     }).join("") : `<p class="ex-note">Os exercícios desta disciplina ainda não estão organizados por tema. Vê-os por exame.</p>`;
 
@@ -444,7 +447,7 @@ ${afterBand()}`,
       .sort((a, b) => stats.get(b.id)!.recent - stats.get(a.id)!.recent || stats.get(b.id)!.recentQ - stats.get(a.id)!.recentQ || a.title.localeCompare(b.title, "pt")).slice(0, 8);
     const rankHtml = ranked.length >= 3 && recentPapers >= 2 ? `<section class="ex-rank" aria-labelledby="ex-rank-h">
       <h3 id="ex-rank-h">${icon("trending-up", "ex-i")} Os temas que mais saem</h3>
-      <p class="ex-muted">Em quant${grade === "9" ? "as das" : "os dos"} ${recentPapers} ${grade === "9" ? "provas" : "exames"} de ${top - 4} a ${top} cada tema apareceu, e com quantas perguntas no total.</p>
+      <p class="ex-muted">Em quant${W.fem ? "as das" : "os dos"} ${recentPapers} ${W.nouns} de ${top - 4} a ${top} cada tema apareceu, e com quantas perguntas no total.</p>
       <ol class="ex-rank-list">${ranked.map((t) => {
         const ts = stats.get(t.id)!;
         const pct = Math.round((100 * ts.recent) / recentPapers);
@@ -454,24 +457,24 @@ ${afterBand()}`,
 
     const years = [...new Set(s.papers.map((p) => p.year))].sort().reverse();
     const examsHtml = `<ul class="ex-years">${years.map((y) => `<li class="ex-year"><span class="ex-year-n">${esc(y || "Sem ano")}</span><span class="ex-chips">${
-      s.papers.filter((p) => p.year === y).sort((a, b) => phaseOrder(a.phase) - phaseOrder(b.phase)).map((p) => `<a class="ex-chip" href="${esc(examUrl(p, p.versions[0]))}" title="${esc(`${examKind(p.grade)} de ${subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()}: ${p.versions[0].questions.length} perguntas`)}">${esc(phaseName(p.phase))}</a>`).join("")
+      s.papers.filter((p) => p.year === y).sort((a, b) => phaseOrder(a.phase) - phaseOrder(b.phase)).map((p) => `<a class="ex-chip" href="${esc(examUrl(p, p.versions[0]))}" title="${esc(`${KIND[p.kind].one} de ${subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()}: ${p.versions[0].questions.length} perguntas`)}">${esc(phaseName(p.phase))}</a>`).join("")
     }</span></li>`).join("")}</ul>`;
 
     files.push(page({
       path: sUrl,
-      title: fit(TITLE_MAX, `Exercícios de ${subject.name} ${grade}.º Ano – ${grade === "9" ? "Provas Finais" : "Exames Nacionais"} com Solução`,
-        `Exercícios de ${subject.name} ${grade}.º Ano – ${grade === "9" ? "Provas Finais" : "Exames Nacionais"}`, `Exercícios de ${subject.name} ${grade}.º Ano`),
-      description: fit(DESC_MAX, `Pratica ${nf(st.questions)} exercícios de ${examsKind(grade)} de ${subject.name}${subject.code ? ` (Prova ${subject.code})` : ""}${st.from ? `, de ${st.from === st.to ? st.from : `${st.from} a ${st.to}`}` : ""}, ${withQ.length ? `organizados em ${withQ.length} temas, ` : ""}com soluções e critérios oficiais de classificação.`,
-        `Pratica ${nf(st.questions)} exercícios de ${examsKind(grade)} de ${subject.name}, com soluções e critérios oficiais de classificação.`),
+      title: fit(TITLE_MAX, `Exercícios de ${subject.name} ${grade}.º Ano – ${W.Many} com Solução`,
+        `Exercícios de ${subject.name} ${grade}.º Ano – ${W.Many}`, `Exercícios de ${subject.name} ${grade}.º Ano`),
+      description: fit(DESC_MAX, `Pratica ${nf(st.questions)} exercícios de ${W.many} de ${subject.name}${code ? ` (Prova ${code})` : ""}${st.from ? `, de ${st.from === st.to ? st.from : `${st.from} a ${st.to}`}` : ""}, ${withQ.length ? `organizados em ${withQ.length} temas, ` : ""}com soluções e critérios oficiais de classificação.`,
+        `Pratica ${nf(st.questions)} exercícios de ${W.many} de ${subject.name}, com soluções e critérios oficiais de classificação.`),
       crumbs: crumbsS,
       body: `<header class="ex-hero ex-hero-subject" style="--c:${subject.color}"><div class="ex-wrap ex-hero-grid">
   <div>{{BACK}}
-    <p class="ex-kicker">${subject.code ? `Prova ${esc(subject.code)} · ` : ""}${grade}.º ano</p>
+    <p class="ex-kicker">${code ? `Prova ${esc(code)} · ` : ""}${grade}.º ano</p>
     <h1>Exercícios de ${esc(subject.name)} – ${grade}.º ano</h1>
-    <p class="ex-lead">Exercícios ${grade === "9" ? "das provas finais" : "dos exames nacionais"} de ${esc(subject.name)} ${st.from ? `de ${st.from} a ${st.to}` : ""}${withQ.length ? ", organizados pelos temas das Aprendizagens Essenciais" : ""}, com a solução e os critérios oficiais.</p>
-    <ul class="ex-stats"><li><b>${st.questions}</b> exercícios</li><li><b>${st.exams}</b> exames</li>${withQ.length ? `<li><b>${withQ.length}</b> temas</li>` : ""}</ul>
+    <p class="ex-lead">Exercícios ${W.ofMany} de ${esc(subject.name)} ${st.from ? `de ${st.from} a ${st.to}` : ""}${withQ.length ? ", organizados pelos temas das Aprendizagens Essenciais" : ""}, com a solução e os critérios oficiais.</p>
+    <ul class="ex-stats"><li><b>${st.questions}</b> exercícios</li><li><b>${st.exams}</b> ${W.nouns}</li>${withQ.length ? `<li><b>${withQ.length}</b> temas</li>` : ""}</ul>
     <div class="ex-hero-actions">
-      <a class="ex-btn" href="#exames">${icon("file-text", "ex-i ex-i-sm")} Ver exames</a>
+      <a class="ex-btn" href="#exames">${icon("file-text", "ex-i ex-i-sm")} Ver ${W.nouns}</a>
       ${withQ.length ? `<a class="ex-btn-light" href="#temas">${icon("layers", "ex-i ex-i-sm")} Ver temas</a>` : ""}
     </div>
   </div>
@@ -479,8 +482,8 @@ ${afterBand()}`,
 </div></header>
 <div class="ex-wrap ex-subject">
   <aside class="ex-side" id="exames" aria-labelledby="ex-exames-h">
-    <h2 id="ex-exames-h">${icon("file-text", "ex-i")} Exames</h2>
-    <p class="ex-muted">${plural(st.exams, "prova", "provas")}. Abre um exame para o resolver pergunta a pergunta.</p>
+    <h2 id="ex-exames-h">${icon("file-text", "ex-i")} ${W.fem ? "Provas" : "Exames"}</h2>
+    <p class="ex-muted">${plural(st.exams, "prova", "provas")}. ${W.fem ? "Abre uma prova para a resolver" : "Abre um exame para o resolver"} pergunta a pergunta.</p>
     ${examsHtml}
   </aside>
   <section class="ex-main" id="temas" aria-labelledby="ex-temas-h">
@@ -516,20 +519,20 @@ ${afterBand()}`,
       if (guide?.example) {
         const i = exIdx;
         const { q, e, p } = t.entries[i];
-        guideExample = { href: `#exercicio-${i + 1}`, label: `${examKind(p.grade)} de ${subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()} — ${/item/i.test(q.label) ? "" : "item "}${q.label}`, criteriaUrl: e.criteriaUrl || undefined };
+        guideExample = { href: `#exercicio-${i + 1}`, label: `${KIND[p.kind].one} de ${subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()} — ${/item/i.test(q.label) ? "" : "item "}${q.label}`, criteriaUrl: e.criteriaUrl || undefined };
       }
       files.push(page({
         path: t.url,
         title: topicTitles.get(t)!,
         description: fit(DESC_MAX,
-          `Pratica ${plural(t.entries.length, "exercício", "exercícios")} de ${lower} de ${subject.name}, retirados de exames nacionais, com soluções e critérios oficiais de classificação.`,
-          `Pratica ${plural(t.entries.length, "exercício", "exercícios")} de ${lower} de ${subject.name} (${t.grade}.º ano), de exames nacionais, com soluções e critérios oficiais.`,
-          `${plural(t.entries.length, "exercício", "exercícios")} de ${examsKind(grade)} de ${subject.name}, ${t.grade}.º ano: ${lower}.`),
+          `Pratica ${plural(t.entries.length, "exercício", "exercícios")} de ${lower} de ${subject.name}, retirados ${W.ofMany}, com soluções e critérios oficiais de classificação.`,
+          `Pratica ${plural(t.entries.length, "exercício", "exercícios")} de ${lower} de ${subject.name} (${t.grade}.º ano), ${W.ofMany}, com soluções e critérios oficiais.`,
+          `${plural(t.entries.length, "exercício", "exercícios")} de ${W.many} de ${subject.name}, ${t.grade}.º ano: ${lower}.`),
         crumbs: [...crumbsS, [t.title, t.url]],
         body: `<header class="ex-hero ex-hero-subject ex-hero-sm" style="--c:${subject.color}"><div class="ex-wrap">{{BACK}}
   <p class="ex-kicker">${esc(subject.name)} · ${esc(t.theme)}</p>
   <h1>Exercícios de ${esc(t.title)} – ${sharedTopicNames.has(`${t.title}|${t.grade}`) ? `${esc(subject.name)}, ` : ""}${t.grade}.º ano</h1>
-  <ul class="ex-stats"><li><b>${t.entries.length}</b> ${t.entries.length === 1 ? "exercício" : "exercícios"}</li><li>Saiu em <b>${ts.exams}</b> de ${s.papers.length} exames</li>${ts.last ? `<li>Última vez: <b>${esc(ts.last)}</b></li>` : ""}</ul>
+  <ul class="ex-stats"><li><b>${t.entries.length}</b> ${t.entries.length === 1 ? "exercício" : "exercícios"}</li><li>Saiu em <b>${ts.exams}</b> de ${s.papers.length} ${W.nouns}</li>${ts.last ? `<li>Última vez: <b>${esc(ts.last)}</b></li>` : ""}</ul>
 </div></header>
 <div class="ex-wrap">
   ${t.curriculum ? `<p class="ex-note">${esc(t.curriculum.note)}</p>` : ""}
@@ -541,7 +544,7 @@ ${afterBand()}`,
   <section class="ex-section ex-related" aria-labelledby="ex-rel-h">
     <h2 id="ex-rel-h">Continua a estudar ${esc(subject.name)}</h2>
     ${related.length ? `<div class="ex-grid ex-grid-topics">${related.map(({ x, why }) => `<a class="ex-topic" href="${esc(x.url)}"><small class="ex-topic-theme">${esc(x.theme)}${x.grade !== t.grade ? ` · ${x.grade}.º ano` : ""}</small><strong>${esc(x.title)}</strong><span>${esc(why)} · ${plural(x.entries.length, "exercício", "exercícios")}</span></a>`).join("")}</div>` : ""}
-    <p class="ex-muted ex-seen">${seenIn.length > 6 ? `Este tema saiu em ${seenIn.length} ${grade === "9" ? "provas" : "exames"} de ${esc(subject.name)}. Os mais recentes:` : (grade === "9" ? "Este tema saiu nas provas:" : "Este tema saiu nos exames:")} ${seenIn.slice(0, 6).map((p) => `<a href="${esc(examUrl(p, p.versions[0]))}">${p.grade === "9" ? "Prova" : "Exame"} de ${esc(p.year)}, ${esc(phaseName(p.phase).toLowerCase())}</a>`).join(", ")}.</p>
+    <p class="ex-muted ex-seen">${seenIn.length > 6 ? `Este tema saiu em ${seenIn.length} ${W.nouns} de ${esc(subject.name)}. ${W.fem ? "As mais recentes" : "Os mais recentes"}:` : (W.fem ? "Este tema saiu nas provas:" : "Este tema saiu nos exames:")} ${seenIn.slice(0, 6).map((p) => `<a href="${esc(examUrl(p, p.versions[0]))}">${KIND[p.kind].short} de ${esc(p.year)}, ${esc(phaseName(p.phase).toLowerCase())}</a>`).join(", ")}.</p>
   </section>
 </div>`,
       }));
@@ -552,6 +555,7 @@ ${afterBand()}`,
       const e = p.versions[0];
       const url = examUrl(p, e);
       const name = `${subject.name} ${p.year}${p.phase ? `, ${phaseName(p.phase).toLowerCase()}` : ""}`;
+      const K = KIND[p.kind];
       const groups = [...new Set(e.questions.map((q) => q.group))];
       const list = groups.map((g) => {
         const qs = e.questions.filter((q) => q.group === g);
@@ -563,13 +567,13 @@ ${afterBand()}`,
       const near = s.papers.filter((x, i) => x !== p && Math.abs(i - idx) <= 3).slice(0, 6);
       files.push(page({
         path: url,
-        title: fit(TITLE_MAX, `${examKind(grade)} de ${name} – Perguntas e Soluções`, `${examKind(grade)} de ${name} – Soluções`, `${examKind(grade)} de ${name}`, `${grade === "9" ? "Prova" : "Exame"} de ${name}`),
-        description: fit(DESC_MAX, `Resolve as ${e.questions.length} perguntas ${ofExam(grade)} de ${name}${subject.code ? ` (Prova ${subject.code})` : ""}, com a resposta e os critérios oficiais de classificação.`,
-          `Resolve as ${e.questions.length} perguntas ${ofExam(grade)} de ${name}, com a resposta e os critérios oficiais.`),
+        title: fit(TITLE_MAX, `${K.one} de ${name} – Perguntas e Soluções`, `${K.one} de ${name} – Soluções`, `${K.one} de ${name}`, `${K.short} de ${name}`),
+        description: fit(DESC_MAX, `Resolve as ${e.questions.length} perguntas ${K.of} de ${name}${code ? ` (Prova ${code})` : ""}, com a resposta e os critérios oficiais de classificação.`,
+          `Resolve as ${e.questions.length} perguntas ${K.of} de ${name}, com a resposta e os critérios oficiais.`),
         crumbs: [...crumbsS, [`${p.year} ${phaseName(p.phase).toLowerCase()}`, url]],
         body: `<header class="ex-hero ex-hero-subject ex-hero-sm" style="--c:${subject.color}"><div class="ex-wrap">{{BACK}}
-  <p class="ex-kicker">${subject.code ? `Prova ${esc(subject.code)} · ` : ""}${grade}.º ano</p>
-  <h1>${examKind(grade)} de ${esc(name)}</h1>
+  <p class="ex-kicker">${code ? `Prova ${esc(code)} · ` : ""}${grade}.º ano</p>
+  <h1>${K.one} de ${esc(name)}</h1>
   <ul class="ex-stats"><li><b>${e.questions.length}</b> perguntas</li>${inExam.length ? `<li><b>${inExam.length}</b> temas</li>` : ""}</ul>
   <div class="ex-hero-actions">
     ${e.sourceUrl ? `<a class="ex-btn-light" href="${esc(e.sourceUrl)}" target="_blank" rel="noopener nofollow">${icon("file-text", "ex-i ex-i-sm")} Enunciado (PDF)</a>` : ""}
@@ -580,9 +584,9 @@ ${afterBand()}`,
   ${filters(e.questions.map((q) => ({ year: "", choice: autoChecked(q) })))}
   <ol class="ex-qlist">${list}</ol>
   <section class="ex-section ex-related" aria-labelledby="ex-rel-h">
-    ${inExam.length ? `<h2 id="ex-rel-h">Temas que saíram neste exame</h2>
-    <div class="ex-grid ex-grid-topics">${inExam.slice(0, 9).map(({ t, n }) => `<a class="ex-topic" href="${esc(t.url)}"><small class="ex-topic-theme">${esc(t.theme)}</small><strong>${esc(t.title)}</strong><span>${plural(n, "pergunta", "perguntas")} neste exame · ${plural(t.entries.length, "exercício", "exercícios")} no total</span></a>`).join("")}</div>` : `<h2 id="ex-rel-h">Mais exames de ${esc(subject.name)}</h2>`}
-    ${near.length ? `<p class="ex-muted ex-seen">${grade === "9" ? "Outras provas" : "Outros exames"} de ${esc(subject.name)}: ${near.map((x) => `<a href="${esc(examUrl(x, x.versions[0]))}">${esc(x.year)} ${esc(phaseName(x.phase).toLowerCase())}</a>`).join(", ")}.</p>` : ""}
+    ${inExam.length ? `<h2 id="ex-rel-h">Temas que saíram ${K.fem ? "nesta prova" : "neste exame"}</h2>
+    <div class="ex-grid ex-grid-topics">${inExam.slice(0, 9).map(({ t, n }) => `<a class="ex-topic" href="${esc(t.url)}"><small class="ex-topic-theme">${esc(t.theme)}</small><strong>${esc(t.title)}</strong><span>${plural(n, "pergunta", "perguntas")} ${K.fem ? "nesta prova" : "neste exame"} · ${plural(t.entries.length, "exercício", "exercícios")} no total</span></a>`).join("")}</div>` : `<h2 id="ex-rel-h">Mais ${W.nouns} de ${esc(subject.name)}</h2>`}
+    ${near.length ? `<p class="ex-muted ex-seen">${W.fem ? "Outras provas" : "Outros exames"} de ${esc(subject.name)}: ${near.map((x) => `<a href="${esc(examUrl(x, x.versions[0]))}">${esc(x.year)} ${esc(phaseName(x.phase).toLowerCase())}</a>`).join(", ")}.</p>` : ""}
   </section>
 </div>`,
       }));
@@ -608,7 +612,7 @@ ${afterBand()}`,
   for (const [k, s] of subjects) {
     const st = subjectStats(s.papers);
     shown.add(s.subject.name);
-    entries.push({ k: "d", t: s.subject.name, s: `${s.grade === "9" ? "Prova final" : "Exame"} do ${s.grade}.º ano · ${st.questions} exercícios`, u: subjectUrl(s.grade, s.subject), g: s.grade, sj: s.subject.name });
+    entries.push({ k: "d", t: s.subject.name, s: `${kindWords(s.papers).label} do ${s.grade}.º ano · ${st.questions} exercícios`, u: subjectUrl(s.grade, s.subject), g: s.grade, sj: s.subject.name });
     for (const t of topicPages.get(k)!.values()) {
       if (!t.entries.length) continue;
       const aliases = concepts.topics[t.id]?.aliases || [];
@@ -616,7 +620,7 @@ ${afterBand()}`,
         n: t.entries.length, w: `${t.theme} ${t.items.join(" ")}`.slice(0, 2000), ...(aliases.length ? { a: aliases.join(" · ") } : {}) });
     }
     for (const p of s.papers) {
-      entries.push({ k: "e", t: `${s.subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()}`, s: `${s.grade === "9" ? "Prova final" : "Exame nacional"} · ${s.grade}.º ano${p.code ? ` · Prova ${p.code}` : ""}`,
+      entries.push({ k: "e", t: `${s.subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()}`, s: `${KIND[p.kind].label} · ${s.grade}.º ano${shownCode(p.code) ? ` · Prova ${p.code}` : ""}`,
         u: examUrl(p, p.versions[0]), g: s.grade, sj: s.subject.name, y: String(p.year), f: p.phase === "ee" ? "3" : p.phase });
     }
   }
@@ -682,10 +686,10 @@ ${afterBand()}`,
     // On exam pages the group is the heading above, so the item number alone ("2.1") is enough.
     const short = q.number || q.label.replace(/^.*item\s*/i, "") || String(n);
     const sourceLine = fromTopic
-      ? `<a href="${esc(examUrl(p, e))}#pergunta-${e.questions.indexOf(q) + 1}">${examKind(p.grade)} ${esc(p.year)}, ${esc(phaseName(p.phase).toLowerCase())}</a> — ${/item/i.test(q.label) ? "" : "item "}${esc(q.label)}`
+      ? `<a href="${esc(examUrl(p, e))}#pergunta-${e.questions.indexOf(q) + 1}">${KIND[p.kind].one} ${esc(p.year)}, ${esc(phaseName(p.phase).toLowerCase())}</a> — ${/item/i.test(q.label) ? "" : "item "}${esc(q.label)}`
       : `${esc(TYPE_LABEL[q.type] || "Pergunta")}${q.points ? ` · ${esc(q.points)} pontos` : ""}`;
     // Alt text says what the image is and where it comes from ("Documento 2 — pergunta 3.1 do Exame Nacional de…").
-    const where = `${ofExam(p.grade)} de ${p.subject.name} ${p.year}${p.phase ? `, ${phaseName(p.phase).toLowerCase()}` : ""}`;
+    const where = `${KIND[p.kind].of} de ${p.subject.name} ${p.year}${p.phase ? `, ${phaseName(p.phase).toLowerCase()}` : ""}`;
     const figAlt = (caption: string) => `${caption ? `${caption} — ` : "Imagem da "}pergunta ${q.number || q.label} ${where}`;
     const optAlt = (o: Option) => o.imageAlt || `Opção ${o.letter} da pergunta ${q.number || q.label} ${where}`;
     const figs = q.figures.map((f) => f.text
@@ -774,12 +778,34 @@ function answerLetters(q: Question): string {
   return letters.join(",");
 }
 
-/** The 9.º ano sits provas finais, the secundário exames nacionais: the pages name each by what it is. */
-const examKind = (grade: string) => (grade === "9" ? "Prova Final" : "Exame Nacional");
-const ofExam = (grade: string) => (grade === "9" ? "da Prova Final" : "do Exame Nacional");
-const examsKind = (grade: string) => (grade === "9" ? "provas finais" : "exames nacionais");
+/** Exames nacionais (secundário), provas finais (9.º, and 4.º/6.º ano 2012–2015) and provas de aferição: each paper is
+ * named by what it is (Paper.kind), and a subject or grade by the kinds of its papers. */
+const KIND: Record<ExamKind, { one: string; of: string; short: string; label: string; many: string; fem: boolean }> = {
+  exame: { one: "Exame Nacional", of: "do Exame Nacional", short: "Exame", label: "Exame nacional", many: "exames nacionais", fem: false },
+  final: { one: "Prova Final", of: "da Prova Final", short: "Prova", label: "Prova final", many: "provas finais", fem: true },
+  afericao: { one: "Prova de Aferição", of: "da Prova de Aferição", short: "Prova", label: "Prova de aferição", many: "provas de aferição", fem: true },
+};
+const KIND_ORDER: ExamKind[] = ["afericao", "final", "exame"];
+const titleCase = (t: string) => t.replace(/(^|\s)(\p{Ll})(?=\p{L}{3})/gu, (_, sp, c) => sp + c.toUpperCase());
+/** Words for a set of papers: "provas de aferição e provas finais", "exames"… */
+function kindWords(papers: { kind: ExamKind }[]) {
+  const kinds = KIND_ORDER.filter((k) => papers.some((p) => p.kind === k));
+  if (!kinds.length) kinds.push("exame");
+  const fem = kinds.every((k) => KIND[k].fem);
+  const many = kinds.map((k) => KIND[k].many).join(" e ");
+  return {
+    many, Many: titleCase(many), ofMany: `${fem ? "das" : "dos"} ${many}`, fem,
+    noun: fem ? "prova" : "exame", nouns: fem ? "provas" : "exames",
+    label: kinds.map((k, i) => (i ? KIND[k].label.toLowerCase() : KIND[k].label)).join(" e "),
+  };
+}
 
 function gradeBlurb(g: string): string {
+  if (g === "2") return "Provas de aferição do 2.º ano, sobre o 1.º e o 2.º ano.";
+  if (g === "4") return "Provas de aferição (até 2012) e provas finais (2013 a 2015) do 4.º ano, sobre o 1.º ciclo.";
+  if (g === "5") return "Provas de aferição do 5.º ano.";
+  if (g === "6") return "Provas de aferição (até 2011) e provas finais (2012 a 2015) do 6.º ano, sobre o 2.º ciclo.";
+  if (g === "8") return "Provas de aferição do 8.º ano.";
   if (g === "9") return "Provas finais do 9.º ano, que cobrem a matéria do 3.º ciclo.";
   if (g === "11") return "Realizados no fim do 11.º ano, cobrem a matéria do 10.º e do 11.º ano.";
   if (g === "12") return "Realizados no fim do 12.º ano, cobrem a matéria do ensino secundário.";

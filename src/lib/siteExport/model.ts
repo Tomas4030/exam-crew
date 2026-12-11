@@ -5,7 +5,7 @@ import { getJobs } from "@/lib/storage";
 import { normalizeExamForExport } from "@/lib/examExport";
 import { examSubject, phaseLabel } from "@/lib/subject";
 import { checkedTotal } from "./stats";
-import { examCodeOf, fallbackSubject, ninthGradeCode, SiteSubject, siteSubjectNames, slugify, subjectByExamCode } from "./subjects";
+import { basicGradeCode, examCodeOf, ExamKind, examKindOf, fallbackSubject, ninthGradeCode, SiteSubject, siteSubjectNames, slugify, subjectByExamCode } from "./subjects";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyObj = Record<string, any>;
@@ -52,6 +52,8 @@ export interface Exam {
   key: string;
   subject: SiteSubject;
   grade: string;
+  /** Exame nacional, prova final or prova de aferição (examKindOf). */
+  kind: ExamKind;
   year: string;
   /** "1" | "2" | "ee" | "" */
   phase: string;
@@ -75,6 +77,7 @@ export interface Paper {
   id: string;
   subject: SiteSubject;
   grade: string;
+  kind: ExamKind;
   year: string;
   phase: string;
   code: string;
@@ -131,14 +134,21 @@ export async function siteImagesOf(jobId: string): Promise<string[]> {
 function toExam(job: AnyObj, raw: AnyObj, criteria: AnyObj | null): Exam | null {
   const md = raw.metadata || {};
   const source = String(md.sourceUrl || job.sourceUrl || "");
-  // A prova final do 9.º ano is known by its archive folder: the cover's code (a 2-digit number) is easy to misread.
-  const code = ninthGradeCode(source) || examCodeOf(md.examCode) || examCodeOf(job.catalogId?.split("-")[0]);
+  // The provas of the ensino básico are known by their archive folder and file name: the cover's code (a 2-digit
+  // number, or none) is easy to misread.
+  const code = basicGradeCode(source) || ninthGradeCode(source) || examCodeOf(md.examCode) || examCodeOf(job.catalogId?.split("-")[0]);
   const subject = subjectByExamCode(code)
     || fallbackSubject(job.subjectName || examSubject(`${md.subject || ""} ${md.originalFilename || job.filename || ""} ${source}`, md.examCode));
   // A 91–95 code is a prova final do 9.º ano even when it came without the archive folder (uploaded by hand).
-  const grade = String(job.schoolYear || source.match(/\/(\d{1,2})ano\//i)?.[1] || (/^9[1-5]$/.test(code) ? "9" : "12"));
+  // The archive folder wins for the provas of the ensino básico: the catalog and upload forms only know 9–12.
+  const pathGrade = source.match(/\/(\d{1,2})ano\//i)?.[1];
+  const grade = String((basicGradeCode(source) && pathGrade) || job.schoolYear || pathGrade || (/^9[1-5]$/.test(code) ? "9" : "12"));
   const phaseText = phaseLabel(`${md.phase || ""} ${source}`);
-  const phase = job.examPhase || (phaseText.startsWith("época") ? "ee" : phaseText.match(/^[12]/)?.[0] || "");
+  // For the provas of the ensino básico the archive folder gives the year (/4ano/2012/, /8ano/2024-1fase/).
+  const year = String((basicGradeCode(source) && source.match(/\/\d{1,2}ano\/(\d{4})/i)?.[1]) || md.year || job.examYear || "");
+  const kind = examKindOf(grade, year);
+  // A prova de aferição has a single sitting: the archive's "-1fase" folder is not a phase.
+  const phase = kind === "afericao" ? "" : job.examPhase || (phaseText.startsWith("época") ? "ee" : phaseText.match(/^[12]/)?.[0] || "");
   const version = examVersion(job.examVersion, criteria?.metadata?.examVersion, md.version);
   const key = String(job.id).split("_").pop() || job.id;
   const assets = new Map<string, string>();
@@ -197,7 +207,8 @@ function toExam(job: AnyObj, raw: AnyObj, criteria: AnyObj | null): Exam | null 
     key,
     subject,
     grade,
-    year: String(md.year || job.examYear || ""),
+    kind,
+    year,
     phase,
     version,
     code,
@@ -445,7 +456,7 @@ function linkPapers(exams: Exam[]): Paper[] {
     // (versão 1 when there is one), with its own key.
     const versions = [...newest.values()].sort((a, b) => a.version.localeCompare(b.version)).slice(0, 1);
     const e = versions[0];
-    papers.push({ id, subject: e.subject, grade: e.grade, year: e.year, phase: e.phase, code: e.code, slug: "", versions });
+    papers.push({ id, subject: e.subject, grade: e.grade, kind: e.kind, year: e.year, phase: e.phase, code: e.code, slug: "", versions });
   }
   // Readable, unique slugs per subject page.
   const taken = new Map<string, Set<string>>();

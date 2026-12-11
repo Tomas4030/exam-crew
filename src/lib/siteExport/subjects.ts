@@ -52,6 +52,30 @@ const LIST: SiteSubject[] = [
   S("93", "Português Língua Não Materna (A2)", "portugues-lingua-nao-materna-a2", "languages", "#9d3b6c", "Português 9.º ano"),
   S("94", "Português Língua Não Materna (B1)", "portugues-lingua-nao-materna-b1", "languages", "#9d3b6c", "Português 9.º ano"),
   S("95", "Português Língua Segunda", "portugues-lingua-segunda", "book-open-text", "#9d3b6c", "Português 9.º ano"),
+  // Provas do ensino básico (2.º, 4.º, 5.º, 6.º e 8.º ano): codes "<grade>-<subject>" from the archive file name (see
+  // basicGradeCode); the archive gives no reliable official code. PLNM and PL2 are tagged against Português.
+  S("2-pem", "Português e Estudo do Meio", "portugues-e-estudo-do-meio", "book-open", "#b4235a", "Português e Estudo do Meio 2.º ano"),
+  S("2-mem", "Matemática e Estudo do Meio", "matematica-e-estudo-do-meio", "sigma", "#2f5fd0", "Matemática e Estudo do Meio 2.º ano"),
+  S("4-por", "Português", "portugues", "book-open", "#b4235a", "Português 4.º ano"),
+  S("4-mat", "Matemática", "matematica", "sigma", "#2f5fd0", "Matemática 4.º ano"),
+  S("4-plnm-a2", "Português Língua Não Materna (A2)", "portugues-lingua-nao-materna-a2", "languages", "#9d3b6c", "Português 4.º ano"),
+  S("4-plnm-b1", "Português Língua Não Materna (B1)", "portugues-lingua-nao-materna-b1", "languages", "#9d3b6c", "Português 4.º ano"),
+  S("5-por", "Português", "portugues", "book-open", "#b4235a", "Português 5.º ano"),
+  S("5-mat", "Matemática", "matematica", "sigma", "#2f5fd0", "Matemática 5.º ano"),
+  S("5-mcn", "Matemática e Ciências Naturais", "matematica-e-ciencias-naturais", "flask-conical", "#1f8a5b", "Matemática e Ciências Naturais 5.º ano"),
+  S("5-hgp", "História e Geografia de Portugal", "historia-e-geografia-de-portugal", "landmark", "#8a5a14", "História e Geografia de Portugal 5.º ano"),
+  S("5-ing", "Inglês", "ingles", "languages", "#2563a8", "Inglês 5.º ano"),
+  S("5-pl2", "Português Língua Segunda", "portugues-lingua-segunda", "book-open-text", "#9d3b6c", "Português 5.º ano"),
+  S("6-por", "Português", "portugues", "book-open", "#b4235a", "Português 6.º ano"),
+  S("6-mat", "Matemática", "matematica", "sigma", "#2f5fd0", "Matemática 6.º ano"),
+  S("6-plnm-a2", "Português Língua Não Materna (A2)", "portugues-lingua-nao-materna-a2", "languages", "#9d3b6c", "Português 6.º ano"),
+  S("6-plnm-b1", "Português Língua Não Materna (B1)", "portugues-lingua-nao-materna-b1", "languages", "#9d3b6c", "Português 6.º ano"),
+  S("8-por", "Português", "portugues", "book-open", "#b4235a", "Português 8.º ano"),
+  S("8-mat", "Matemática", "matematica", "sigma", "#2f5fd0", "Matemática 8.º ano"),
+  S("8-cnfq", "Ciências Naturais e Físico-Química", "ciencias-naturais-e-fisico-quimica", "flask-conical", "#13837a", "Ciências Naturais e Físico-Química 8.º ano"),
+  S("8-his", "História", "historia", "landmark", "#8a5a14", "História 8.º ano"),
+  S("8-ing", "Inglês", "ingles", "languages", "#2563a8", "Inglês 8.º ano"),
+  S("8-pl2", "Português Língua Segunda", "portugues-lingua-segunda", "book-open-text", "#9d3b6c", "Português 8.º ano"),
 ];
 
 const BY_CODE = new Map(LIST.map((s) => [s.code, s]));
@@ -72,6 +96,11 @@ const AREA_OF: Record<string, AreaId> = {
   "547": "linguas", "847": "linguas", "501": "linguas", "848": "linguas", "849": "linguas", "732": "linguas",
   "93": "linguas", "94": "linguas", "95": "linguas",
   "706": "artes", "708": "artes",
+  "2-mem": "ciencias", "4-mat": "ciencias", "5-mat": "ciencias", "5-mcn": "ciencias", "6-mat": "ciencias", "8-mat": "ciencias",
+  "8-cnfq": "ciencias", "2-pem": "humanidades", "4-por": "humanidades", "5-por": "humanidades", "5-hgp": "humanidades",
+  "6-por": "humanidades", "8-por": "humanidades", "8-his": "humanidades",
+  "4-plnm-a2": "linguas", "4-plnm-b1": "linguas", "5-ing": "linguas", "5-pl2": "linguas", "6-plnm-a2": "linguas",
+  "6-plnm-b1": "linguas", "8-ing": "linguas", "8-pl2": "linguas",
 };
 export const areaOf = (s: SiteSubject): AreaId | undefined => AREA_OF[s.code];
 
@@ -94,6 +123,50 @@ export function ninthGradeCode(source: string): string {
   if (name.includes("portug")) return "91";
   return "";
 }
+
+/**
+ * Code of a prova of the 2.º, 4.º, 5.º, 6.º or 8.º ano from the archive path
+ * (/<grade>ano/<year>[-<phase>fase]/<file>.pdf); "" for any other exam and for the practical provas (Educação Física,
+ * artes, TIC). Same rule as basic_grade_code in pipeline/src/topics/classify.py; both are tested with
+ * pipeline/tests/fixtures/basic_grade_codes.json.
+ */
+export function basicGradeCode(source: string): string {
+  const m = source.match(/\/([24568])ano\/(\d{4})/i);
+  if (!m) return "";
+  const [grade, year] = [m[1], +m[2]];
+  const name = (source.split("/").pop() || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  let short = "";
+  if (grade === "2") short = name.includes("portug") ? "pem" : name.includes("matem") ? "mem" : "";
+  else if (name.includes("materna")) {
+    const lvl = name.match(new RegExp(`(^|\\D)${grade}([34])(\\D|$)`))?.[2];
+    // The 6.º ano 2012 files carry no level; from 2013 a plain file sits next to the "-64" one, so it is A2.
+    short = lvl ? `plnm-${lvl === "3" ? "a2" : "b1"}` : grade === "6" && year >= 2013 ? "plnm-a2" : "";
+  } else if (name.includes("segunda")) short = "pl2";
+  else if ((grade === "5" || grade === "8") && name.includes("ciencias")) short = grade === "5" ? "mcn" : "cnfq";
+  else if (name.includes("matem") || /(^|[^a-z])mat([^a-z]|$)/.test(name)) short = "mat";
+  else if ((grade === "5" || grade === "8") && name.includes("histor")) short = grade === "5" ? "hgp" : "his";
+  else if ((grade === "5" || grade === "8") && name.includes("ingles")) short = "ing";
+  else if (name.includes("port")) short = "por";
+  return short ? `${grade}-${short}` : "";
+}
+
+/**
+ * What a paper is: the secundário sits exames nacionais, the 9.º ano provas finais. The 2.º, 5.º and 8.º ano sit provas
+ * de aferição; the 4.º and 6.º ano sat provas de aferição until the provas finais began (4.º ano in 2013, 6.º ano in
+ * 2012), and the archive has none after 2015.
+ */
+export type ExamKind = "exame" | "final" | "afericao";
+export function examKindOf(grade: string, year: string | number): ExamKind {
+  const y = +year || 0;
+  if (grade === "2" || grade === "5" || grade === "8") return "afericao";
+  if (grade === "4") return y >= 2013 ? "final" : "afericao";
+  if (grade === "6") return y >= 2012 ? "final" : "afericao";
+  if (grade === "9") return "final";
+  return "exame";
+}
+
+/** The official exam number to show ("Prova 702"); the site's own codes ("4-mat") are not shown. */
+export const shownCode = (code: string): string => (/^\d+$/.test(code) ? code : "");
 
 /** Every subject name the site can show. */
 export function siteSubjectNames(): Set<string> {

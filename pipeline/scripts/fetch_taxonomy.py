@@ -55,6 +55,35 @@ SUBJECTS = {
     "Matemática 9.º ano": ("matematica-3-ciclo", {g: f"matematica-{g}-ano" for g in ("7", "8", "9")}),
     "Português 9.º ano": ("portugues-3-ciclo", {g: f"portugues-{g}-ano" for g in ("7", "8", "9")}),
 }
+
+
+def basic(sslug: str, grades: tuple[str, ...], *pages: str) -> tuple[str, dict[str, list[str]]]:
+    """Provas de aferição and provas finais of the 1.º and 2.º ciclos test the years up to the prova:
+    every grade gets the pages of each named subject ("matematica" -> "matematica-<grade>-ano")."""
+    return sslug, {g: [f"{p}-{g}-ano" for p in pages] for g in grades}
+
+
+# Provas do ensino básico (2.º, 4.º, 5.º, 6.º and 8.º ano). Joint provas (Matemática e Estudo do Meio, ...) get the
+# topics of both subjects. Ciências Naturais starts in the 5.º ano, so the 4.º ano gives only Matemática.
+SUBJECTS.update({
+    "Português e Estudo do Meio 2.º ano": basic("portugues-estudo-do-meio-2-ano", ("1", "2"), "portugues", "estudo-do-meio"),
+    "Matemática e Estudo do Meio 2.º ano": basic("matematica-estudo-do-meio-2-ano", ("1", "2"), "matematica", "estudo-do-meio"),
+    "Português 4.º ano": basic("portugues-1-ciclo", ("1", "2", "3", "4"), "portugues"),
+    "Matemática 4.º ano": basic("matematica-1-ciclo", ("1", "2", "3", "4"), "matematica"),
+    "Português 5.º ano": basic("portugues-5-ano", ("4", "5"), "portugues"),
+    "Matemática 5.º ano": basic("matematica-5-ano", ("4", "5"), "matematica"),
+    "Matemática e Ciências Naturais 5.º ano": ("matematica-ciencias-5-ano", {
+        "4": ["matematica-4-ano"], "5": ["matematica-5-ano", "ciencias-naturais-5-ano"]}),
+    "História e Geografia de Portugal 5.º ano": basic("hgp-5-ano", ("5",), "historia-e-geografia-de-portugal"),
+    "Inglês 5.º ano": basic("ingles-5-ano", ("5",), "ingles"),
+    "Português 6.º ano": basic("portugues-2-ciclo", ("5", "6"), "portugues"),
+    "Matemática 6.º ano": basic("matematica-2-ciclo", ("5", "6"), "matematica"),
+    "Português 8.º ano": basic("portugues-8-ano", ("7", "8"), "portugues"),
+    "Matemática 8.º ano": basic("matematica-8-ano", ("7", "8"), "matematica"),
+    "Ciências Naturais e Físico-Química 8.º ano": basic("ciencias-fisico-quimica-8-ano", ("7", "8"), "ciencias-naturais", "fisico-quimica"),
+    "História 8.º ano": basic("historia-8-ano", ("7", "8"), "historia"),
+    "Inglês 8.º ano": basic("ingles-8-ano", ("7", "8"), "ingles"),
+})
 OUT = Path(__file__).resolve().parent.parent / "data" / "taxonomy.json"
 
 
@@ -257,22 +286,26 @@ def main() -> None:
         sslug, pages = spec if isinstance(spec, tuple) else (spec, {g: f"{spec}-{g}-ano" for g in ALL_GRADES})
         grades = {}
         for grade, page in pages.items():
-            url = f"{BASE}?slug={page}"
-            html = fetch(url)
-            p = Topics()
-            p.feed(html)
-            themes = []
-            for th in (p.themes + flat_topics(html)) or module_topics(html):
-                tid = f"{sslug}.{grade}.{slug(th['title'])}"
-                themes.append({
-                    "id": tid,
-                    "title": th["title"],
-                    "topics": [{"id": f"{tid}.{slug(t['title'])}", "title": t["title"], "items": t["items"]} for t in th["topics"]],
-                })
+            themes, urls = [], []
+            for pg in ([page] if isinstance(page, str) else page):
+                url = f"{BASE}?slug={pg}"
+                html = fetch(url)
+                p = Topics()
+                p.feed(html)
+                found = (p.themes + flat_topics(html)) or module_topics(html)
+                if not found:
+                    print(f"AVISO: {subject} {grade}.º sem temas em {url}")
+                urls.append(url)
+                for th in found:
+                    tid = f"{sslug}.{grade}.{slug(th['title'])}"
+                    themes.append({
+                        "id": tid,
+                        "title": th["title"],
+                        "topics": [{"id": f"{tid}.{slug(t['title'])}", "title": t["title"], "items": t["items"]} for t in th["topics"]],
+                    })
             if not themes:
-                print(f"AVISO: {subject} {grade}.º sem temas em {url}")
                 continue
-            grades[grade] = {"url": url, "themes": themes}
+            grades[grade] = {"url": urls[0], **({"urls": urls} if len(urls) > 1 else {}), "themes": themes}
             n = sum(len(t["topics"]) for t in themes)
             print(f"{subject} {grade}.º: {len(themes)} temas, {n} tópicos")
         assert grades, f"no themes parsed for {subject}"

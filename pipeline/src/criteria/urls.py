@@ -22,7 +22,7 @@ import httpx
 BASE = "https://www.examesnacionais.com.pt/exames-nacionais/12ano"
 
 # Suffix spellings observed across years, most common first.
-_CRITERIA_SUFFIXES = ["_Criterios", "Criterios", "-Criterios", "_criterios"]
+_CRITERIA_SUFFIXES = ["_Criterios", "Criterios", "-Criterios", "_criterios", "_Criteiros"]
 
 # Known exam-file stems per normalized subject, used when sourceUrl is absent.
 # The first stem is the most common spelling on examesnacionais.com.pt.
@@ -88,16 +88,17 @@ def parse_year_phase(metadata: dict) -> tuple[str | None, int | None]:
 def candidate_urls(metadata: dict) -> list[str]:
     """All candidate criteria PDF URLs for an exam, in probe order."""
     year, phase = parse_year_phase(metadata)
-    if not year or not phase:
-        return []
-    # The exam's own folder first (exact; FQ, BioGeo, etc. live under /11ano/),
-    # then both grade folders when the source URL is unknown.
     src = str(metadata.get("sourceUrl") or "").strip()
-    folders: list[str] = []
-    fm = re.search(r"^(.*/20\d{2}-[12]fase)/[^/]+\.pdf$", src, re.IGNORECASE)
-    if fm:
-        folders.append(fm.group(1))
+    # The exam's own folder first (exact; FQ, BioGeo, etc. live under /11ano/). Older provas of the ensino básico
+    # sit in a folder without a phase (/4ano/2008/): the exam's folder is enough for them.
+    fm = re.search(r"^(.*/20\d{2}(?:-[12]fase)?)/[^/]+\.pdf$", src, re.IGNORECASE)
+    if not fm and (not year or not phase):
+        return []
+    folders: list[str] = [fm.group(1)] if fm else []
+    # Then both secundário folders when the source URL is unknown.
     for grade_base in (BASE, BASE.replace("/12ano", "/11ano")):
+        if not year or not phase:
+            break
         folder = f"{grade_base}/{year}-{phase}fase"
         if folder not in folders:
             folders.append(folder)

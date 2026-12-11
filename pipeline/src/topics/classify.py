@@ -160,8 +160,63 @@ def load_taxonomy() -> dict:
     return json.loads(TAXONOMY_PATH.read_text(encoding="utf-8"))
 
 
+# Provas do ensino básico (2.º, 4.º, 5.º, 6.º and 8.º ano): site code (see basic_grade_code) -> taxonomy subject,
+# approximate. Codes are "<grade>-<subject>": the archive gives no reliable official code for these provas.
+BASIC = {
+    "2-pem": ("Português e Estudo do Meio 2.º ano", False), "2-mem": ("Matemática e Estudo do Meio 2.º ano", False),
+    "4-por": ("Português 4.º ano", False), "4-mat": ("Matemática 4.º ano", False),
+    "4-plnm-a2": ("Português 4.º ano", True), "4-plnm-b1": ("Português 4.º ano", True),
+    "5-por": ("Português 5.º ano", False), "5-mat": ("Matemática 5.º ano", False),
+    "5-mcn": ("Matemática e Ciências Naturais 5.º ano", False), "5-hgp": ("História e Geografia de Portugal 5.º ano", False),
+    "5-ing": ("Inglês 5.º ano", False), "5-pl2": ("Português 5.º ano", True),
+    "6-por": ("Português 6.º ano", False), "6-mat": ("Matemática 6.º ano", False),
+    "6-plnm-a2": ("Português 6.º ano", True), "6-plnm-b1": ("Português 6.º ano", True),
+    "8-por": ("Português 8.º ano", False), "8-mat": ("Matemática 8.º ano", False),
+    "8-cnfq": ("Ciências Naturais e Físico-Química 8.º ano", False), "8-his": ("História 8.º ano", False),
+    "8-ing": ("Inglês 8.º ano", False), "8-pl2": ("Português 8.º ano", True),
+}
+
+
+def basic_grade_code(exam: dict) -> str | None:
+    """Site code of a prova of the 2.º, 4.º, 5.º, 6.º or 8.º ano, from the archive path
+    (/<grade>ano/<year>[-<phase>fase]/<file>.pdf). None for any other exam and for the practical provas
+    (Educação Física, artes, TIC), which have no written questions. Same rule as basicGradeCode in
+    src/lib/siteExport/subjects.ts; both are tested with tests/fixtures/basic_grade_codes.json."""
+    src = str((exam.get("metadata") or {}).get("sourceUrl") or exam.get("sourceUrl") or "")
+    m = re.search(r"/([24568])ano/(\d{4})", src, re.I)
+    if not m:
+        return None
+    grade, year = m.group(1), int(m.group(2))
+    name = _plain(src.rsplit("/", 1)[-1])
+    if grade == "2":
+        short = "pem" if "portug" in name else "mem" if "matem" in name else None
+    elif "materna" in name:
+        lvl = re.search(rf"(?<!\d){grade}([34])(?!\d)", name)
+        # The 6.º ano 2012 files carry no level; from 2013 a plain file sits next to the "-64" one, so it is A2.
+        short = (f"plnm-{'a2' if lvl.group(1) == '3' else 'b1'}" if lvl
+                 else "plnm-a2" if grade == "6" and year >= 2013 else None)
+    elif "segunda" in name:
+        short = "pl2"
+    elif grade in "58" and "ciencias" in name:
+        short = "mcn" if grade == "5" else "cnfq"
+    elif "matem" in name or re.search(r"(^|[^a-z])mat([^a-z]|$)", name):
+        short = "mat"
+    elif "histor" in name and grade in "58":
+        short = "hgp" if grade == "5" else "his"
+    elif "ingles" in name and grade in "58":
+        short = "ing"
+    elif "port" in name:
+        short = "por"
+    else:
+        short = None
+    return f"{grade}-{short}" if short else None
+
+
 def exam_subject(exam: dict) -> tuple[str | None, bool]:
     md = exam.get("metadata") or {}
+    basic = basic_grade_code(exam)
+    if basic:
+        return BASIC[basic]
     ninth = ninth_grade_code(exam)
     if ninth:
         return NINTH[ninth]
