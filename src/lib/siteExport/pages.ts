@@ -302,7 +302,7 @@ ${inc("rodape.php")}
     description: `Pratica ${roundedQ} exercícios de exames nacionais com soluções e critérios de classificação. Escolhe a disciplina${nextExams ? ` e prepara-te para os exames de ${nextExams}` : ""}.`,
     crumbs: [["Exames Nacionais", "/"], ["Exercícios", B]],
     body: `<section class="ex-hero ex-hero-home">
-  <span class="ex-deco ex-deco-sun" aria-hidden="true"></span><span class="ex-deco ex-deco-ring" aria-hidden="true"></span>
+  <span class="ex-hero-bg" aria-hidden="true"><span class="ex-deco ex-deco-sun"></span><span class="ex-deco ex-deco-ring"></span></span>
   <div class="ex-wrap ex-hero-home-grid">
     <div class="ex-hero-main">
       <p class="ex-eyebrow">Exames nacionais${firstYear ? ` · arquivo ${firstYear}–${latestYear}` : ""}</p>
@@ -366,7 +366,7 @@ ${afterBand()}`,
         `Exercícios ${W.ofMany} do ${g}.º ano em ${list.length} disciplinas, como ${list.slice(0, 4).map((s) => s.subject.name).join(", ")}. Com soluções e critérios oficiais.`,
         `Exercícios ${W.ofMany} do ${g}.º ano em ${list.length} disciplinas, por tema e por ${W.noun}, com soluções e critérios oficiais.`),
       crumbs: [["Exames Nacionais", "/"], ["Exercícios", B], [`${g}.º ano`, gradeUrl(g)]],
-      body: `<header class="ex-hero ex-hero-sm"><span class="ex-deco ex-deco-sun" aria-hidden="true"></span><div class="ex-wrap">{{BACK}}
+      body: `<header class="ex-hero ex-hero-sm"><span class="ex-hero-bg" aria-hidden="true"><span class="ex-deco ex-deco-sun"></span></span><div class="ex-wrap">{{BACK}}
   <p class="ex-eyebrow">${esc(W.many.replace(/^./, (c) => c.toUpperCase()))} · ${g}.º ano</p>
   <h1>Exercícios de ${W.many} do ${g}.º ano</h1>
   <p class="ex-lead">${esc(gradeBlurb(g))} Escolhe a disciplina.</p>
@@ -467,7 +467,7 @@ ${afterBand()}`,
       description: fit(DESC_MAX, `Pratica ${nf(st.questions)} exercícios de ${W.many} de ${subject.name}${code ? ` (Prova ${code})` : ""}${st.from ? `, de ${st.from === st.to ? st.from : `${st.from} a ${st.to}`}` : ""}, ${withQ.length ? `organizados em ${withQ.length} temas, ` : ""}com soluções e critérios oficiais de classificação.`,
         `Pratica ${nf(st.questions)} exercícios de ${W.many} de ${subject.name}, com soluções e critérios oficiais de classificação.`),
       crumbs: crumbsS,
-      body: `<header class="ex-hero ex-hero-subject" style="--c:${subject.color}"><div class="ex-wrap ex-hero-grid">
+      body: `<header class="ex-hero ex-hero-subject" style="--c:${subject.color}"><span class="ex-hero-bg" aria-hidden="true"></span><div class="ex-wrap ex-hero-grid">
   <div>{{BACK}}
     <p class="ex-kicker">${code ? `Prova ${esc(code)} · ` : ""}${grade}.º ano</p>
     <h1>Exercícios de ${esc(subject.name)} – ${grade}.º ano</h1>
@@ -529,7 +529,7 @@ ${afterBand()}`,
           `Pratica ${plural(t.entries.length, "exercício", "exercícios")} de ${lower} de ${subject.name} (${t.grade}.º ano), ${W.ofMany}, com soluções e critérios oficiais.`,
           `${plural(t.entries.length, "exercício", "exercícios")} de ${W.many} de ${subject.name}, ${t.grade}.º ano: ${lower}.`),
         crumbs: [...crumbsS, [t.title, t.url]],
-        body: `<header class="ex-hero ex-hero-subject ex-hero-sm" style="--c:${subject.color}"><div class="ex-wrap">{{BACK}}
+        body: `<header class="ex-hero ex-hero-subject ex-hero-sm" style="--c:${subject.color}"><span class="ex-hero-bg" aria-hidden="true"></span><div class="ex-wrap">{{BACK}}
   <p class="ex-kicker">${esc(subject.name)} · ${esc(t.theme)}</p>
   <h1>Exercícios de ${esc(t.title)} – ${sharedTopicNames.has(`${t.title}|${t.grade}`) ? `${esc(subject.name)}, ` : ""}${t.grade}.º ano</h1>
   <ul class="ex-stats"><li><b>${t.entries.length}</b> ${t.entries.length === 1 ? "exercício" : "exercícios"}</li><li>Saiu em <b>${ts.exams}</b> de ${s.papers.length} ${W.nouns}</li>${ts.last ? `<li>Última vez: <b>${esc(ts.last)}</b></li>` : ""}</ul>
@@ -571,7 +571,7 @@ ${afterBand()}`,
         description: fit(DESC_MAX, `Resolve as ${e.questions.length} perguntas ${K.of} de ${name}${code ? ` (Prova ${code})` : ""}, com a resposta e os critérios oficiais de classificação.`,
           `Resolve as ${e.questions.length} perguntas ${K.of} de ${name}, com a resposta e os critérios oficiais.`),
         crumbs: [...crumbsS, [`${p.year} ${phaseName(p.phase).toLowerCase()}`, url]],
-        body: `<header class="ex-hero ex-hero-subject ex-hero-sm" style="--c:${subject.color}"><div class="ex-wrap">{{BACK}}
+        body: `<header class="ex-hero ex-hero-subject ex-hero-sm" style="--c:${subject.color}"><span class="ex-hero-bg" aria-hidden="true"></span><div class="ex-wrap">{{BACK}}
   <p class="ex-kicker">${code ? `Prova ${esc(code)} · ` : ""}${grade}.º ano</p>
   <h1>${K.one} de ${esc(name)}</h1>
   <ul class="ex-stats"><li><b>${e.questions.length}</b> perguntas</li>${inExam.length ? `<li><b>${inExam.length}</b> temas</li>` : ""}</ul>
@@ -600,7 +600,7 @@ ${afterBand()}`,
     title: "Pesquisar temas e exames | Exames Nacionais",
     description: "Pesquisa temas, disciplinas e exames nacionais.",
     crumbs: [["Exames Nacionais", "/"], ["Exercícios", B], ["Pesquisa", `${B}pesquisa/`]],
-    body: `<header class="ex-hero ex-hero-sm"><span class="ex-deco ex-deco-sun" aria-hidden="true"></span><div class="ex-wrap"><p class="ex-eyebrow">Exames nacionais · pesquisa</p><h1>Pesquisar</h1>${searchBox("Tema, disciplina ou exame…", "", true)}</div></header>
+    body: `<header class="ex-hero ex-hero-sm"><span class="ex-hero-bg" aria-hidden="true"><span class="ex-deco ex-deco-sun"></span></span><div class="ex-wrap"><p class="ex-eyebrow">Exames nacionais · pesquisa</p><h1>Pesquisar</h1>${searchBox("Tema, disciplina ou exame…", "", true)}</div></header>
 <div class="ex-wrap"><ol class="ex-search-page" data-search-page></ol></div>`,
   }));
 

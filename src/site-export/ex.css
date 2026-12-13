@@ -65,7 +65,9 @@ body { margin: 0; background: #fff; }
 .ex-back:hover { opacity: 1; color: var(--dv-pink) !important; }
 
 /* ---------- hero: mint band with the yellow sun and the dashed ring ---------- */
-.ex-hero { position: relative; overflow: hidden; background: var(--dv-mint); color: var(--dv-ink); padding: 56px 0 60px; }
+.ex-hero { position: relative; z-index: 3; background: var(--dv-mint); color: var(--dv-ink); padding: 56px 0 60px; }
+/* The decoration is clipped by its own layer, not by the hero: the search suggestions must overflow the hero. */
+.ex-hero-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .ex-hero > .ex-wrap { position: relative; }
 .ex-deco { position: absolute; border-radius: 50%; pointer-events: none; }
 .ex-deco-sun { width: 340px; height: 340px; background: var(--dv-yellow); right: -110px; top: -140px; }
@@ -78,7 +80,7 @@ body { margin: 0; background: #fff; }
 .ex-lead { font-size: 19px; line-height: 1.6; font-weight: 600; max-width: 680px; margin: 0; }
 /* subject, topic and exam pages: the subject's colour as a thin stripe over the mint band */
 .ex-hero-subject { border-top: 6px solid var(--c); }
-.ex-hero-subject::before { content: ""; position: absolute; width: 240px; height: 240px; border-radius: 50%; background: var(--dv-yellow); right: -90px; top: -120px; pointer-events: none; }
+.ex-hero-subject .ex-hero-bg::before { content: ""; position: absolute; width: 240px; height: 240px; border-radius: 50%; background: var(--dv-yellow); right: -90px; top: -120px; pointer-events: none; }
 .ex-hero-grid { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center; }
 .ex-hero-ico { display: grid; place-items: center; width: 132px; height: 132px; border-radius: 28px; background: var(--dv-ink); color: var(--dv-mint); transform: rotate(-3deg); }
 .ex-hero-ico .ex-i { width: 64px; height: 64px; }

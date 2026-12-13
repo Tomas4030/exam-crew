@@ -5,6 +5,7 @@ import { getJobs } from "@/lib/storage";
 import { normalizeExamForExport } from "@/lib/examExport";
 import { examSubject, phaseLabel } from "@/lib/subject";
 import { checkedTotal } from "./stats";
+import { keyRowForVersion } from "./keyRow";
 import { basicGradeCode, examCodeOf, ExamKind, examKindOf, fallbackSubject, ninthGradeCode, SiteSubject, siteSubjectNames, slugify, subjectByExamCode } from "./subjects";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -194,7 +195,7 @@ function toExam(job: AnyObj, raw: AnyObj, criteria: AnyObj | null): Exam | null 
       figures: figures(q, raw, job.id, assets),
       topics: topicsOk ? (q.topics || []).filter((t: AnyObj) => t && t.id) : [],
       answer: item ? onlyVersion(String(item.answer || ""), version) : "",
-      criterion: item ? criterionForVersion(String(item.rawText || ""), version, !!item.answer) : "",
+      criterion: item ? criterionForVersion(String(item.rawText || ""), version, !!item.answer, onlyVersion(String(item.answer || ""), version)) : "",
       criterionPoints: item?.points ? String(item.points) : "",
       page: Number(q.sourcePage) || 0,
       needsContext: false,
@@ -235,8 +236,9 @@ const VERSION_TEST = /vers[aã]o\s*[12](?!\d)/i;
  * A short criterion that still names both versions (a key table) is only the key, which the answer
  * already gives, so it is left out; a long one is kept as it is.
  */
-export function criterionForVersion(text: string, version: string, hasAnswer: boolean): string {
-  if (!VERSION_TEST.test(text)) return text;
+export function criterionForVersion(text: string, version: string, hasAnswer: boolean, answer = ""): string {
+  // A labelled table ("Versão 1 | Versão 2") is handled below, column by column.
+  if (!VERSION_TEST.test(text)) return keyRowForVersion(text, version, answer);
   const mine = version === "2" ? "2" : "1";
   const other = mine === "1" ? "2" : "1";
   // A key table can't be cut by columns ("ITEM | VERSÃO 1 | VERSÃO 2 | PONTUAÇÃO", or one cell per line):
