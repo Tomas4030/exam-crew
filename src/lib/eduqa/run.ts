@@ -686,12 +686,18 @@ async function syncRun(id: string) {
     }
   });
 
+  // A restart between the extraction and the criteria step leaves exams without criteria: build them now, several
+  // at once (one by one, a restart with dozens of them in flight held the whole run for half an hour).
+  const parallel = (await getRun(id))?.parallel || 4;
+  const missing = finished.filter(({ job }) =>
+    !existsSync(path.join(OUTPUT, `${job.id}.criteria.json`)) && !job.criteriaError && job.criteriaPdfPath && existsSync(job.criteriaPdfPath));
+  for (let i = 0; i < missing.length; i += parallel) {
+    await Promise.all(missing.slice(i, i + parallel).map(async ({ job }) => {
+      const r = await runCriteria(job.id, { pdfPath: job.criteriaPdfPath! }).catch((e) => ({ success: false, error: String(e) }));
+      await updateJob(job.id, { criteriaError: r.success ? undefined : ("error" in r && r.error) || "Critérios falharam" });
+    }));
+  }
   for (const { item, job } of finished) {
-    // A restart between the extraction and the criteria step leaves the exam without criteria: build them now.
-    if (!existsSync(path.join(OUTPUT, `${job.id}.criteria.json`)) && !job.criteriaError && job.criteriaPdfPath && existsSync(job.criteriaPdfPath)) {
-      const r = await runCriteria(job.id, { pdfPath: job.criteriaPdfPath });
-      await updateJob(job.id, { criteriaError: r.success ? undefined : r.error || "Critérios falharam" });
-    }
     const v = validateJob(job.id);
     await changeRun(id, (run) => {
       const it = run.items.find((i) => i.unit === item.unit);
