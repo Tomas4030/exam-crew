@@ -204,9 +204,10 @@ function instructions(root: string, origin: string, base: string, onlyChanges: b
   if (packedFormat) lines.push(`   Deve responder "Páginas verificadas: N. Com problemas: 0." e "Acesso direto a _app/: bloqueado."`);
   lines.push(
     "",
-    "Para voltar atrás: faz uma exportação COMPLETA (\"Download site de exercícios\", ou \"Site (formato antigo)\" para",
-    "as páginas estáticas), envia-a, abre o _aplicar.php dela e confirma o envio. Não uses um ZIP de \"só alterações\"",
-    "para voltar atrás: só tem parte do site, e reenviar um ZIP antigo não muda a referência da aplicação.",
+    "Para voltar atrás: faz uma exportação COMPLETA (abre http://localhost:3000/api/exams/export-site na aplicação, ou",
+    "/api/exams/export-site?formato=estatico para as páginas estáticas), envia-a, abre o _aplicar.php dela e confirma o",
+    "envio. Não uses um ZIP de \"Exportar site (alterações)\" para voltar atrás: só tem parte do site, e reenviar um ZIP antigo não",
+    "muda a referência da aplicação.",
     "",
     `3. Na aplicação, carrega em "Confirmar envio do site": esta exportação passa a ser a referência da próxima exportação de alterações.`,
     "   Se não abriste o _aplicar.php, diz que não quando a aplicação perguntar: os ficheiros a apagar voltam na próxima exportação.",

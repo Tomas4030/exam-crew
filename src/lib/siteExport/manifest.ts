@@ -251,7 +251,7 @@ if ($list === false) { @unlink(__FILE__); exit("Não encontrei _apagar.txt.\\n")
 $ok = 0; $fail = 0; $dirs = array();
 foreach ($list as $rel) {
   $rel = trim($rel);
-  if ($rel === '' || !preg_match('#^[A-Za-z0-9_./-]+$#', $rel) || strpos($rel, '..') !== false || $rel[0] === '/') { $fail++; echo "ignorado: $rel\\n"; continue; }
+  if ($rel === '' || !preg_match('#^[A-Za-z0-9_./~-]+$#', $rel) || strpos($rel, '..') !== false || $rel[0] === '/') { $fail++; echo "ignorado: $rel\\n"; continue; }
   $f = realpath($root . '/' . $rel);
   if ($f === false || !is_file($f)) continue; // já não existe
   if (strpos($f, $root . DIRECTORY_SEPARATOR) !== 0) { $fail++; echo "fora da pasta: $rel\\n"; continue; }

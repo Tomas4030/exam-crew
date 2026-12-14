@@ -924,7 +924,7 @@ Copia o conteúdo desta pasta para ${opt.base} no servidor (${opt.origin}${opt.b
 Ao publicar uma versão nova
 - Segue o INSTRUCOES-envio.txt que vem ao lado desta pasta no ZIP: diz o que enviar e, se houver ficheiros que
   deixaram de existir, como os apagar com o _aplicar.php (uma vez, com a chave). Sem isso continuam acessíveis.
-- Depois confirma o envio na aplicação: a exportação "Só alterações" seguinte traz só o que mudou desde então.
+- Depois confirma o envio na aplicação: o botão "Exportar site (alterações)" passa a trazer só o que mudou desde então.
 - Se existir outra área de exercícios no site (por exemplo /exercicios-exames/), aponta os links do
   menu e da página inicial para ${opt.base} e redireciona (301) só as páginas que têm equivalente aqui.
   Não redireciones as do ensino básico, que esta área não cobre.

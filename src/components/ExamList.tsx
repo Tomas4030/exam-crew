@@ -271,7 +271,7 @@ export default function ExamList() {
       </section>
 
       <section className="rounded-lg border border-[#dce5f2] bg-white p-5 shadow-[0_18px_55px_rgba(25,45,78,0.05)]">
-        <div className="flex flex-col gap-4 xl:flex-row xl:items-center">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <label className="relative min-w-0 flex-1">
             <SearchIcon />
             <input
@@ -281,42 +281,39 @@ export default function ExamList() {
               placeholder="Pesquisar por nome do ficheiro..."
             />
           </label>
-          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-12 rounded-md border border-[#dce5f2] bg-white px-4 text-sm text-[#3d4965]">
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-12 shrink-0 rounded-md border border-[#dce5f2] bg-white px-4 text-sm text-[#3d4965]">
             <option value="all">Todos os estados</option>
             {Object.keys(statusLabels).map((status) => (
               <option key={status} value={status}>{statusLabels[status]}</option>
             ))}
           </select>
-          <select value={subjectFilter} onChange={(event) => setSubjectFilter(event.target.value)} className="h-12 rounded-md border border-[#dce5f2] bg-white px-4 text-sm text-[#3d4965]">
+          <select value={subjectFilter} onChange={(event) => setSubjectFilter(event.target.value)} className="h-12 shrink-0 rounded-md border border-[#dce5f2] bg-white px-4 text-sm text-[#3d4965]">
             <option value="all">Todas as disciplinas</option>
             {subjects.map((subject) => (
               <option key={subject} value={subject}>{subject}</option>
             ))}
           </select>
-          <div className="hidden h-10 w-px bg-[#dce5f2] xl:block" />
-          <a href="/api/exams/export-all" download className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#0b66f6] px-5 text-sm font-semibold text-[#0b66f6] transition hover:bg-[#eef5ff]">
-            <DownloadIcon /> Download todos
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-[#eef2f8] pt-4">
+          <a href="/api/exams/export-all" download title="Todos os exames: os JSON e as imagens" className="inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-semibold transition border border-[#0b66f6] text-[#0b66f6] hover:bg-[#eef5ff]">
+            <DownloadIcon /> Download todos (JSON + imagens)
           </a>
-          <a href="/api/exams/export-site" title="Site de exercícios pronto a copiar para examesnacionais.com.pt/exercicios/" className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#0b66f6] px-5 text-sm font-semibold text-[#0b66f6] transition hover:bg-[#eef5ff]">
-            <DownloadIcon /> Download site de exercícios
-          </a>
+          <div className="hidden h-8 w-px bg-[#dce5f2] sm:block" />
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a ZIP download, not a page */}
-          <a href="/api/exams/export-site?mode=alteracoes" title="Só os ficheiros novos ou alterados desde o último envio confirmado, com a lista do que apagar" className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#0b66f6] px-5 text-sm font-semibold text-[#0b66f6] transition hover:bg-[#eef5ff]">
-            <DownloadIcon /> Só alterações do site
+          <a href="/api/exams/export-site?mode=alteracoes" title="ZIP para examesnacionais.com.pt/exercicios/: só o que mudou desde o último envio confirmado (o site inteiro se ainda não houver nenhum)" className="inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-semibold transition bg-[#0b66f6] text-white hover:bg-[#0052df]">
+            <DownloadIcon /> Exportar site (alterações)
           </a>
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a ZIP download, not a page */}
-          <a href="/api/exams/export-site?formato=estatico" title="Formato antigo: cada página com o HTML inteiro no index.php (alternativa e para voltar atrás)" className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#dce5f2] bg-white px-5 text-sm font-semibold text-[#3d4965] transition hover:bg-[#f4f7fb]">
-            <DownloadIcon /> Site (formato antigo)
-          </a>
-          <button type="button" onClick={confirmSiteUpload} title="Depois de enviares o último ZIP do site para o servidor" className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#dce5f2] bg-white px-5 text-sm font-semibold text-[#3d4965] transition hover:bg-[#f4f7fb]">
+          <button type="button" onClick={confirmSiteUpload} title="Depois de enviares o ZIP do site para o servidor e abrires o _aplicar.php" className="inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-semibold transition border border-[#dce5f2] bg-white text-[#3d4965] hover:bg-[#f4f7fb]">
             Confirmar envio do site
           </button>
-          <button type="button" disabled={!selectedExportableCount || downloading} onClick={downloadSelected} className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#0b66f6] px-5 text-sm font-semibold text-white transition hover:bg-[#0052df] disabled:cursor-not-allowed disabled:bg-[#b8c5d8]">
-            <DownloadIcon /> {downloading ? "A preparar..." : `Download selecionados (${selectedExportableCount})`}
-          </button>
-          <button type="button" disabled={!selectedCount || deleting} onClick={deleteSelected} className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-red-300 bg-white px-5 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-[#dce5f2] disabled:text-[#9aa7bb]">
-            <TrashIcon /> {deleting ? "A apagar..." : `Apagar selecionados (${selectedCount})`}
-          </button>
+          <div className="ml-auto flex flex-wrap items-center gap-3">
+            <button type="button" disabled={!selectedExportableCount || downloading} onClick={downloadSelected} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-semibold transition border border-[#0b66f6] text-[#0b66f6] hover:bg-[#eef5ff] disabled:cursor-not-allowed disabled:border-[#dce5f2] disabled:text-[#9aa7bb] disabled:hover:bg-transparent">
+              <DownloadIcon /> {downloading ? "A preparar..." : `Download selecionados (${selectedExportableCount})`}
+            </button>
+            <button type="button" disabled={!selectedCount || deleting} onClick={deleteSelected} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md px-4 text-sm font-semibold transition border border-red-300 bg-white text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:border-[#dce5f2] disabled:text-[#9aa7bb] disabled:hover:bg-transparent">
+              <TrashIcon /> {deleting ? "A apagar..." : `Apagar selecionados (${selectedCount})`}
+            </button>
+          </div>
         </div>
       </section>
 
