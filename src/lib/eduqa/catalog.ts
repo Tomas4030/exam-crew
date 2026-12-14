@@ -75,6 +75,8 @@ export interface EduqaUnit {
   otherVersions: UnitDoc[];
   /** The paper is only on the digital platform. */
   digitalUrl?: string;
+  /** The prova's audio (MP3 tracks of the listening items), version 1 when it comes per version. */
+  audio?: UnitDoc[];
   /** Why the unit is not processed (practical prova, no paper in the archive …). */
   skip?: string;
   /** Sort key: secundário first (12.º → 10.º), then 9.º → 1.º; newest year first; phases in order. */
@@ -204,6 +206,18 @@ function isCriteria(x: string): boolean {
 
 const doc = (d: RawDoc): UnitDoc => ({ label: d.x, key: d.k, url: archiveUrl(d.k), size: d.t });
 
+/**
+ * The MP3 tracks of a prova ("Áudio", "Áudio – Faixa 2 – Versão 1"), in track order. Version 2 tracks are left out
+ * when version 1 has its own (the site shows version 1); zipped audio and the adapted prova's script are not tracks.
+ */
+export function audioDocs(list: RawDoc[]): UnitDoc[] {
+  const mp3 = list.filter((d) => /^[áa]udio\b/i.test(d.x.trim()) && /\.mp3$/i.test(d.k.replace(/[?#].*$/, "")));
+  const v = (d: RawDoc) => d.x.match(/vers[ãa]o\s*(\d)/i)?.[1] || "";
+  const hasV1 = mp3.some((d) => v(d) === "1");
+  const track = (d: RawDoc) => +(d.x.match(/faixa\s*(\d+)/i)?.[1] || 0);
+  return mp3.filter((d) => !hasV1 || v(d) !== "2").sort((a, b) => track(a) - track(b) || a.k.localeCompare(b.k)).map(doc);
+}
+
 const KIND_OF_GROUP: Record<string, UnitKind> = {
   "Provas Finais do Ensino Básico": "final",
   "Provas de Aferição": "afericao",
@@ -311,6 +325,7 @@ export function buildUnits(docs: RawDoc[]): EduqaUnit[] {
         criteriaV2: criteriaV2 ? doc(criteriaV2) : undefined,
         otherVersions: others.map(doc),
         digitalUrl: !papers.length && digital ? digital.u : undefined,
+        audio: audioDocs(list),
         skip: unitSkip,
         priority: priorityOf(grade, year, phase),
       });

@@ -36,7 +36,7 @@ export function auditSite(files: SiteFile[], papers: Paper[], base: string, orig
   }
 
   // The pages' HTML: audited before packing (packed.ts), so the checks see exactly what the server will print.
-  const pages = files.filter((f): f is SiteFile & { content: string } => typeof f.content === "string" && /(^|\/)index\.php$/.test(f.name) && !f.name.startsWith("_inc/") && !f.name.startsWith("_app/"));
+  const pages = files.filter((f): f is SiteFile & { content: string } => typeof f.content === "string" && !f.redirect && /(^|\/)index\.php$/.test(f.name) && !f.name.startsWith("_inc/") && !f.name.startsWith("_app/"));
   const urlOf = (name: string) => base + name.replace(/index\.php$/, "");
   const exists = (u: string) => {
     const rel = decodeURI(u.slice(base.length)).replace(/[?#].*$/, "");
@@ -99,7 +99,8 @@ export function auditSite(files: SiteFile[], papers: Paper[], base: string, orig
   const urls = pages.map((p) => urlOf(p.name)).sort();
   const prev = readLast();
   const before = new Set(prev?.urls || []);
-  const now = new Set(urls);
+  // A moved page redirects (301) to its new address: its URL still answers, so it is not lost.
+  const now = new Set([...urls, ...files.filter((f) => f.redirect).map((f) => urlOf(f.name))]);
   const removed = prev ? prev.urls.filter((u) => !now.has(u)) : [];
   const added = prev ? urls.filter((u) => !before.has(u)) : [];
   if (removed.length) warnings.push(`${removed.length} URL(s) publicados na exportação anterior deixaram de existir (ver changes.removed)`);

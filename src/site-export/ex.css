@@ -149,7 +149,8 @@ body { margin: 0; background: #fff; }
 /* ---------- catalogue: filters on the left, subjects by school year on the right ---------- */
 .ex-catalog { background: #fff; padding: 64px 0 80px; }
 .ex-catalog-grid { display: flex; flex-wrap: wrap; gap: 48px; align-items: flex-start; }
-.ex-fside { flex: 1 1 240px; max-width: 280px; min-width: 0; position: sticky; top: 24px; }
+/* Sticky, and never taller than the screen: what is below the filters scrolls inside it. */
+.ex-fside { flex: 1 1 240px; max-width: 280px; min-width: 0; position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 4px; }
 .ex-fside .ex-eyebrow { font-size: 13px; margin-bottom: 12px; }
 .ex-flabel { margin: 0 0 10px; font-size: 14px; font-weight: 700; }
 .ex-fchips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
@@ -175,14 +176,10 @@ body { margin: 0; background: #fff; }
 .ex-row-name { flex: 1 1 240px; min-width: 0; }
 .ex-row-name strong { display: block; font-size: 18px; font-weight: 800; line-height: 1.3; }
 .ex-row-name small { display: block; margin-top: 4px; font-size: 14px; color: var(--dv-muted); }
-.ex-row-count { flex: 1 1 200px; min-width: 160px; max-width: 280px; }
-.ex-row-n { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
-.ex-row-n b { font-weight: 800; }
-.ex-row-n span { color: var(--dv-muted); }
-.ex-row-bar { display: block; height: 8px; background: var(--dv-divider); border-radius: 999px; overflow: hidden; }
-.ex-row-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--dv-teal); }
-.ex-row-g12 .ex-row-bar > span { background: var(--dv-pink); }
-.ex-row-g9 .ex-row-bar > span { background: var(--dv-mint); }
+/* "401 exercícios" */
+.ex-row-count { flex: 0 1 auto; min-width: 130px; text-align: right; font-size: 15px; color: var(--dv-muted); }
+.ex-row-count b { font-family: var(--dv-display); font-weight: 900; font-size: 22px; color: var(--dv-ink); }
+.ex-row-code-long b { font-size: 18px; line-height: 1.2; }
 .ex-go { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; border: 2px solid var(--dv-ink); display: grid; place-items: center; transition: background .15s, color .15s; }
 .ex-row:hover .ex-go { background: var(--dv-pink); border-color: var(--dv-pink); color: #fff; }
 .ex-empty { margin: 0; padding: 32px; background: var(--dv-surface-alt); border-radius: 20px; font-size: 16px; }
@@ -232,6 +229,14 @@ body { margin: 0; background: #fff; }
 .ex-topic strong { flex: 1; font-size: 17px; font-weight: 800; line-height: 1.3; }
 .ex-topic .ex-topic-theme { font-size: 11px; font-weight: 800; color: var(--dv-pink); text-transform: uppercase; letter-spacing: 1px; line-height: 1.3; }
 .ex-topic span { color: var(--ex-muted); font-size: 14px; }
+.ex-h1-note { font-size: .55em; font-weight: 700; white-space: nowrap; opacity: .8; }
+/* Audio of the listening items (official archive files) */
+.ex-audio { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 18px; }
+.ex-audio-track { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: var(--dv-surface-alt); border-radius: 16px; padding: 10px 14px; }
+.ex-audio-track > span { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 15px; min-width: 80px; }
+.ex-audio-track audio { flex: 1 1 260px; max-width: 100%; height: 40px; }
+.ex-audio-box h2 { display: flex; align-items: center; gap: 10px; font-size: 22px; margin: 0 0 6px; }
+.ex-audio-box .ex-audio { margin-bottom: 0; }
 .ex-note { background: var(--dv-mint-tint); font-size: 15px; border-radius: 16px; padding: 14px 18px; color: var(--dv-ink); margin: 18px 0; }
 
 /* exams by year */
@@ -385,7 +390,7 @@ body { margin: 0; background: #fff; }
   .ex-subject { grid-template-columns: 1fr; gap: 28px; }
   .ex-side, .ex-main { grid-column: 1; grid-row: auto; }
   .ex-side { position: static; max-height: none; }
-  .ex-fside { position: static; max-width: none; }
+  .ex-fside { position: static; max-width: none; max-height: none; overflow: visible; padding-right: 0; }
 }
 @media (max-width: 720px) {
   .ex-wrap { padding: 0 20px; }
@@ -403,7 +408,8 @@ body { margin: 0; background: #fff; }
   .ex-row-code { flex-basis: 56px; width: 56px; }
   .ex-row-code b { font-size: 24px; }
   .ex-row-name { flex: 1 1 0; }
-  .ex-row-count { flex-basis: 100%; max-width: none; }
+  .ex-row-count { flex-basis: 100%; max-width: none; text-align: left; padding-left: 72px; }
+  .ex-row-code-long b { font-size: 15px; }
   .ex-go { display: none; }
   .ex-search-btn { flex: 1 1 100%; }
   .ex-guide { padding: 2px 16px 12px; }

@@ -1,11 +1,11 @@
-<?php /* Cabeçalho do layout novo (2026-12): logótipo e menu. "Arquivo" fica marcado e abre os anos de escolaridade. */ ?>
+<?php /* Cabeçalho do layout novo (2026-12): logótipo (página inicial do site) e menu ("Home": início dos exercícios). "Arquivo" fica marcado e abre os anos de escolaridade. */ ?>
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-K6HC36K" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <a class="ex-sr dv-skip" href="#conteudo">Saltar para o conteúdo</a>
 <header class="dv-head">
   <div class="dv-head-in">
     <a class="dv-logo" href="/" title="Exames Nacionais — Ginásios da Educação Da Vinci"><img src="/images/weblogoblue-dv-200-01.svg" alt="Ginásios da Educação Da Vinci" width="170" height="47"></a>
     <nav class="dv-nav" aria-label="Principal">
-      <a href="/">Home</a>
+      <a href="{{BASE}}">Home</a>
       <details class="dv-drop dv-on">
         <summary>Arquivo</summary>
         <ul>

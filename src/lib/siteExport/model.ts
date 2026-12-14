@@ -1,4 +1,6 @@
 import { parseGuide, type Guide } from "./guides";
+import { buildUnits, type EduqaUnit, type RawDoc } from "@/lib/eduqa/catalog";
+import { readLatestUnits } from "@/lib/eduqa/latestStore";
 import fs from "fs";
 import path from "path";
 import { getJobs } from "@/lib/storage";
@@ -63,11 +65,15 @@ export interface Exam {
   questions: Question[];
   sourceUrl: string;
   criteriaUrl: string;
+  /** The prova's audio from the official archive (listening items), played from there: never shipped. */
+  audio: { label: string; url: string }[];
   /** Official total (200) when the items' points add up to it; 0 when they do not (missing or alternative items). */
   pointsTotal: number;
   /** Asset files to ship: path inside the exam folder → absolute path on disk. */
   assets: Map<string, string>;
   createdAt: string;
+  /** Slug of the subject page this exam was on before its name was unified (sameNameForSameCode): redirected. */
+  formerSlug?: string;
   // filled by linkPapers
   paperId?: string;
   slug?: string;
@@ -105,9 +111,67 @@ export async function loadSiteData() {
     const exam = toExam(job as AnyObj, raw, criteria);
     if (exam && exam.questions.length) exams.push(exam);
   }
-  const papers = linkPapers(exams);
+  dropEmptyQuestions(exams);
+  sameNameForSameCode(exams);
+  attachAudio(exams, await readLatestUnits().catch(() => []));
+  const papers = linkPapers(exams.filter((e) => e.questions.length));
   const taxonomy = loadTaxonomy();
   return { papers, taxonomy, concepts: loadConcepts(taxonomy), guides: loadGuides(taxonomy) };
+}
+
+/**
+ * A question the extraction left empty (no statement, figure, parts or option text: 9.º ano Português 2023, 1.ª fase)
+ * is not published; an exam left without questions is not either (to be reprocessed). Logged for the export.
+ */
+function dropEmptyQuestions(exams: Exam[]) {
+  for (const e of exams) {
+    const empty = e.questions.filter((q) => !String(q.statement || "").trim() && !q.figures.length && !q.parts?.length
+      && q.options.every((o) => !String(o.text || "").trim() && !o.image));
+    if (!empty.length) continue;
+    e.questions = e.questions.filter((q) => !empty.includes(q));
+    console.warn(`[site-export] ${e.subject.name} ${e.grade}.º ${e.year} ${e.phase} (${e.key}): ${empty.length} pergunta(s) vazia(s) não publicada(s)${e.questions.length ? "" : " — a prova fica de fora: reprocessa-a"}.`);
+  }
+}
+
+/**
+ * Old exams (1997–2008) the subject table does not know are named from the job's label, which is spelled several
+ * ways for one prova ("História de Arte" / "História da Arte", four spellings of IDES, "Geografia A" for 119 in 1999):
+ * each would be a subject page of its own. Within a grade, a code keeps the name most of its exams have.
+ */
+function sameNameForSameCode(exams: Exam[]) {
+  const byCode = new Map<string, Exam[]>();
+  for (const e of exams) {
+    if (e.subject.code || !/^\d{3}$/.test(e.code)) continue;
+    const k = `${e.grade}|${e.code}`;
+    (byCode.get(k) || byCode.set(k, []).get(k)!).push(e);
+  }
+  for (const list of byCode.values()) {
+    const count = new Map<string, number>();
+    for (const e of list) count.set(e.subject.name, (count.get(e.subject.name) || 0) + 1);
+    const best = [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].length - b[0].length)[0][0];
+    const subject = list.find((e) => e.subject.name === best)!.subject;
+    for (const e of list) if (e.subject.name !== best) { e.formerSlug = e.subject.slug; e.subject = subject; }
+  }
+}
+
+/**
+ * Audio of the listening items, from the EduQA archive's index (data/eduqa/catalog.json, kept by the EduQA runs).
+ * Matched by grade, year, site code and phase, as the runs identify a prova. No index, no audio: nothing else changes.
+ * `latest`: provas eduqa.pt published before the archive has them (latestStore), whose audio is linked there.
+ */
+function attachAudio(exams: Exam[], latest: EduqaUnit[] = []) {
+  const file = path.join(process.cwd(), "data", "eduqa", "catalog.json");
+  if (!fs.existsSync(file)) return;
+  let raw: RawDoc[] | undefined;
+  try { raw = JSON.parse(fs.readFileSync(file, "utf-8")).raw; } catch { return; }
+  if (!Array.isArray(raw)) return;
+  const byId = new Map<string, { label: string; url: string }[]>();
+  for (const u of [...buildUnits(raw), ...latest]) {
+    if (!u.audio?.length) continue;
+    const k = `${u.grade}|${u.year}|${u.siteCode}|${u.phase}`;
+    if (!byId.has(k)) byId.set(k, u.audio.map((a) => ({ label: a.label, url: a.url })));
+  }
+  for (const e of exams) e.audio = byId.get(`${e.grade}|${e.year}|${e.code}|${e.phase}`) || [];
 }
 
 /** Topic guides (guides.ts), checked here: a malformed file stops the export instead of reaching a page. */
@@ -217,6 +281,7 @@ function toExam(job: AnyObj, raw: AnyObj, criteria: AnyObj | null): Exam | null 
     code,
     questions,
     sourceUrl: /^https?:/i.test(source) ? source : "",
+    audio: [],
     criteriaUrl: /^https?:/i.test(String(criteria?.metadata?.sourcePdf || "")) ? criteria!.metadata.sourcePdf : "",
     // National exams are out of 200 points unless the cotations table says otherwise.
     pointsTotal: !poolOk ? 0 : checkedTotal(questions.filter((q) => q.weight > 0).map((q) => ({ points: Number(q.points), weight: q.weight })),

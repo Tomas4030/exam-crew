@@ -29,3 +29,22 @@ test("kind of paper by grade and year", () => {
   assert.equal(examKindOf("9", "2024"), "final");
   assert.equal(examKindOf("12", "2024"), "exame");
 });
+
+test("número da disciplina: oficial, da tabela quando é o da maioria, ou dos exames", async () => {
+  const { paperCode, subjectCode, subjectByExamCode: byCode } = await import("./subjects.ts");
+  const pem = byCode("2-pem");
+  assert.equal(subjectCode(pem, []), "25");
+  assert.equal(paperCode({ code: "2-pem", subject: pem, grade: "2" }), "25");
+  const ing = { code: "550", name: "Inglês", slug: "ingles" };
+  assert.equal(subjectCode(ing, [{ code: "550" }, { code: "550" }, { code: "850" }]), "550");
+  assert.equal(subjectCode(ing, [{ code: "550" }, { code: "450" }, { code: "650" }, { code: "826" }]), "Várias");
+  const old = { code: "", name: "Biologia", slug: "biologia" };
+  assert.equal(subjectCode(old, [{ code: "102" }, { code: "602" }, { code: "102" }]), "102/602");
+  assert.equal(subjectCode(old, []), "");
+});
+
+test("disciplinas antigas sem código ficam numa área", () => {
+  for (const [name, area] of [["Alemão", "linguas"], ["Biologia", "ciencias"], ["Psicossociologia", "humanidades"], ["Teoria do Design", "artes"]])
+    assert.equal(areaOf({ code: "", name, slug: "x" }), area, name);
+  assert.equal(areaOf({ code: "999", name: "Alemão", slug: "x" }), undefined);
+});

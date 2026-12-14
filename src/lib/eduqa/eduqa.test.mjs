@@ -131,3 +131,13 @@ test("validation: a prova is only done when questions, numbering, images and cri
   assert.match(issues({ ...exam, questions: [q(1, { imageRefs: ["fig1"] }), q(2), exam.questions[2]], assets: [{ id: "fig1", relativePath: "assets/f.png" }] }, criteria, () => false), /imagem/);
   assert.match(issues({ ...exam, questions: [q(1, { statement: "seja $x+1 = 2" }), q(2), exam.questions[2]] }, criteria), /fórmulas/);
 });
+
+test("áudio: só MP3, sem a Versão 2 quando há a 1, por faixa", async () => {
+  const { audioDocs } = await import("./catalog.ts");
+  const d = (x, k) => ({ n: "Inglês – 550", c: "Exames", g: "", a: "2024", p: "1.ª Fase", f: "Áudio", x, k, t: 1 });
+  const out = audioDocs([
+    d("Áudio – Faixa 2 – Versão 1", "a/f2v1.mp3"), d("Áudio – Faixa 2 – Versão 2", "a/f2v2.mp3"),
+    d("Áudio – Faixa 1 – Versão 1", "a/f1v1.mp3"), d("Áudio", "a/tudo.zip"), d("Prova", "a/p.pdf"),
+  ]);
+  assert.deepEqual(out.map((u) => u.label), ["Áudio – Faixa 1 – Versão 1", "Áudio – Faixa 2 – Versão 1"]);
+});

@@ -11,6 +11,8 @@ export interface SiteSubject {
   icon: string;
   color: string;
   taxonomy?: string;
+  /** Official number of a prova do ensino básico ("25"), whose `code` is the site's own key ("2-pem"). */
+  official?: string;
 }
 
 const S = (code: string, name: string, slug: string, icon: string, color: string, taxonomy?: string): SiteSubject => ({
@@ -53,29 +55,29 @@ const LIST: SiteSubject[] = [
   S("94", "Português Língua Não Materna (B1)", "portugues-lingua-nao-materna-b1", "languages", "#9d3b6c", "Português 9.º ano"),
   S("95", "Português Língua Segunda", "portugues-lingua-segunda", "book-open-text", "#9d3b6c", "Português 9.º ano"),
   // Provas do ensino básico (2.º, 4.º, 5.º, 6.º e 8.º ano): codes "<grade>-<subject>" from the archive file name (see
-  // basicGradeCode); the archive gives no reliable official code. PLNM and PL2 are tagged against Português.
-  S("2-pem", "Português e Estudo do Meio", "portugues-e-estudo-do-meio", "book-open", "#b4235a", "Português e Estudo do Meio 2.º ano"),
-  S("2-mem", "Matemática e Estudo do Meio", "matematica-e-estudo-do-meio", "sigma", "#2f5fd0", "Matemática e Estudo do Meio 2.º ano"),
-  S("4-por", "Português", "portugues", "book-open", "#b4235a", "Português 4.º ano"),
-  S("4-mat", "Matemática", "matematica", "sigma", "#2f5fd0", "Matemática 4.º ano"),
-  S("4-plnm-a2", "Português Língua Não Materna (A2)", "portugues-lingua-nao-materna-a2", "languages", "#9d3b6c", "Português 4.º ano"),
-  S("4-plnm-b1", "Português Língua Não Materna (B1)", "portugues-lingua-nao-materna-b1", "languages", "#9d3b6c", "Português 4.º ano"),
-  S("5-por", "Português", "portugues", "book-open", "#b4235a", "Português 5.º ano"),
-  S("5-mat", "Matemática", "matematica", "sigma", "#2f5fd0", "Matemática 5.º ano"),
-  S("5-mcn", "Matemática e Ciências Naturais", "matematica-e-ciencias-naturais", "flask-conical", "#1f8a5b", "Matemática e Ciências Naturais 5.º ano"),
-  S("5-hgp", "História e Geografia de Portugal", "historia-e-geografia-de-portugal", "landmark", "#8a5a14", "História e Geografia de Portugal 5.º ano"),
-  S("5-ing", "Inglês", "ingles", "languages", "#2563a8", "Inglês 5.º ano"),
-  S("5-pl2", "Português Língua Segunda", "portugues-lingua-segunda", "book-open-text", "#9d3b6c", "Português 5.º ano"),
-  S("6-por", "Português", "portugues", "book-open", "#b4235a", "Português 6.º ano"),
-  S("6-mat", "Matemática", "matematica", "sigma", "#2f5fd0", "Matemática 6.º ano"),
-  S("6-plnm-a2", "Português Língua Não Materna (A2)", "portugues-lingua-nao-materna-a2", "languages", "#9d3b6c", "Português 6.º ano"),
-  S("6-plnm-b1", "Português Língua Não Materna (B1)", "portugues-lingua-nao-materna-b1", "languages", "#9d3b6c", "Português 6.º ano"),
-  S("8-por", "Português", "portugues", "book-open", "#b4235a", "Português 8.º ano"),
-  S("8-mat", "Matemática", "matematica", "sigma", "#2f5fd0", "Matemática 8.º ano"),
-  S("8-cnfq", "Ciências Naturais e Físico-Química", "ciencias-naturais-e-fisico-quimica", "flask-conical", "#13837a", "Ciências Naturais e Físico-Química 8.º ano"),
-  S("8-his", "História", "historia", "landmark", "#8a5a14", "História 8.º ano"),
-  S("8-ing", "Inglês", "ingles", "languages", "#2563a8", "Inglês 8.º ano"),
-  S("8-pl2", "Português Língua Segunda", "portugues-lingua-segunda", "book-open-text", "#9d3b6c", "Português 8.º ano"),
+  // basicGradeCode). `official`: the number on the covers (and in the EduQA archive). PLNM and PL2 are tagged against Português.
+  { ...S("2-pem", "Português e Estudo do Meio", "portugues-e-estudo-do-meio", "book-open", "#b4235a", "Português e Estudo do Meio 2.º ano"), official: "25" },
+  { ...S("2-mem", "Matemática e Estudo do Meio", "matematica-e-estudo-do-meio", "sigma", "#2f5fd0", "Matemática e Estudo do Meio 2.º ano"), official: "26" },
+  { ...S("4-por", "Português", "portugues", "book-open", "#b4235a", "Português 4.º ano"), official: "41" },
+  { ...S("4-mat", "Matemática", "matematica", "sigma", "#2f5fd0", "Matemática 4.º ano"), official: "42" },
+  { ...S("4-plnm-a2", "Português Língua Não Materna (A2)", "portugues-lingua-nao-materna-a2", "languages", "#9d3b6c", "Português 4.º ano"), official: "43" },
+  { ...S("4-plnm-b1", "Português Língua Não Materna (B1)", "portugues-lingua-nao-materna-b1", "languages", "#9d3b6c", "Português 4.º ano"), official: "44" },
+  { ...S("5-por", "Português", "portugues", "book-open", "#b4235a", "Português 5.º ano"), official: "55" },
+  { ...S("5-mat", "Matemática", "matematica", "sigma", "#2f5fd0", "Matemática 5.º ano"), official: "56" },
+  { ...S("5-mcn", "Matemática e Ciências Naturais", "matematica-e-ciencias-naturais", "flask-conical", "#1f8a5b", "Matemática e Ciências Naturais 5.º ano"), official: "58" },
+  { ...S("5-hgp", "História e Geografia de Portugal", "historia-e-geografia-de-portugal", "landmark", "#8a5a14", "História e Geografia de Portugal 5.º ano"), official: "57" },
+  { ...S("5-ing", "Inglês", "ingles", "languages", "#2563a8", "Inglês 5.º ano"), official: "51" },
+  { ...S("5-pl2", "Português Língua Segunda", "portugues-lingua-segunda", "book-open-text", "#9d3b6c", "Português 5.º ano"), official: "52" },
+  { ...S("6-por", "Português", "portugues", "book-open", "#b4235a", "Português 6.º ano"), official: "61" },
+  { ...S("6-mat", "Matemática", "matematica", "sigma", "#2f5fd0", "Matemática 6.º ano"), official: "62" },
+  { ...S("6-plnm-a2", "Português Língua Não Materna (A2)", "portugues-lingua-nao-materna-a2", "languages", "#9d3b6c", "Português 6.º ano"), official: "63" },
+  { ...S("6-plnm-b1", "Português Língua Não Materna (B1)", "portugues-lingua-nao-materna-b1", "languages", "#9d3b6c", "Português 6.º ano"), official: "64" },
+  { ...S("8-por", "Português", "portugues", "book-open", "#b4235a", "Português 8.º ano"), official: "85" },
+  { ...S("8-mat", "Matemática", "matematica", "sigma", "#2f5fd0", "Matemática 8.º ano"), official: "86" },
+  { ...S("8-cnfq", "Ciências Naturais e Físico-Química", "ciencias-naturais-e-fisico-quimica", "flask-conical", "#13837a", "Ciências Naturais e Físico-Química 8.º ano"), official: "88" },
+  { ...S("8-his", "História", "historia", "landmark", "#8a5a14", "História 8.º ano"), official: "87" },
+  { ...S("8-ing", "Inglês", "ingles", "languages", "#2563a8", "Inglês 8.º ano"), official: "81" },
+  { ...S("8-pl2", "Português Língua Segunda", "portugues-lingua-segunda", "book-open-text", "#9d3b6c", "Português 8.º ano"), official: "82" },
 ];
 
 const BY_CODE = new Map(LIST.map((s) => [s.code, s]));
@@ -102,7 +104,18 @@ const AREA_OF: Record<string, AreaId> = {
   "4-plnm-a2": "linguas", "4-plnm-b1": "linguas", "5-ing": "linguas", "5-pl2": "linguas", "6-plnm-a2": "linguas",
   "6-plnm-b1": "linguas", "8-ing": "linguas", "8-pl2": "linguas",
 };
-export const areaOf = (s: SiteSubject): AreaId | undefined => AREA_OF[s.code];
+/**
+ * Old subjects the table does not know (1997–2008 exams, named from their label) get an area by name, so every
+ * subject shows under one of the filter's areas.
+ */
+const AREA_BY_NAME: [RegExp, AreaId][] = [
+  [/^(inglês|francês|alemão|espanhol|latim|grego|italiano|mandarim)\b/i, "linguas"],
+  [/^(desenho|teoria d[ao]|materiais e técnicas|história d[ae] arte|geometria descritiva)/i, "artes"],
+  [/^(biologia|geologia|química|física|matemática|ciências|sistemas digitais|estrutura|aplicações informáticas|técnicas de informática)/i, "ciencias"],
+  [/^(filosofia|psicologia|psicossociologia|sociologia|história|geografia|introdução|economia|português|comunicação|direito)/i, "humanidades"],
+];
+export const areaOf = (s: SiteSubject): AreaId | undefined =>
+  AREA_OF[s.code] || (s.code ? undefined : AREA_BY_NAME.find(([re]) => re.test(s.name))?.[1]);
 
 /** Last 3-digit code in "94/839" or "Prova 702", or the 2-digit 9.º ano codes. */
 export function examCodeOf(raw: unknown): string {
@@ -167,6 +180,33 @@ export function examKindOf(grade: string, year: string | number): ExamKind {
 
 /** The official exam number to show ("Prova 702"); the site's own codes ("4-mat") are not shown. */
 export const shownCode = (code: string): string => (/^\d+$/.test(code) ? code : "");
+
+/**
+ * The number of one exam: its own code ("850" for an Inglês exam listed under 550), or the subject's official one for
+ * a prova do ensino básico; none for the 4.º and 6.º ano provas de aferição before the provas finais (they had none).
+ */
+export function paperCode(p: { code: string; subject: SiteSubject; grade: string; kind: ExamKind }): string {
+  if (/^\d+$/.test(p.code)) return p.code;
+  if (p.kind === "afericao" && (p.grade === "4" || p.grade === "6")) return "";
+  return p.subject.official || BY_CODE.get(p.code)?.official || "";
+}
+
+/**
+ * The number shown for a subject: the table's (or official) one; otherwise (an old subject, or a page whose exams
+ * mostly carry other codes) its
+ * exams' code ("140"), or two codes ("124/224"). Many codes (old language exams: one per level) show "Várias".
+ */
+export function subjectCode(s: SiteSubject, papers: { code: string }[]): string {
+  if (s.official) return s.official;
+  const count = new Map<string, number>();
+  for (const p of papers) if (/^\d+$/.test(p.code)) count.set(p.code, (count.get(p.code) || 0) + 1);
+  const coded = [...count.values()].reduce((a, b) => a + b, 0);
+  // The table's code, when most of the page's exams carry it (11.º Inglês: 550, with a few old 850 and 750). The old
+  // 12.º Inglês page (1997–2008) has a handful of 550 exams among 15 codes: not "Prova 550".
+  if (/^\d+$/.test(s.code) && (count.get(s.code) || 0) * 2 >= coded) return s.code;
+  const codes = [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([c]) => c);
+  return codes.length === 0 ? "" : codes.length <= 2 ? codes.sort().join("/") : "Várias";
+}
 
 /** Every subject name the site can show. */
 export function siteSubjectNames(): Set<string> {
