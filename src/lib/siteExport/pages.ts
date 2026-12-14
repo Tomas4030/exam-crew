@@ -365,7 +365,6 @@ ${inc("rodape.php")}
       <button type="button" class="ex-fchip" data-farea="" aria-pressed="true"><span>Todas as áreas</span><span class="ex-fn" data-fcount="">${all.length}</span></button>
       ${AREAS.filter((a) => areaCount(a.id)).map((a) => `<button type="button" class="ex-fchip" data-farea="${a.id}" aria-pressed="false"><span>${esc(a.label)}</span><span class="ex-fn" data-fcount="${a.id}">${areaCount(a.id)}</span></button>`).join("")}
     </div>
-    <p class="ex-tip">Em cada ano, as disciplinas com mais exercícios aparecem primeiro. O número ao lado é quantos exercícios há para treinar.</p>
   </aside>
   <div class="ex-catalog-main">
     ${adSlot()}
