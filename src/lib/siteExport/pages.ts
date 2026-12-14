@@ -476,7 +476,7 @@ ${afterBand()}`,
       return `<section class="ex-grade-block"><h2>${gradesWithQ.length > 1 ? `Temas do ${g}.º ano` : `${g}.º ano`}</h2><div class="ex-grid ex-grid-topics">${cards.map((t) => `<a class="ex-topic" href="${esc(t.url)}" data-search="${esc(`${t.title} ${t.theme} ${t.items.join(" ")}`.toLowerCase())}">
   <small class="ex-topic-theme">${esc(t.theme)}</small><strong>${esc(t.title)}</strong><span>${plural(t.entries.length, "exercício", "exercícios")} · saiu em ${plural(stats.get(t.id)!.exams, W.noun, W.nouns)}</span>
 </a>`).join("")}</div></section>`;
-    }).join("") : `<p class="ex-note">Os exercícios desta disciplina ainda não estão organizados por tema. Vê-os por exame.</p>`;
+    }).join("") : "";
 
     // The topics that come up most in the last five years of exams: what to study first.
     const top = Math.max(0, ...s.papers.map((p) => +p.year || 0));
@@ -494,9 +494,23 @@ ${afterBand()}`,
     </section>` : "";
 
     const years = [...new Set(s.papers.map((p) => p.year))].sort().reverse();
+    const ofYear = (y: string) => s.papers.filter((p) => p.year === y)
+      .sort((a, b) => phaseOrder(a.phase) - phaseOrder(b.phase) || paperCode(a).localeCompare(paperCode(b)));
+    // Two exams of the same year and phase (old 12.º ano: one code per curriculum, 141 and 241) are told apart by
+    // their number.
+    const examLabel = (p: Paper) => {
+      const twin = s.papers.some((o) => o !== p && o.year === p.year && o.phase === p.phase);
+      return twin && paperCode(p) ? `${phaseName(p.phase)} · ${paperCode(p)}` : phaseName(p.phase);
+    };
+    const examTitle = (p: Paper) => `${KIND[p.kind].one} de ${subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()}${paperCode(p) ? ` (Prova ${paperCode(p)})` : ""}: ${p.versions[0].questions.length} perguntas`;
     const examsHtml = `<ul class="ex-years">${years.map((y) => `<li class="ex-year"><span class="ex-year-n">${esc(y || "Sem ano")}</span><span class="ex-chips">${
-      s.papers.filter((p) => p.year === y).sort((a, b) => phaseOrder(a.phase) - phaseOrder(b.phase)).map((p) => `<a class="ex-chip" href="${esc(examUrl(p, p.versions[0]))}" title="${esc(`${KIND[p.kind].one} de ${subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()}: ${p.versions[0].questions.length} perguntas`)}">${esc(phaseName(p.phase))}</a>`).join("")
+      ofYear(y).map((p) => `<a class="ex-chip" href="${esc(examUrl(p, p.versions[0]))}" title="${esc(examTitle(p))}">${esc(examLabel(p))}</a>`).join("")
     }</span></li>`).join("")}</ul>`;
+    // A subject without topics (old 12.º ano subjects): the exams are the content of the page, as cards by year in
+    // the main column, not only the short list at the side.
+    const examCards = years.map((y) => `<section class="ex-grade-block"><h2>${esc(y || "Sem ano")}</h2><div class="ex-grid ex-grid-topics">${ofYear(y).map((p) => `<a class="ex-topic" href="${esc(examUrl(p, p.versions[0]))}" title="${esc(examTitle(p))}">
+  <small class="ex-topic-theme">${esc(paperCode(p) ? `Prova ${paperCode(p)}` : KIND[p.kind].one)}</small><strong>${esc(`${p.year} · ${phaseName(p.phase)}`)}</strong><span>${plural(p.versions[0].questions.length, "exercício", "exercícios")}</span>
+</a>`).join("")}</div></section>`).join("");
 
     files.push(page({
       path: sUrl,
@@ -512,24 +526,28 @@ ${afterBand()}`,
     <p class="ex-lead">Exercícios ${W.ofMany} de ${esc(subject.name)} ${st.from ? `de ${st.from} a ${st.to}` : ""}${withQ.length ? ", organizados pelos temas das Aprendizagens Essenciais" : ""}, com a solução e os critérios oficiais.</p>
     <ul class="ex-stats"><li><b>${st.questions}</b> exercícios</li><li><b>${st.exams}</b> ${W.nouns}</li>${withQ.length ? `<li><b>${withQ.length}</b> temas</li>` : ""}</ul>
     <div class="ex-hero-actions">
-      <a class="ex-btn" href="#exames">${icon("file-text", "ex-i ex-i-sm")} Ver ${W.nouns}</a>
+      <a class="ex-btn" href="${withQ.length ? "#exames" : "#todos-exames"}">${icon("file-text", "ex-i ex-i-sm")} Ver ${W.nouns}</a>
       ${withQ.length ? `<a class="ex-btn-light" href="#temas">${icon("layers", "ex-i ex-i-sm")} Ver temas</a>` : ""}
     </div>
   </div>
   <span class="ex-hero-ico">${icon(subject.icon)}</span>
 </div></header>
-<div class="ex-wrap ex-subject">
+${withQ.length ? `<div class="ex-wrap ex-subject">
   <aside class="ex-side" id="exames" aria-labelledby="ex-exames-h">
     <h2 id="ex-exames-h">${icon("file-text", "ex-i")} ${W.fem ? "Provas" : "Exames"}</h2>
     <p class="ex-muted">${plural(st.exams, "prova", "provas")}. ${W.fem ? "Abre uma prova para a resolver" : "Abre um exame para o resolver"} pergunta a pergunta.</p>
     ${examsHtml}
-  </aside>
-  <section class="ex-main" id="temas" aria-labelledby="ex-temas-h">
+  </aside>` : `<div class="ex-wrap ex-subject" style="grid-template-columns:minmax(0,1fr)">`}
+  ${withQ.length ? `<section class="ex-main" id="temas" aria-labelledby="ex-temas-h">
     <div class="ex-main-head"><h2 id="ex-temas-h">${icon("layers", "ex-i")} Temas</h2>
-    ${withQ.length ? `<label class="ex-filter-input">${icon("search", "ex-i ex-i-sm")}<span class="ex-sr">Filtrar temas</span><input type="search" placeholder="Filtrar temas de ${esc(subject.name)}…" data-filter-topics></label>` : ""}</div>
+    <label class="ex-filter-input">${icon("search", "ex-i ex-i-sm")}<span class="ex-sr">Filtrar temas</span><input type="search" placeholder="Filtrar temas de ${esc(subject.name)}…" data-filter-topics></label></div>
     ${rankHtml}
     ${topicsHtml}
-  </section>
+  </section>` : `<section class="ex-main" id="todos-exames" aria-labelledby="ex-todos-h">
+    <div class="ex-main-head"><h2 id="ex-todos-h">${icon("file-text", "ex-i")} ${W.fem ? "Todas as provas" : "Todos os exames"}</h2></div>
+    <p class="ex-note">${W.fem ? "As provas" : "Os exames"} de ${esc(subject.name)} ainda não estão organizad${W.fem ? "as" : "os"} por tema: escolhe ${W.fem ? "uma prova" : "um exame"} para resolver as perguntas, com a solução e os critérios oficiais.</p>
+    ${examCards}
+  </section>`}
 </div>`,
     }));
 
