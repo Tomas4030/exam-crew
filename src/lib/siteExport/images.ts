@@ -1,41 +1,192 @@
 import crypto from "crypto";
 import fs from "fs";
+import os from "os";
 import path from "path";
 
 const CACHE_DIR = path.join(process.cwd(), "data", "site-cache");
-// The question column is ~1000 px wide: 1100 px stays sharp there and on most retina phones.
-const MAX_WIDTH = 1100;
-const QUALITY = 75;
-const SETTINGS = `w${MAX_WIDTH}-q${QUALITY}-e6-best`;
 
 /**
- * WebP copy of an exam image (max 1100 px wide), cached by path, size and mtime so later exports reuse it.
- * Encodes it twice, lossy and near-lossless, and keeps the smaller: diagrams and text come out smaller and
- * sharper near-lossless, photos and scans lossy.
- * Returns the file to ship; on failure the original (browsers sniff the format, so it still shows).
+ * Site image settings (v2). Changing any of them renames every image (the name carries them), so browsers and the
+ * incremental export never keep an image made with the old ones.
+ *  - 850 px wide: the question column is ~1000 px; 850 stays readable there and on phones.
+ *  - Tables, formulas and schemes keep 1000 px and a higher quality floor: small text must stay legible.
+ *  - Few-colour images (diagrams, tables, text) may become a 16-colour lossless palette, only if it is visually
+ *    the same: in colour (RGB), on average (paletteMaxDiff) and in every 16×16 block (paletteMaxBlockDiff, so a
+ *    thin line or two legend colours merging is caught).
+ *  - Images still above CAP_BYTES lose quality step by step, never below the floor.
  */
-async function toWebp(file: string): Promise<string> {
+export const IMAGE_SETTINGS = {
+  maxWidth: 850,
+  textMaxWidth: 1000,
+  quality: 75,
+  capBytes: 60_000,
+  floor: 50,
+  textFloor: 60,
+  paletteColours: 16,
+  paletteMaxDiff: 2.5,
+  paletteMaxBlockDiff: 12,
+};
+/** Bump when encodeForSite changes in a way the numbers above do not show: every image is re-encoded and re-sent. */
+const ENCODER = 3;
+const S = IMAGE_SETTINGS;
+/** Images whose small text must stay legible: tables, formulas, schemes, documents and texts (by the crop's name). */
+const TEXTY = /tabela|table|formul|equa|esquema|quadro|grafico|gr[aá]fico|chart|texto|text|doc|documento|excerto|fonte|mapa/i;
+const SETTINGS = `e${ENCODER}-${JSON.stringify(S)}-${TEXTY.source}`;
+
+// Source hash per file (path|size|mtime): the image name is its content plus the settings.
+const hashMemo = new Map<string, string>();
+
+/**
+ * The name an exam image ships with: "ab/abcdef0123456789.webp" from its bytes and the settings, so the same image
+ * in two exams (versão 1 and 2, repeated documents) is one file, and an unchanged image keeps its name.
+ */
+export function mediaName(file: string): string {
   let st: fs.Stats;
-  try { st = fs.statSync(file); } catch { return file; } // deleted meanwhile: nothing to convert
-  const key = crypto.createHash("sha1").update(`${file}|${st.size}|${st.mtimeMs}|${SETTINGS}`).digest("hex");
-  const out = path.join(CACHE_DIR, `${key}.webp`);
-  if (fs.existsSync(out)) return out;
-  try {
-    // sharp ships with Next.js (image optimisation); loaded lazily so the rest of the app never needs it.
-    const sharp = (await import("sharp")).default;
-    const tmp = `${out}.${process.pid}.tmp`;
-    const resized = () => sharp(file).resize({ width: MAX_WIDTH, withoutEnlargement: true });
-    const [lossy, nearLossless] = await Promise.all([
-      resized().webp({ quality: QUALITY, effort: 6 }).toBuffer(),
-      resized().webp({ nearLossless: true, quality: 60, effort: 6 }).toBuffer(),
-    ]);
-    fs.writeFileSync(tmp, nearLossless.length < lossy.length ? nearLossless : lossy);
-    fs.renameSync(tmp, out);
-    return out;
-  } catch (err) {
-    console.warn("[site-export] WebP conversion failed, shipping the original:", file, err);
-    return file;
+  try { st = fs.statSync(file); } catch { return `x/${crypto.createHash("sha1").update(file).digest("hex").slice(0, 20)}${path.extname(file)}`; }
+  const k = `${file}|${st.size}|${st.mtimeMs}`;
+  let h = hashMemo.get(k);
+  if (!h) {
+    h = crypto.createHash("sha1").update(fs.readFileSync(file)).update(SETTINGS).digest("hex").slice(0, 20);
+    hashMemo.set(k, h);
   }
+  const ext = /\.(png|jpe?g)$/i.test(file) ? ".webp" : path.extname(file).toLowerCase();
+  return `${h.slice(0, 2)}/${h}${ext}`;
+}
+
+export interface Encoded { buffer: Buffer; method: string; width: number }
+
+/**
+ * How different two images of the same size look, in RGB (on white): the mean absolute difference (0–255) over the
+ * whole image and the worst mean over 16×16 blocks, so a local loss is not diluted by large white areas.
+ */
+async function colourDiff(sharp: typeof import("sharp"), a: Buffer, b: Buffer): Promise<{ mean: number; block: number }> {
+  const raw = (x: Buffer) => sharp(x).flatten({ background: "#ffffff" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const [ra, rb] = await Promise.all([raw(a), raw(b)]);
+  const { width, height } = ra.info;
+  if (ra.data.length !== rb.data.length || rb.info.width !== width) return { mean: 255, block: 255 };
+  const B = 16, bw = Math.ceil(width / B), bh = Math.ceil(height / B);
+  const sums = new Float64Array(bw * bh), counts = new Uint32Array(bw * bh);
+  let total = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 3;
+      const d = (Math.abs(ra.data[i] - rb.data[i]) + Math.abs(ra.data[i + 1] - rb.data[i + 1]) + Math.abs(ra.data[i + 2] - rb.data[i + 2])) / 3;
+      total += d;
+      const k = Math.floor(y / B) * bw + Math.floor(x / B);
+      sums[k] += d;
+      counts[k]++;
+    }
+  }
+  let block = 0;
+  for (let k = 0; k < sums.length; k++) if (counts[k]) block = Math.max(block, sums[k] / counts[k]);
+  return { mean: total / (width * height), block };
+}
+
+/** The site encoding of one image (see IMAGE_SETTINGS): the smallest candidate that keeps it legible. */
+export async function encodeForSite(file: string): Promise<Encoded> {
+  const sharp = (await import("sharp")).default;
+  const texty = TEXTY.test(path.basename(file));
+  const maxW = texty ? S.textMaxWidth : S.maxWidth;
+  const floor = texty ? S.textFloor : S.floor;
+  const base = await sharp(file).resize({ width: maxW, withoutEnlargement: true }).png().toBuffer();
+  const meta = await sharp(base).metadata();
+  const width = meta.width || maxW;
+  const img = () => sharp(base);
+  const cands: { buffer: Buffer; method: string }[] = [];
+  const [lossy, near] = await Promise.all([
+    img().webp({ quality: S.quality, effort: 6 }).toBuffer(),
+    img().webp({ nearLossless: true, quality: 60, effort: 6 }).toBuffer(),
+  ]);
+  cands.push({ buffer: lossy, method: `lossy q${S.quality}` }, { buffer: near, method: "near-lossless" });
+  const stats = await img().stats();
+  if (stats.entropy < 3) {
+    const pal = await img().png({ palette: true, colours: S.paletteColours, compressionLevel: 9, dither: 0 }).toBuffer();
+    const diff = await colourDiff(sharp, base, pal);
+    if (diff.mean <= S.paletteMaxDiff && diff.block <= S.paletteMaxBlockDiff) {
+      cands.push({ buffer: await sharp(pal).webp({ lossless: true, effort: 6 }).toBuffer(), method: `palette ${S.paletteColours} (diff ${diff.mean.toFixed(2)}, bloco ${diff.block.toFixed(1)})` });
+    }
+  }
+  let best = cands.reduce((x, y) => (y.buffer.length < x.buffer.length ? y : x));
+  // Still heavy (photos, scans): lower the quality step by step, never below the floor.
+  for (let q = S.quality - 10; best.buffer.length > S.capBytes && q >= floor; q -= 5) {
+    const b = await img().webp({ quality: q, effort: 6 }).toBuffer();
+    if (b.length < best.buffer.length) best = { buffer: b, method: `lossy q${q} (limite)` };
+  }
+  return { ...best, width };
+}
+
+/**
+ * WebP copy of an exam image for the site (encodeForSite), cached by path, size, mtime and settings so later
+ * exports reuse it. Returns the file to ship; on failure the original (browsers sniff the format, so it still shows).
+ */
+function cachePath(file: string): string | null {
+  let st: fs.Stats;
+  try { st = fs.statSync(file); } catch { return null; } // deleted meanwhile: nothing to convert
+  const key = crypto.createHash("sha1").update(`${file}|${st.size}|${st.mtimeMs}|${SETTINGS}`).digest("hex");
+  return path.join(CACHE_DIR, `${key}.webp`);
+}
+
+/** Images of the list without a cached WebP yet (what an export would have to encode before its ZIP starts). */
+export function uncachedImages(files: string[]): string[] {
+  return [...new Set(files)].filter((f) => {
+    const out = cachePath(f);
+    return out !== null && !fs.existsSync(out);
+  });
+}
+
+// Conversions in progress, shared by every request and hot reload: one image is never encoded twice at once.
+const g = globalThis as unknown as { __exWebpInflight?: Map<string, Promise<string>>; __exImagePrep?: ImagePrep };
+const inflight = (g.__exWebpInflight ||= new Map());
+
+async function toWebp(file: string): Promise<string> {
+  const out = cachePath(file);
+  if (!out) return file;
+  if (fs.existsSync(out)) return out;
+  const running = inflight.get(out);
+  if (running) return running;
+  const job = (async () => {
+    try {
+      const { buffer } = await encodeForSite(file);
+      const tmp = `${out}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
+      fs.writeFileSync(tmp, buffer);
+      fs.renameSync(tmp, out);
+      return out;
+    } catch (err) {
+      console.warn("[site-export] WebP conversion failed, shipping the original:", file, err);
+      return file;
+    } finally {
+      inflight.delete(out);
+    }
+  })();
+  inflight.set(out, job);
+  return job;
+}
+
+export interface ImagePrep { total: number; done: number; failed: number; startedAt: number; finishedAt?: number }
+
+/**
+ * Encode the images an export is missing, in the background, with most of the CPU. One preparation at a time:
+ * a second call while one runs returns its progress. The export page polls this instead of hanging the download.
+ */
+export function prepareImages(files: string[]): ImagePrep {
+  const cur = g.__exImagePrep;
+  if (cur && !cur.finishedAt) return cur;
+  const todo = uncachedImages(files);
+  const prep: ImagePrep = { total: todo.length, done: 0, failed: 0, startedAt: Date.now() };
+  g.__exImagePrep = prep;
+  const workers = Math.max(4, os.cpus().length - 4);
+  console.log(`[site-export] a preparar ${todo.length} imagens com ${workers} processos em paralelo`);
+  void convertImages(todo, workers, (f, out) => { prep.done++; if (out === f) prep.failed++; })
+    .catch((err) => console.error("[site-export] preparação das imagens falhou:", err))
+    .finally(() => {
+      prep.finishedAt = Date.now();
+      console.log(`[site-export] imagens preparadas: ${prep.done} (${prep.failed} falharam) em ${((prep.finishedAt - prep.startedAt) / 60000).toFixed(1)} min`);
+    });
+  return prep;
+}
+
+export function imagePrepStatus(): ImagePrep | null {
+  return g.__exImagePrep || null;
 }
 
 /**
@@ -77,15 +228,17 @@ export function pruneCache(used: Iterable<string>): { removed: number; bytes: nu
 }
 
 /** Convert every image (4 at a time); returns original path → file to ship. */
-export async function convertImages(files: string[]): Promise<Map<string, string>> {
+export async function convertImages(files: string[], workers = 4, onDone?: (file: string, out: string) => void): Promise<Map<string, string>> {
   fs.mkdirSync(CACHE_DIR, { recursive: true });
   const todo = [...new Set(files)];
   const result = new Map<string, string>();
   let next = 0;
-  await Promise.all(Array.from({ length: 4 }, async () => {
+  await Promise.all(Array.from({ length: workers }, async () => {
     while (next < todo.length) {
       const f = todo[next++];
-      result.set(f, await toWebp(f));
+      const out = await toWebp(f);
+      result.set(f, out);
+      onDone?.(f, out);
     }
   }));
   return result;

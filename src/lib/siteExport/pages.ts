@@ -1,4 +1,5 @@
 import { guideHtml, type Guide } from "./guides";
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { Concepts, Curriculum, Exam, Option, Paper, phaseName, phaseOrder, Question, TaxTheme } from "./model";
@@ -6,6 +7,7 @@ import { AREAS, areaOf, ExamKind, shownCode, SiteSubject, slugify } from "./subj
 import { interactionOf } from "./interact";
 import { reasonText, recommend, vectors } from "./related";
 import { percent, StatPaper, topicStats, TopicStats } from "./stats";
+import { mediaName } from "./images";
 
 /**
  * The public exercise site: one index.php per page (static HTML, crawlable), wrapped by the host site's own head,
@@ -31,16 +33,31 @@ export interface SiteFile { name: string; content?: string; file?: string; /** c
 export const webpName = (rel: string) => rel.replace(/\.(png|jpe?g)$/i, ".webp");
 
 const ICON_DIR = path.join(process.cwd(), "src", "site-export", "icons");
-const iconCache = new Map<string, string>();
+// Where the sprite is served (set by buildSite).
+let iconSprite = "/assets/icons.svg";
 
-/** Inline Lucide SVG (no runtime dependency); decorative, hidden from screen readers. */
+/**
+ * A Lucide icon from the site's sprite (assets/icons.svg): pages carry a <use> reference, not the paths
+ * (~27 MB less HTML). The stroke settings are on each <symbol>, so an old cached ex.css still draws them right.
+ * Decorative, hidden from screen readers.
+ */
 function icon(name: string, cls = "ex-i"): string {
-  if (!iconCache.has(name)) {
-    const file = path.join(ICON_DIR, `${name}.svg`);
-    const raw = fs.existsSync(file) ? fs.readFileSync(file, "utf-8") : fs.readFileSync(path.join(ICON_DIR, "file-text.svg"), "utf-8");
-    iconCache.set(name, raw.replace(/<!--[\s\S]*?-->/g, "").replace(/\s*\n\s*/g, " ").replace(/class="[^"]*"/, "").trim());
-  }
-  return iconCache.get(name)!.replace("<svg", `<svg class="${cls}" aria-hidden="true" focusable="false"`);
+  const id = fs.existsSync(path.join(ICON_DIR, `${name}.svg`)) ? name : "file-text";
+  return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="${iconSprite}#${id}"></use></svg>`;
+}
+
+/**
+ * The sprite: every icon file as a <symbol> with its own drawing. All of them, not only the ones in use, so the
+ * sprite (and the pages' references to it) only changes when an icon file does.
+ */
+export function iconSpriteSvg(): string {
+  const names = fs.readdirSync(ICON_DIR).filter((f) => f.endsWith(".svg")).map((f) => f.slice(0, -4));
+  const symbols = names.sort().map((n) => {
+    const raw = fs.readFileSync(path.join(ICON_DIR, `${n}.svg`), "utf-8").replace(/<!--[\s\S]*?-->/g, "");
+    const body = (raw.match(/<svg[^>]*>([\s\S]*)<\/svg>/)?.[1] || "").replace(/\s*\n\s*/g, " ").trim();
+    return `<symbol id="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</symbol>`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg">${symbols.join("")}</svg>\n`;
 }
 
 // ---------- text ----------
@@ -113,6 +130,7 @@ const TYPE_LABEL: Record<string, string> = {
 export function buildSite(papers: Paper[], taxonomy: Map<string, TaxTheme[]>, opt: SiteOptions): SiteFile[] {
   const files: SiteFile[] = [];
   const B = opt.base;
+  iconSprite = `${B}assets/icons.svg`;
   // Students' words and curricular relations (pipeline/src/topics/concepts.json), for the search and the recommendations.
   const concepts = opt.concepts || { synonyms: [], subjects: {}, topics: {}, relations: {} };
   // Guides that reached a page; one that reached none (its example question left the topic) stops the export.
@@ -121,7 +139,11 @@ export function buildSite(papers: Paper[], taxonomy: Map<string, TaxTheme[]>, op
   const gradeUrl = (g: string) => `${B}${g}-ano/`;
   const subjectUrl = (g: string, s: SiteSubject) => `${B}${g}-ano/${s.slug}/`;
   const examUrl = (p: Paper, e: Exam) => `${subjectUrl(p.grade, p.subject)}${e.slug}/`;
-  const media = (e: Exam, rel: string) => `${B}media/${e.key}/${webpName(rel)}`;
+  // Images are named by their content (images.ts mediaName): one file per distinct image, stable across exports.
+  const media = (e: Exam, rel: string) => {
+    const file = e.assets.get(rel);
+    return file ? `${B}media/${mediaName(file)}` : `${B}media/${e.key}/${webpName(rel)}`;
+  };
   const urls: string[] = [];
 
   // subject pages: grade + subject slug
@@ -634,13 +656,27 @@ ${afterBand()}`,
   files.push({ name: "assets/pesquisa.json", content: JSON.stringify({ v: 2, syn: concepts.synonyms, sub, e: entries }) });
 
   // ----- media, static assets, sitemap -----
-  for (const p of papers) for (const e of p.versions) for (const [rel, file] of e.assets) files.push({ name: `media/${e.key}/${webpName(rel)}`, file, webp: webpName(rel) !== rel });
+  const shipped = new Set<string>();
+  for (const p of papers) for (const e of p.versions) for (const [rel, file] of e.assets) {
+    const name = `media/${mediaName(file)}`;
+    if (shipped.has(name)) continue; // the same image in another exam or version
+    shipped.add(name);
+    files.push({ name, file, webp: webpName(rel) !== rel });
+  }
   const STATIC = path.join(process.cwd(), "src", "site-export");
+  files.push({ name: "assets/icons.svg", content: iconSpriteSvg() });
   files.push({ name: "assets/ex.css", file: path.join(STATIC, "ex.css") });
   // One script for the pages: the search engine, then the page behaviour that uses it.
-  files.push({ name: "assets/ex.js", content: [fs.readFileSync(path.join(STATIC, "search.js"), "utf-8"), fs.readFileSync(path.join(STATIC, "ex.js"), "utf-8")].join("\n") });
+  const js = [fs.readFileSync(path.join(STATIC, "search.js"), "utf-8"), fs.readFileSync(path.join(STATIC, "ex.js"), "utf-8")].join("\n");
+  files.push({ name: "assets/ex.js", content: js });
+  // ?v= from the content: browsers fetch the new CSS/JS as soon as the new head.php is on the server.
+  const v = (s: string | Buffer) => crypto.createHash("sha1").update(s).digest("hex").slice(0, 10);
+  const cssV = v(fs.readFileSync(path.join(STATIC, "ex.css"))), jsV = v(js);
   for (const f of ["head.php", "topo.php", "rodape.php"]) {
-    files.push({ name: `_inc/${f}`, content: fs.readFileSync(path.join(STATIC, "inc", f), "utf-8").replace(/\{\{BASE\}\}/g, B) });
+    files.push({ name: `_inc/${f}`, content: fs.readFileSync(path.join(STATIC, "inc", f), "utf-8")
+      .replace(/\{\{BASE\}\}assets\/ex\.css"/g, `{{BASE}}assets/ex.css?v=${cssV}"`)
+      .replace(/\{\{BASE\}\}assets\/ex\.js"/g, `{{BASE}}assets/ex.js?v=${jsV}"`)
+      .replace(/\{\{BASE\}\}/g, B) });
   }
   for (const g of opt.guides?.values() || []) {
     if (!guidesShown.has(g.topic)) {
@@ -827,8 +863,9 @@ Copia o conteúdo desta pasta para ${opt.base} no servidor (${opt.origin}${opt.b
 - Ficheiros: ${n}.
 
 Ao publicar uma versão nova
-- Apaga do servidor as pastas que já não vêm no ZIP (por exemplo as antigas "...-versao-2/"):
-  senão continuam acessíveis com o conteúdo antigo.
+- Segue o INSTRUCOES-envio.txt que vem ao lado desta pasta no ZIP: diz o que enviar e, se houver ficheiros que
+  deixaram de existir, como os apagar com o _aplicar.php (uma vez, com a chave). Sem isso continuam acessíveis.
+- Depois confirma o envio na aplicação: a exportação "Só alterações" seguinte traz só o que mudou desde então.
 - Se existir outra área de exercícios no site (por exemplo /exercicios-exames/), aponta os links do
   menu e da página inicial para ${opt.base} e redireciona (301) só as páginas que têm equivalente aqui.
   Não redireciones as do ensino básico, que esta área não cobre.

@@ -218,6 +218,21 @@ export default function ExamList() {
     }
   };
 
+  // The last exported site ZIP reached the server: it becomes the baseline of the next "only changes" export.
+  const confirmSiteUpload = async () => {
+    const state = await fetch("/api/exams/export-site/confirm").then((r) => r.json()).catch(() => null);
+    if (!state?.pending) {
+      window.alert("Não há nenhuma exportação do site por confirmar.");
+      return;
+    }
+    const when = new Date(state.pending.generatedAt).toLocaleString("pt-PT");
+    if (!window.confirm(`Confirmas que os ficheiros da exportação do site de ${when} já estão no servidor?`)) return;
+    // Files to delete not deleted yet are listed again by the next export.
+    const applied = !state.pending.removed || window.confirm(`Esta exportação tinha ${state.pending.removed} ficheiro(s) para apagar. Abriste o _aplicar.php e ele respondeu "Falhas: 0"?\n\nOK = sim; Cancelar = não (voltam a ser listados na próxima exportação).`);
+    const res = await fetch("/api/exams/export-site/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ applied }) });
+    window.alert(res.ok ? "Envio confirmado: a próxima exportação de alterações parte desta." : "Não foi possível confirmar o envio.");
+  };
+
   const deleteSelected = async () => {
     if (!selectedCount || deleting) return;
     const confirmed = window.confirm(`Apagar ${selectedCount} exame${selectedCount === 1 ? "" : "s"} selecionado${selectedCount === 1 ? "" : "s"}?`);
@@ -285,6 +300,13 @@ export default function ExamList() {
           <a href="/api/exams/export-site" title="Site de exercícios pronto a copiar para examesnacionais.com.pt/exercicios/" className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#0b66f6] px-5 text-sm font-semibold text-[#0b66f6] transition hover:bg-[#eef5ff]">
             <DownloadIcon /> Download site de exercícios
           </a>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a ZIP download, not a page */}
+          <a href="/api/exams/export-site?mode=alteracoes" title="Só os ficheiros novos ou alterados desde o último envio confirmado, com a lista do que apagar" className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#0b66f6] px-5 text-sm font-semibold text-[#0b66f6] transition hover:bg-[#eef5ff]">
+            <DownloadIcon /> Só alterações do site
+          </a>
+          <button type="button" onClick={confirmSiteUpload} title="Depois de enviares o último ZIP do site para o servidor" className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#dce5f2] bg-white px-5 text-sm font-semibold text-[#3d4965] transition hover:bg-[#f4f7fb]">
+            Confirmar envio do site
+          </button>
           <button type="button" disabled={!selectedExportableCount || downloading} onClick={downloadSelected} className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#0b66f6] px-5 text-sm font-semibold text-white transition hover:bg-[#0052df] disabled:cursor-not-allowed disabled:bg-[#b8c5d8]">
             <DownloadIcon /> {downloading ? "A preparar..." : `Download selecionados (${selectedExportableCount})`}
           </button>

@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import type { Paper } from "./model";
@@ -135,4 +136,126 @@ export function saveManifest(m: ExportManifest): void {
   const tmp = `${LAST_FILE}.${process.pid}.${Date.now()}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify({ generatedAt: m.generatedAt, counts: m.counts, urls: m.urls }, null, 1));
   fs.renameSync(tmp, LAST_FILE);
+}
+
+// ---------- incremental export ----------
+/** Export waiting for the user to say it reached the server; only then it becomes the baseline (LAST_FILE). */
+const PENDING_FILE = path.join(process.cwd(), "data", "site-export-manifest.pending.json");
+/** One-off files of an export: never compared, never listed for deletion. */
+const ONE_OFF = new Set(["_aplicar.php", "_apagar.txt", "_inc/export-manifest.json"]);
+
+/**
+ * A fingerprint per shipped file. Images are named by their content and settings (images.ts mediaName), so the
+ * name is their fingerprint; everything else is hashed.
+ */
+export function fileHashes(files: SiteFile[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const f of files) {
+    if (ONE_OFF.has(f.name)) continue;
+    if (f.webp && f.file) out[f.name] = `n:${f.name}`;
+    else if (f.file) out[f.name] = crypto.createHash("sha1").update(fs.readFileSync(f.file)).digest("hex");
+    else out[f.name] = crypto.createHash("sha1").update(f.content ?? "").digest("hex");
+  }
+  return out;
+}
+
+export interface Baseline {
+  generatedAt: string;
+  urls: string[];
+  files?: Record<string, string>;
+  /** Files to delete that the user said were not deleted on the server yet: listed again by the next export. */
+  unapplied?: string[];
+}
+
+/** The last export confirmed as sent to the server. */
+export function readBaseline(): Baseline | null {
+  return readLast() as Baseline | null;
+}
+
+/**
+ * What the server lacks compared with the baseline: new or changed files to ship and files to delete.
+ * `legacy` lists names an old baseline without fingerprints may still have on the server (old image layout).
+ */
+export function diffFiles(now: Record<string, string>, prev: Baseline | null, base: string, legacy: string[] = []): { changed: string[]; removed: string[]; full: boolean } {
+  if (!prev?.files) {
+    // No fingerprints yet: ship everything; delete the old pages and the old image names that are not shipped now.
+    const removed = new Set<string>();
+    for (const u of prev?.urls || []) {
+      const name = `${u.slice(base.length)}index.php`;
+      if (!(name in now)) removed.add(name);
+    }
+    for (const n of legacy) if (!(n in now)) removed.add(n);
+    return { changed: Object.keys(now), removed: [...removed].sort(), full: true };
+  }
+  const changed = Object.keys(now).filter((n) => prev.files![n] !== now[n]);
+  const gone = [...Object.keys(prev.files), ...(prev.unapplied || [])].filter((n) => !(n in now) && !ONE_OFF.has(n));
+  const removed = [...new Set(gone)].sort();
+  return { changed, removed, full: false };
+}
+
+/** Keep this export as pending: it becomes the baseline only through confirmPending(). */
+export function savePending(m: ExportManifest, files: Record<string, string>, removed: string[]): void {
+  fs.mkdirSync(path.dirname(PENDING_FILE), { recursive: true });
+  const tmp = `${PENDING_FILE}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify({ generatedAt: m.generatedAt, counts: m.counts, urls: m.urls, files, removed }));
+  fs.renameSync(tmp, PENDING_FILE);
+}
+
+/** A new export started: an older one waiting for confirmation is no longer what goes to the server. */
+export function clearPending(): void {
+  try { fs.unlinkSync(PENDING_FILE); } catch { /* none */ }
+}
+
+/**
+ * The user sent the last export to the server: it becomes the baseline of the next one. `applied` says whether
+ * _aplicar.php was run; if not, its files to delete are kept and listed again by the next export.
+ */
+export function confirmPending(applied: boolean): { generatedAt: string; files: number; unapplied: number } | null {
+  let j: Baseline & { removed?: string[] };
+  try { j = JSON.parse(fs.readFileSync(PENDING_FILE, "utf-8")); } catch { return null; }
+  if (!Array.isArray(j.urls) || !j.files) return null;
+  const unapplied = applied ? [] : j.removed || [];
+  const tmp = `${LAST_FILE}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify({ generatedAt: j.generatedAt, counts: (j as { counts?: unknown }).counts, urls: j.urls, files: j.files, unapplied }));
+  fs.renameSync(tmp, LAST_FILE);
+  fs.unlinkSync(PENDING_FILE);
+  return { generatedAt: j.generatedAt, files: Object.keys(j.files).length, unapplied: unapplied.length };
+}
+
+export function pendingExport(): { generatedAt: string; removed: number } | null {
+  try { const j = JSON.parse(fs.readFileSync(PENDING_FILE, "utf-8")); return { generatedAt: String(j.generatedAt), removed: Array.isArray(j.removed) ? j.removed.length : 0 }; } catch { return null; }
+}
+
+/** PHP that deletes the files listed in _apagar.txt (inside its own folder only), then itself and the list. */
+export function deleteScript(token: string): string {
+  return `<?php
+// Apaga os ficheiros que a exportação deixou de ter (lista em _apagar.txt), só dentro desta pasta.
+// Abre-o uma vez com a chave das instruções; no fim apaga-se a si próprio e à lista.
+header('Content-Type: text/plain; charset=utf-8');
+header('X-Robots-Tag: noindex');
+$token = '${token}';
+if (!isset($_GET['t']) || !hash_equals($token, (string) $_GET['t'])) { http_response_code(403); exit("Chave errada.\\n"); }
+$root = realpath(__DIR__);
+$list = @file(__DIR__ . '/_apagar.txt', FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+if ($list === false) { @unlink(__FILE__); exit("Não encontrei _apagar.txt.\\n"); }
+@set_time_limit(300);
+$ok = 0; $fail = 0; $dirs = array();
+foreach ($list as $rel) {
+  $rel = trim($rel);
+  if ($rel === '' || !preg_match('#^[A-Za-z0-9_./-]+$#', $rel) || strpos($rel, '..') !== false || $rel[0] === '/') { $fail++; echo "ignorado: $rel\\n"; continue; }
+  $f = realpath($root . '/' . $rel);
+  if ($f === false || !is_file($f)) continue; // já não existe
+  if (strpos($f, $root . DIRECTORY_SEPARATOR) !== 0) { $fail++; echo "fora da pasta: $rel\\n"; continue; }
+  if (@unlink($f)) { $ok++; $dirs[dirname($f)] = true; } else { $fail++; echo "não consegui apagar: $rel\\n"; }
+}
+// Pastas que ficaram vazias, das mais fundas para cima (rmdir só apaga pastas vazias).
+$dirs = array_keys($dirs);
+usort($dirs, function ($a, $b) { return strlen($b) - strlen($a); });
+foreach ($dirs as $d) {
+  while ($d !== $root && strpos($d, $root . DIRECTORY_SEPARATOR) === 0 && @rmdir($d)) $d = dirname($d);
+}
+echo "Apagados: $ok. Falhas: $fail.\\n";
+@unlink(__DIR__ . '/_apagar.txt');
+@unlink(__FILE__);
+`;
 }
