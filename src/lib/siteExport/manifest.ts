@@ -14,6 +14,8 @@ export interface ExportManifest {
   changes: { previous: string | null; added: string[]; removed: string[] };
   errors: string[];
   warnings: string[];
+  /** How the pages ship: "comprimido" (packed.ts, _app/page.php) or "estatico" (whole HTML in each index.php). */
+  format?: { name: "comprimido" | "estatico"; version: number; packed: number; static: string[] };
 }
 
 const META = /<meta\s+name="robots"\s+content="noindex/i;
@@ -33,7 +35,8 @@ export function auditSite(files: SiteFile[], papers: Paper[], base: string, orig
     if (f.file && !fs.existsSync(f.file)) errors.push(`ficheiro em falta: ${f.name} (${f.file})`);
   }
 
-  const pages = files.filter((f) => f.content !== undefined && /(^|\/)index\.php$/.test(f.name) && !f.name.startsWith("_inc/"));
+  // The pages' HTML: audited before packing (packed.ts), so the checks see exactly what the server will print.
+  const pages = files.filter((f): f is SiteFile & { content: string } => typeof f.content === "string" && /(^|\/)index\.php$/.test(f.name) && !f.name.startsWith("_inc/") && !f.name.startsWith("_app/"));
   const urlOf = (name: string) => base + name.replace(/index\.php$/, "");
   const exists = (u: string) => {
     const rel = decodeURI(u.slice(base.length)).replace(/[?#].*$/, "");
@@ -46,7 +49,7 @@ export function auditSite(files: SiteFile[], papers: Paper[], base: string, orig
   const broken = new Map<string, Set<string>>();
 
   for (const p of pages) {
-    const html = p.content!;
+    const html = p.content;
     const url = urlOf(p.name);
     const noindex = META.test(html);
     const title = html.match(/<title>([^<]*)<\/title>/)?.[1]?.trim();
@@ -75,7 +78,7 @@ export function auditSite(files: SiteFile[], papers: Paper[], base: string, orig
   }
   for (const [u, from] of broken) errors.push(`link quebrado ${u} (em ${from.size} página(s), ex.: ${[...from][0]})`);
 
-  const sitemap = files.find((f) => f.name === "sitemap.xml")?.content || "";
+  const sitemap = String(files.find((f) => f.name === "sitemap.xml")?.content || "");
   const inMap = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, "&"));
   const idx = new Set(indexable);
   for (const u of inMap) if (!idx.has(u)) errors.push(`sitemap com URL que não é página indexável: ${u}`);
@@ -152,7 +155,8 @@ export function fileHashes(files: SiteFile[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (const f of files) {
     if (ONE_OFF.has(f.name)) continue;
-    if (f.webp && f.file) out[f.name] = `n:${f.name}`;
+    if (f.hash) out[f.name] = f.hash;
+    else if (f.webp && f.file) out[f.name] = `n:${f.name}`;
     else if (f.file) out[f.name] = crypto.createHash("sha1").update(fs.readFileSync(f.file)).digest("hex");
     else out[f.name] = crypto.createHash("sha1").update(f.content ?? "").digest("hex");
   }
@@ -226,7 +230,11 @@ export function pendingExport(): { generatedAt: string; removed: number } | null
   try { const j = JSON.parse(fs.readFileSync(PENDING_FILE, "utf-8")); return { generatedAt: String(j.generatedAt), removed: Array.isArray(j.removed) ? j.removed.length : 0 }; } catch { return null; }
 }
 
-/** PHP that deletes the files listed in _apagar.txt (inside its own folder only), then itself and the list. */
+/**
+ * PHP run once after an upload: deletes the files listed in _apagar.txt (inside its own folder only), then checks
+ * the packed pages (each _app/p/<página>.html.gz decompresses, matches the sha1 in _app/paginas.json and has its
+ * stub) and that _app/ is closed to the web; then deletes itself and the list.
+ */
 export function deleteScript(token: string): string {
   return `<?php
 // Apaga os ficheiros que a exportação deixou de ter (lista em _apagar.txt), só dentro desta pasta.
@@ -255,6 +263,37 @@ foreach ($dirs as $d) {
   while ($d !== $root && strpos($d, $root . DIRECTORY_SEPARATOR) === 0 && @rmdir($d)) $d = dirname($d);
 }
 echo "Apagados: $ok. Falhas: $fail.\\n";
+
+// Páginas comprimidas (formato do _app/page.php): cada uma descomprime, bate com a impressão digital e tem o stub.
+$idx = @json_decode((string) @file_get_contents(__DIR__ . '/_app/paginas.json'), true);
+if (is_array($idx) && isset($idx['paginas']) && is_array($idx['paginas'])) {
+  $n = 0; $bad = array();
+  foreach ($idx['paginas'] as $key => $sha) {
+    $n++;
+    $key = (string) $key;
+    $label = $key === '' ? '(página inicial)' : $key;
+    if (!preg_match('#^[A-Za-z0-9_/-]*$#', $key) || strpos($key, '..') !== false) { $bad[] = $label . ' (nome inválido)'; continue; }
+    $dir = $key === '' ? '' : $key . '/';
+    $gz = @file_get_contents(__DIR__ . '/_app/p/' . ($key === '' ? '_inicio' : str_replace('/', '~', $key)) . '.html.gz');
+    $html = $gz === false ? false : @gzdecode($gz);
+    if ($html === false) { $bad[] = $label . ' (página comprimida em falta ou estragada)'; continue; }
+    if (sha1($html) !== $sha) { $bad[] = $label . ' (conteúdo diferente do exportado)'; continue; }
+    $stub = @file_get_contents(__DIR__ . '/' . $dir . 'index.php');
+    if ($stub === false || strpos($stub, "ex_parts('" . $key . "', ") === false) $bad[] = $label . ' (index.php não é o desta exportação)';
+  }
+  echo "Páginas verificadas: $n. Com problemas: " . count($bad) . ".\\n";
+  foreach (array_slice($bad, 0, 30) as $b) echo "  - $b\\n";
+  if (count($bad) > 30) echo "  … e mais " . (count($bad) - 30) . "\\n";
+  // _app/ tem de estar fechado à web (como _inc/). Pedido HEAD curto, sem seguir redirecionamentos.
+  $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+  $url = ($https ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/_app/paginas.json';
+  $ctx = stream_context_create(array('http' => array('method' => 'HEAD', 'timeout' => 5, 'follow_location' => 0, 'ignore_errors' => true)));
+  $headers = @get_headers($url, false, $ctx);
+  $code = ($headers && preg_match('#^HTTP/\\S+\\s+(\\d{3})#', $headers[0], $m)) ? (int) $m[1] : 0;
+  if ($code === 401 || $code === 403 || $code === 404 || $code === 500) echo "Acesso direto a _app/: bloqueado ($code).\\n";
+  elseif ($code >= 200 && $code < 300) echo "Acesso direto a _app/: ABERTO ($code). Confirma que o .htaccess de _app/ está no servidor.\\n";
+  else echo "Acesso direto a _app/: inconclusivo" . ($code ? " ($code)" : '') . ". Abre " . $url . " no browser: deve dar 403.\\n";
+}
 @unlink(__DIR__ . '/_apagar.txt');
 @unlink(__FILE__);
 `;

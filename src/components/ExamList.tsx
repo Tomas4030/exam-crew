@@ -304,6 +304,10 @@ export default function ExamList() {
           <a href="/api/exams/export-site?mode=alteracoes" title="Só os ficheiros novos ou alterados desde o último envio confirmado, com a lista do que apagar" className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#0b66f6] px-5 text-sm font-semibold text-[#0b66f6] transition hover:bg-[#eef5ff]">
             <DownloadIcon /> Só alterações do site
           </a>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a ZIP download, not a page */}
+          <a href="/api/exams/export-site?formato=estatico" title="Formato antigo: cada página com o HTML inteiro no index.php (alternativa e para voltar atrás)" className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#dce5f2] bg-white px-5 text-sm font-semibold text-[#3d4965] transition hover:bg-[#f4f7fb]">
+            <DownloadIcon /> Site (formato antigo)
+          </a>
           <button type="button" onClick={confirmSiteUpload} title="Depois de enviares o último ZIP do site para o servidor" className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-[#dce5f2] bg-white px-5 text-sm font-semibold text-[#3d4965] transition hover:bg-[#f4f7fb]">
             Confirmar envio do site
           </button>

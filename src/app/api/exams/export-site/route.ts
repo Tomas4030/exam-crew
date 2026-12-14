@@ -2,17 +2,21 @@ import { NextResponse } from "next/server";
 import { Readable } from "stream";
 import archiver from "archiver";
 import { loadSiteData } from "@/lib/siteExport/model";
-import { convertImages, imagePrepStatus, prepareImages, pruneCache, uncachedImages, type ImagePrep } from "@/lib/siteExport/images";
+import { convertImages, imagePrepStatus, mediaName, prepareImages, pruneCache, uncachedImages, type ImagePrep } from "@/lib/siteExport/images";
 import crypto from "crypto";
-import { buildSite, webpName } from "@/lib/siteExport/pages";
+import { buildSite, webpName, type SiteFile } from "@/lib/siteExport/pages";
+import { PACK_FORMAT, packSite, verifyPacked } from "@/lib/siteExport/packed";
 import { auditSite, deleteScript, diffFiles, fileHashes, readBaseline, savePending, clearPending, type ExportManifest } from "@/lib/siteExport/manifest";
 
 const escHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 /** The download button is a plain link: a blocked export answers with a readable page, not JSON. */
-function report(m: ExportManifest, base: string, origin: string, mode: string | null) {
+function report(m: ExportManifest, requestUrl: string) {
   const list = (xs: string[]) => `<ul>${xs.slice(0, 200).map((x) => `<li>${escHtml(x)}</li>`).join("")}</ul>${xs.length > 200 ? `<p>… e mais ${xs.length - 200}</p>` : ""}`;
-  const force = `/api/exams/export-site?base=${encodeURIComponent(base)}&origin=${encodeURIComponent(origin)}${mode ? `&mode=${encodeURIComponent(mode)}` : ""}&force=1`;
+  // Same export (base, origin, mode, formato) with force=1.
+  const u = new URL(requestUrl);
+  u.searchParams.set("force", "1");
+  const force = u.pathname + u.search;
   const html = `<!DOCTYPE html><html lang="pt"><meta charset="utf-8"><title>Exportação bloqueada</title>
 <body style="font:15px/1.5 system-ui;max-width:900px;margin:2rem auto;padding:0 1rem">
 <h1>Exportação bloqueada: ${m.errors.length} erro(s)</h1>
@@ -78,7 +82,15 @@ export async function GET(request: Request) {
   if (!papers.length) return NextResponse.json({ error: "Não há exames concluídos" }, { status: 404 });
   // Many images without a cached WebP would keep the download waiting for many minutes before its first byte:
   // encode them in the background and answer with a page that refreshes until they are ready.
-  const sources = papers.flatMap((p) => p.versions.flatMap((e) => [...e.assets.values()])).filter((f) => /\.(png|jpe?g)$/i.test(f));
+  // One source per shipped image (the site names images by content, so a repeated image ships once): counting the
+  // repeats would re-prepare them on every export, since the cache prune drops what the export does not ship.
+  const sources: string[] = [];
+  const shippedImages = new Set<string>();
+  for (const f of papers.flatMap((p) => p.versions.flatMap((e) => [...e.assets.values()]))) {
+    if (!/\.(png|jpe?g)$/i.test(f)) continue;
+    const name = mediaName(f);
+    if (!shippedImages.has(name)) { shippedImages.add(name); sources.push(f); }
+  }
   if (uncachedImages(sources).length > PREPARE_ABOVE) return progress(prepareImages(sources), request.url);
   let files;
   try {
@@ -95,7 +107,23 @@ export async function GET(request: Request) {
   const manifest = auditSite(files, papers, base, origin);
   console.log(`[site-export] auditoria: ${manifest.errors.length} erros, ${manifest.warnings.length} avisos`, manifest.counts);
   if (manifest.errors.length && params.get("force") !== "1") {
-    return report(manifest, base, origin, params.get("mode"));
+    return report(manifest, request.url);
+  }
+  // Packed format (packed.ts): pages stored compressed and printed by _app/page.php, byte-identical to the static
+  // ones. ?formato=estatico ships the old static index.php pages (fallback and rollback).
+  const packedFormat = params.get("formato") !== "estatico";
+  if (packedFormat) {
+    const packed = packSite(files, base);
+    const problems = verifyPacked(files, packed.files, base);
+    if (problems.length) {
+      console.error("[site-export] páginas comprimidas com problemas:", problems.slice(0, 20));
+      return NextResponse.json({ error: `As páginas comprimidas não batem certo com as originais (${problems.length}): ${problems.slice(0, 5).join("; ")}` }, { status: 500 });
+    }
+    files = packed.files as SiteFile[];
+    manifest.format = { name: "comprimido", version: PACK_FORMAT, packed: packed.packed, static: packed.kept };
+    console.log(`[site-export] formato comprimido: ${packed.packed} páginas verificadas${packed.kept.length ? `, ${packed.kept.length} ficaram estáticas` : ""}`);
+  } else {
+    manifest.format = { name: "estatico", version: 0, packed: 0, static: [] };
   }
   files.push({ name: "_inc/export-manifest.json", content: JSON.stringify(manifest, null, 1) });
   const onlyChanges = params.get("mode") === "alteracoes";
@@ -123,12 +151,13 @@ export async function GET(request: Request) {
   archive.on("error", (err) => console.error("[site-export] zip falhou:", err));
   const root = base.replace(/^\/|\/$/g, "") || "site";
   // Instructions next to the site folder (not inside it, so they are not uploaded: they carry the delete key).
-  archive.append(instructions(root, origin, base, onlyChanges, ship.length, diff, token), { name: "INSTRUCOES-envio.txt" });
+  archive.append(instructions(root, origin, base, onlyChanges, ship.length, diff, token, packedFormat), { name: "INSTRUCOES-envio.txt" });
   for (const f of ship) {
     const name = `${root}/${f.name}`;
     if (f.webp && f.file) archive.file(images.get(f.file) || f.file, { name, store: true } as archiver.ZipEntryData);
     else if (f.file) archive.file(f.file, { name });
-    else archive.append(f.content ?? "", { name });
+    // Packed pages are gzip already: stored, not deflated again.
+    else archive.append(f.content ?? "", { name, store: Buffer.isBuffer(f.content) } as archiver.EntryData);
   }
   // Kept as pending once the ZIP was fully written; it becomes the next export's baseline when the user confirms
   // it reached the server (POST /api/exams/export-site/confirm).
@@ -146,24 +175,39 @@ export async function GET(request: Request) {
   });
 }
 
-function instructions(root: string, origin: string, base: string, onlyChanges: boolean, count: number, diff: { changed: string[]; removed: string[]; full: boolean }, token: string): string {
+function instructions(root: string, origin: string, base: string, onlyChanges: boolean, count: number, diff: { changed: string[]; removed: string[]; full: boolean }, token: string, packedFormat: boolean): string {
   const site = origin.replace(/\/$/, "") + base;
   const lines = [
     onlyChanges ? (diff.full ? "Exportação de alterações: ainda não havia uma exportação confirmada com impressões digitais, por isso vai o site inteiro." : `Exportação só com alterações: ${diff.changed.length} ficheiro(s) novo(s) ou alterado(s).`) : "Exportação completa do site.",
+    packedFormat
+      ? "Formato comprimido: cada página tem um index.php de uma linha e o HTML comprimido em _app/p/ (lido por _app/page.php)."
+      : "Formato estático (antigo): cada index.php tem a página inteira. Serve de alternativa e para voltar atrás.",
     "",
     `1. Envia o conteúdo da pasta "${root}/" deste ZIP para ${site} no servidor, substituindo os ficheiros que já lá estão.`,
+    "   O mais seguro é enviar o ZIP pelo Gestor de Ficheiros do cPanel e usar \"Extrair\" lá: enquanto os ficheiros",
+    "   chegam, uma página sem a sua parte comprimida responde \"temporariamente indisponível\" (503), nunca meia página.",
   ];
   if (diff.removed.length) {
     lines.push(
       `2. Há ${diff.removed.length} ficheiro(s) que deixaram de existir (lista em ${root}/_apagar.txt).`,
-      `   Depois do envio, abre este endereço uma vez para os apagar (o script apaga-se a si próprio no fim):`,
+      `   Depois do envio, abre este endereço uma vez: apaga-os${packedFormat ? ", verifica todas as páginas comprimidas e confirma que _app/ está fechado à web" : ""}`,
+      `   (o script apaga-se a si próprio no fim):`,
       `   ${site}_aplicar.php?t=${token}`,
       "   Não partilhes este endereço.",
     );
   } else {
-    lines.push(`2. Nada a apagar no servidor (podes abrir ${site}_aplicar.php?t=${token} só para o script se apagar).`);
+    lines.push(
+      `2. Nada a apagar no servidor.${packedFormat ? " Abre mesmo assim este endereço uma vez: verifica todas as páginas comprimidas e o bloqueio de _app/" : " Podes abrir este endereço só para o script se apagar"}`,
+      `   (o script apaga-se a si próprio no fim): ${site}_aplicar.php?t=${token}`,
+    );
   }
+  if (packedFormat) lines.push(`   Deve responder "Páginas verificadas: N. Com problemas: 0." e "Acesso direto a _app/: bloqueado."`);
   lines.push(
+    "",
+    "Para voltar atrás: faz uma exportação COMPLETA (\"Download site de exercícios\", ou \"Site (formato antigo)\" para",
+    "as páginas estáticas), envia-a, abre o _aplicar.php dela e confirma o envio. Não uses um ZIP de \"só alterações\"",
+    "para voltar atrás: só tem parte do site, e reenviar um ZIP antigo não muda a referência da aplicação.",
+    "",
     `3. Na aplicação, carrega em "Confirmar envio do site": esta exportação passa a ser a referência da próxima exportação de alterações.`,
     "   Se não abriste o _aplicar.php, diz que não quando a aplicação perguntar: os ficheiros a apagar voltam na próxima exportação.",
     "   Se o envio falhar, não confirmes: a próxima exportação de alterações volta a incluir estes ficheiros.",

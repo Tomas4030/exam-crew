@@ -27,7 +27,16 @@ export interface SiteOptions {
   adSlot?: string;
 }
 
-export interface SiteFile { name: string; content?: string; file?: string; /** convert the image to WebP */ webp?: boolean }
+export interface SiteFile {
+  name: string;
+  /** text, or bytes for files packed by packed.ts (gzip) */
+  content?: string | Buffer;
+  file?: string;
+  /** convert the image to WebP */
+  webp?: boolean;
+  /** fingerprint for the incremental export when the bytes are not it (packed pages: their HTML) */
+  hash?: string;
+}
 
 /** Exam images ship as WebP (PNG crops are ~10x bigger). */
 export const webpName = (rel: string) => rel.replace(/\.(png|jpe?g)$/i, ".webp");
@@ -854,8 +863,11 @@ function readme(opt: SiteOptions, n: number): string {
 
 Copia o conteúdo desta pasta para ${opt.base} no servidor (${opt.origin}${opt.base}).
 
-- Cada página é um index.php com o HTML já gerado. O PHP só junta o <head>, o menu e o rodapé do site:
-  _inc/head.php, _inc/topo.php e _inc/rodape.php (cabeçalho e rodapé do layout novo).
+- Cada página tem o seu index.php no URL de sempre. No formato comprimido (o normal) o index.php tem uma linha e o
+  HTML da página está comprimido em _app/p/<página>.html.gz; _app/page.php descomprime-o, confirma-o e
+  escreve-o. No formato antigo (estático) o index.php tem o HTML inteiro. Em ambos o PHP só junta o <head>, o menu
+  e o rodapé do site: _inc/head.php, _inc/topo.php e _inc/rodape.php (cabeçalho e rodapé do layout novo).
+- _inc/ e _app/ estão fechados à web (.htaccess). Não apagues _app/ no formato comprimido.
 - Para mudar o menu ou o rodapé de todas as páginas, edita os ficheiros em _inc/.
 - sitemap.xml lista as páginas públicas: junta-o ao robots.txt (Sitemap: ${opt.origin}${opt.base}sitemap.xml)
   ou ao Google Search Console.
