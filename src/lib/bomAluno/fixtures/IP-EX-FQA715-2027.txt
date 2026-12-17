@@ -1,0 +1,5 @@
+FIXTURE SINTETICA (texto escrito para os testes)
+Informação-Prova
+Prova 715 | 2027
+Física e Química A
+Material: calculadora, formulário, tabela periódica

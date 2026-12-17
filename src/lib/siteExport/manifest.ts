@@ -39,7 +39,8 @@ export function auditSite(files: SiteFile[], papers: Paper[], base: string, orig
   const pages = files.filter((f): f is SiteFile & { content: string } => typeof f.content === "string" && !f.redirect && /(^|\/)index\.php$/.test(f.name) && !f.name.startsWith("_inc/") && !f.name.startsWith("_app/"));
   const urlOf = (name: string) => base + name.replace(/index\.php$/, "");
   const exists = (u: string) => {
-    const rel = decodeURI(u.slice(base.length)).replace(/[?#].*$/, "");
+    let rel: string;
+    try { rel = decodeURI(u.slice(base.length).replace(/[?#].*$/, "")); } catch { return false; } // a malformed path opens nothing
     return rel === "" || rel.endsWith("/") ? names.has(`${rel}index.php`) : names.has(rel);
   };
   const site = origin.replace(/\/$/, "");
@@ -77,6 +78,7 @@ export function auditSite(files: SiteFile[], papers: Paper[], base: string, orig
     }
   }
   for (const [u, from] of broken) errors.push(`link quebrado ${u} (em ${from.size} página(s), ex.: ${[...from][0]})`);
+  errors.push(...fragmentErrors(pages.map((p) => [urlOf(p.name), p.content]), base));
 
   const sitemap = String(files.find((f) => f.name === "sitemap.xml")?.content || "");
   const inMap = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, "&"));
@@ -123,6 +125,52 @@ export function auditSite(files: SiteFile[], papers: Paper[], base: string, orig
     errors,
     warnings,
   };
+}
+
+/**
+ * Fragments of the question anchors (#pergunta-N, #exercicio-N), checked by identity and not only by page: each one
+ * must open an element of its page, and a link from a question to another page's question (the topic page's link
+ * to the exam) must open that same question (same data-qid). A fragment that opens another item is the silent swap
+ * the frozen anchors (bomAluno/identity.ts) exist to prevent: it stops the export.
+ */
+export function fragmentErrors(pages: [string, string][], base: string): string[] {
+  // A question runs from its <details class="ex-q"> to the next one (it can hold other <details> inside).
+  const BLOCK = /<details class="ex-q" id="([^"]+)"[^>]*data-qid="([^"]+)"[^>]*>([\s\S]*?)(?=<details class="ex-q"|<\/ol>|$)/g;
+  const ids = new Map<string, Map<string, string>>();
+  for (const [url, html] of pages) {
+    const m = new Map<string, string>();
+    for (const b of html.matchAll(BLOCK)) m.set(b[1], b[2]);
+    ids.set(url, m);
+  }
+  const errors: string[] = [];
+  let missing = 0, swapped = 0;
+  const check = (from: string, href: string, qid: string | null) => {
+    const h = href.replace(/&amp;/g, "&");
+    const hash = h.indexOf("#");
+    if (hash < 0) return;
+    let frag: string;
+    try { frag = decodeURIComponent(h.slice(hash + 1)); } catch { if (missing++ < 20) errors.push(`fragmento mal codificado: ${h} (em ${from})`); return; }
+    if (!/^(pergunta|exercicio)-\d+$/.test(frag)) return;
+    const target = hash === 0 ? from : h.slice(0, hash).replace(/\?.*$/, "");
+    if (!target.startsWith(base)) return;
+    const there = ids.get(target)?.get(frag);
+    if (there === undefined) {
+      if (missing++ < 20) errors.push(`fragmento sem destino: ${target}#${frag} (em ${from})`);
+    } else if (qid && target !== from && there !== qid) {
+      if (swapped++ < 20) errors.push(`fragmento ${target}#${frag} abre outro item (${there}) em vez de ${qid} (em ${from})`);
+    }
+  };
+  for (const [url, html] of pages) {
+    const inBlocks: [number, number, string][] = [];
+    for (const b of html.matchAll(BLOCK)) inBlocks.push([b.index!, b.index! + b[0].length, b[2]]);
+    for (const m of html.matchAll(/href="([^"]*#[^"]*)"/g)) {
+      const blk = inBlocks.find(([a, z]) => m.index! > a && m.index! < z);
+      check(url, m[1], blk ? blk[2] : null);
+    }
+  }
+  if (missing > 20) errors.push(`fragmento sem destino: mais ${missing - 20}`);
+  if (swapped > 20) errors.push(`fragmento que abre outro item: mais ${swapped - 20}`);
+  return errors;
 }
 
 function readLast(): { generatedAt: string; urls: string[] } | null {

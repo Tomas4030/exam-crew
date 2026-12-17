@@ -10,6 +10,7 @@ import { interactionOf } from "./interact";
 import { reasonText, recommend, vectors } from "./related";
 import { percent, StatPaper, topicStats, TopicStats } from "./stats";
 import { mediaName } from "./images";
+import { examPageKey, Identity, topicPageKey } from "../bomAluno/identity";
 
 /**
  * The public exercise site: one index.php per page (static HTML, crawlable), wrapped by the host site's own head,
@@ -27,6 +28,10 @@ export interface SiteOptions {
   /** AdSense unit for the ad spaces; without a slot the pages keep an empty box of the same size. */
   adClient?: string;
   adSlot?: string;
+  /** Item ids and frozen anchors (bomAluno/identity.ts); without it a fresh book numbers the anchors in page order. */
+  identity?: Identity;
+  /** Bom Aluno (docs/bom-aluno/): the training and account pages (noindex) and the entries to them. Off by default. */
+  bomAluno?: boolean;
 }
 
 export interface SiteFile {
@@ -113,6 +118,12 @@ function cut(text: string, max: number): string {
   return (s || text.slice(0, max - 1)) + "…";
 }
 
+/** "de" before a name: contracted with a leading article ("O espaço português" → "do espaço português"). */
+function deOf(name: string): string {
+  const m = /^(o|a|os|as)\s+([\s\S]*)$/i.exec(name);
+  return m ? `d${m[1].toLowerCase()} ${m[2]}` : `de ${name}`;
+}
+
 const TITLE_MAX = 65;
 const DESC_MAX = 160;
 
@@ -145,6 +156,23 @@ export function buildSite(papers: Paper[], taxonomy: Map<string, TaxTheme[]>, op
     return file ? `${B}media/${mediaName(file)}` : `${B}media/${e.key}/${webpName(rel)}`;
   };
   const urls: string[] = [];
+  // Bom Aluno: links into the training app carry their choice in the fragment (#d=…&t=…), never as query
+  // parameters, so they make no new URLs for search engines; the app's pages are noindex and out of the sitemap.
+  const treino = (sid: string, extra = "") => `${B}treino/#d=${encodeURIComponent(sid)}${extra}`;
+  // Anchors are frozen per page (bomAluno/identity.ts): an item keeps its #pergunta-N / #exercicio-N for good.
+  const idn = opt.identity || new Identity();
+  idn.beginBuild();
+  const rel = (u: string) => u.slice(B.length);
+  const examAnchor = new Map<Question, number>();
+  const anchorInExam = (p: Paper, e: Exam, q: Question) => {
+    let n = examAnchor.get(q);
+    if (n === undefined) {
+      // the whole exam at once, in its order: a first build numbers 1, 2, 3… as the pages always did
+      for (const x of e.questions) examAnchor.set(x, idn.anchorOf(examPageKey(p), idn.itemOf(p, e, x), rel(examUrl(p, e))));
+      n = examAnchor.get(q)!;
+    }
+    return n;
+  };
 
   // subject pages: grade + subject slug
   const subjects = new Map<string, { grade: string; subject: SiteSubject; papers: Paper[] }>();
@@ -184,7 +212,7 @@ export function buildSite(papers: Paper[], taxonomy: Map<string, TaxTheme[]>, op
 
   // ----- page shell -----
   function page(a: { path: string; title: string; description: string; crumbs: [string, string][]; body: string;
-    canonical?: string; noindex?: boolean; /** no bottom padding: the page ends with a full-width band */ flush?: boolean;
+    canonical?: string; noindex?: boolean; /** no ads nor analytics (the training app: a static page, not packed) */ semPublicidade?: boolean; /** no bottom padding: the page ends with a full-width band */ flush?: boolean;
     /** the v7 layout (v7.ts): 0 home, 1 subject, 4 grade (the prototype's data-page) */ v7?: number }): SiteFile {
     const canonical = abs(a.canonical || a.path);
     if (!a.noindex && !a.canonical) urls.push(abs(a.path));
@@ -197,7 +225,7 @@ export function buildSite(papers: Paper[], taxonomy: Map<string, TaxTheme[]>, op
     const up = a.crumbs.length > 2 ? a.crumbs[a.crumbs.length - 2] : null;
     const back = up ? `<a class="ex-back" href="${esc(up[1])}">${icon("arrow-left", "ex-i ex-i-sm")} ${esc(up[0])}</a>` : "";
     const inc = (f: string) => `<?php include $_SERVER['DOCUMENT_ROOT'] . '${B}_inc/${f}'; ?>`;
-    const html = `<!doctype html>
+    const html = `${a.semPublicidade ? "<?php $baSemPublicidade = true; ?>\n" : ""}<!doctype html>
 <html lang="pt">
 <head>
 <meta charset="utf-8">
@@ -359,7 +387,7 @@ ${v7.stats([[v7.num(totalQ, 1000), "exercícios"], [v7.num(papers.length, 1000),
         const g = `${t.grade}.º Ano`;
         let title = [`${t.title} ${g} – Exercícios de ${subject.name}`, `${t.title} ${g} – ${subject.name}`, `${t.title} – ${subject.name}`]
           .find((o) => o.length <= TITLE_MAX && !used.has(o))
-          || [withSuffix(t.title, ` – ${subject.name}`), withSuffix(t.title, ` – ${subject.name} ${g}`), withSuffix(t.title, ` – ${t.theme}`)]
+          || [withSuffix(t.title, ` – ${subject.name} ${g}`), withSuffix(t.title, ` – ${subject.name}`), withSuffix(t.title, ` – ${t.theme}`)]
             .find((o) => o.length <= TITLE_MAX && !used.has(o))
           || withSuffix(t.title, ` – ${subject.name} ${g}`);
         for (let n = 2; used.has(title); n++) title = withSuffix(t.title, ` – ${subject.name} ${g} (${n})`);
@@ -422,6 +450,7 @@ ${v7.stats([[v7.num(totalQ, 1000), "exercícios"], [v7.num(papers.length, 1000),
           intro: `<div class="small"><i></i> ${grade}.º ano &nbsp; / &nbsp; ${codeTxt ? `Prova ${esc(codeTxt)}` : "Várias provas"}</div><h1 class="size${subject.name.length < 15 ? 0 : subject.name.length < 28 ? 1 : 2}"><span>${esc(subject.name)}</span></h1><p>${withQ.length ? `Escolhe um tema ou uma prova de ${span.replace("–", " a ")}. Treina com perguntas de exames anteriores.` : `Consulta as provas de ${span.replace("–", " a ")}. Escolhe o ano e a fase para começares a resolver os exercícios.`}</p>${v7.searchForm(B, withQ.length ? `Pesquisa um tema, ano ou fase` : "Pesquisa um ano ou uma fase", `${grade}|${subject.name}`)}<div class="quick"><a href="${esc(gradeUrl(grade))}">← Disciplinas do ${grade}.º ano</a><a href="#arquivo">Ver ${withQ.length ? "temas" : "provas"} ↓</a></div>`,
           scene: `<div class="scene"></div>`,
         };
+        if (opt.bomAluno) h.intro = h.intro.replace(/(<div class="quick">[\s\S]*?)(<\/div>)/, `$1<a href="${esc(treino(`${grade}-${subject.slug}`))}" rel="nofollow">Treinar ${esc(subject.name)} →</a>$2`);
         // topics in curricular order (year learnt in, then domain), for "Os temas que mais saem" and "Temas por ano"
         const ordered = byGrade.flatMap((g) => themes.filter((t) => t.grade === g).flatMap((th) => th.topics.map((t) => tps.find((x) => x.id === t.id)!)))
           .filter((t) => t && t.entries.length);
@@ -455,6 +484,7 @@ ${temasHtml}
       const seenIn = s.papers.filter((p) => t.entries.some((x) => x.p === p));
       // A topic id can be shared by several subjects (Português and Português Língua Não Materna): a guide with an
       // explained question goes only on the page that lists that question, so the link lands on it.
+      const topicAnchors = t.entries.map((x) => idn.anchorOf(topicPageKey(grade, subject, t.id), idn.itemOf(x.p, x.e, x.q), rel(t.url)));
       let guide = opt.guides?.get(t.id);
       let guideExample: { href: string; label: string; criteriaUrl?: string } | undefined;
       const exIdx = guide?.example ? t.entries.findIndex((x) => x.e.key === guide!.example!.exam && x.q.id === guide!.example!.question) : -1;
@@ -463,20 +493,21 @@ ${temasHtml}
       if (guide?.example) {
         const i = exIdx;
         const { q, e, p } = t.entries[i];
-        guideExample = { href: `#exercicio-${i + 1}`, label: `${KIND[p.kind].one} de ${subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()} — ${/item/i.test(q.label) ? "" : "item "}${q.label}`, criteriaUrl: e.criteriaUrl || undefined };
+        guideExample = { href: `#exercicio-${topicAnchors[i]}`, label: `${KIND[p.kind].one} de ${subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()} — ${/item/i.test(q.label) ? "" : "item "}${q.label}`, criteriaUrl: e.criteriaUrl || undefined };
       }
       files.push(page({
         path: t.url,
         title: topicTitles.get(t)!,
         description: fit(DESC_MAX,
-          `Pratica ${plural(t.entries.length, "exercício", "exercícios")} de ${lower} de ${subject.name}, retirados ${W.ofMany}, com soluções e critérios oficiais de classificação.`,
-          `Pratica ${plural(t.entries.length, "exercício", "exercícios")} de ${lower} de ${subject.name} (${t.grade}.º ano), ${W.ofMany}, com soluções e critérios oficiais.`,
+          `Pratica ${plural(t.entries.length, "exercício", "exercícios")} ${deOf(lower)} de ${subject.name}, retirados ${W.ofMany}, com soluções e critérios oficiais de classificação.`,
+          `Pratica ${plural(t.entries.length, "exercício", "exercícios")} ${deOf(lower)} de ${subject.name} (${t.grade}.º ano), ${W.ofMany}, com soluções e critérios oficiais.`,
           `${plural(t.entries.length, "exercício", "exercícios")} de ${W.many} de ${subject.name}, ${t.grade}.º ano: ${lower}.`),
         crumbs: [...crumbsS, [t.title, t.url]],
         body: `<header class="ex-hero ex-hero-subject ex-hero-sm" style="--c:${subject.color}"><span class="ex-hero-bg" aria-hidden="true"></span><div class="ex-wrap">{{BACK}}
   <p class="ex-kicker">${esc(subject.name)} · ${esc(t.theme)}</p>
-  <h1>Exercícios de ${esc(t.title)} – ${sharedTopicNames.has(`${t.title}|${t.grade}`) ? `${esc(subject.name)}, ` : ""}${t.grade}.º ano${t.grade !== grade ? ` <small class="ex-h1-note">(prova do ${grade}.º ano)</small>` : ""}</h1>
-  <ul class="ex-stats"><li><b>${t.entries.length}</b> ${t.entries.length === 1 ? "exercício" : "exercícios"}</li><li>Saiu em <b>${ts.exams}</b> de ${s.papers.length} ${W.nouns}</li>${ts.last ? `<li>Última vez: <b>${esc(ts.last)}</b></li>` : ""}</ul>
+  <h1>Exercícios ${esc(deOf(t.title))} – ${sharedTopicNames.has(`${t.title}|${t.grade}`) ? `${esc(subject.name)}, ` : ""}${t.grade}.º ano${t.grade !== grade ? ` <small class="ex-h1-note">(prova do ${grade}.º ano)</small>` : ""}</h1>
+  <ul class="ex-stats"><li><b>${t.entries.length}</b> ${t.entries.length === 1 ? "exercício" : "exercícios"}</li><li>Saiu em <b>${ts.exams}</b> de ${s.papers.length} ${W.nouns}</li>${ts.last ? `<li>Última vez: <b>${esc(ts.last)}</b></li>` : ""}</ul>${opt.bomAluno ? `
+  <div class="ex-hero-actions"><a class="ex-btn-light" href="${esc(treino(`${grade}-${subject.slug}`, `&t=${encodeURIComponent(t.id)}`))}" rel="nofollow">${icon("check", "ex-i ex-i-sm")} Treinar este tema</a></div>` : ""}
 </div></header>
 <div class="ex-wrap">
   ${t.grade !== grade ? `<p class="ex-note">Tema das Aprendizagens Essenciais do ${t.grade}.º ano, que ${W.fem ? "a prova" : "o exame"} de ${esc(subject.name)} do ${grade}.º ano também avalia.</p>` : ""}
@@ -485,7 +516,7 @@ ${temasHtml}
   ${guide ? guideHtml(guide, guideExample) : ""}
   ${statsHtml(topicStats(t.id, statPapers))}
   ${filters(t.entries.map((x) => ({ year: x.p.year, choice: autoChecked(x.q) })))}
-  <ol class="ex-qlist">${t.entries.map((x, i) => questionHtml(x.q, x.e, x.p, i + 1, true)).join("\n")}</ol>
+  <ol class="ex-qlist">${t.entries.map((x, i) => questionHtml(x.q, x.e, x.p, i + 1, true, topicAnchors[i])).join("\n")}</ol>
   <section class="ex-section ex-related" aria-labelledby="ex-rel-h">
     <h2 id="ex-rel-h">Continua a estudar ${esc(subject.name)}</h2>
     ${related.length ? `<div class="ex-grid ex-grid-topics">${related.map(({ x, why }) => `<a class="ex-topic" href="${esc(x.url)}"><small class="ex-topic-theme">${esc(x.theme)}${x.grade !== t.grade ? ` · ${x.grade}.º ano` : ""}</small><strong>${esc(x.title)}</strong><span>${esc(why)} · ${plural(x.entries.length, "exercício", "exercícios")}</span></a>`).join("")}</div>` : ""}
@@ -509,7 +540,7 @@ ${temasHtml}
       const groups = [...new Set(e.questions.map((q) => q.group))];
       const list = groups.map((g) => {
         const qs = e.questions.filter((q) => q.group === g);
-        return `${g ? `<li class="ex-group"><h2>${esc(g)}</h2></li>` : ""}${qs.map((q) => questionHtml(q, e, p, e.questions.indexOf(q) + 1, false)).join("\n")}`;
+        return `${g ? `<li class="ex-group"><h2>${esc(g)}</h2></li>` : ""}${qs.map((q) => questionHtml(q, e, p, e.questions.indexOf(q) + 1, false, anchorInExam(p, e, q))).join("\n")}`;
       }).join("\n");
       // Topics this exam covers, most questions first, and the other exams of the subject next to it.
       const inExam = withQ.map((t) => ({ t, n: t.entries.filter((x) => x.p === p).length })).filter((x) => x.n).sort((a, b) => b.n - a.n);
@@ -519,9 +550,14 @@ ${temasHtml}
         path: url,
         title: fit(TITLE_MAX, `${K.one} de ${name} – Perguntas e Soluções`, `${K.one} de ${name} – Soluções`, `${K.one} de ${name}`, `${K.short} de ${name}`, name,
           // a long name loses its end when cut: the number that tells two exams apart goes first
-          ...(twin && pcode ? [`Prova ${pcode} – ${name.replace(` (Prova ${pcode})`, "")}`] : [])),
+          ...(twin && pcode ? [`Prova ${pcode} – ${name.replace(` (Prova ${pcode})`, "")}`] : []),
+          // none fits: the subject's name is cut, the year, phase and sitting stay
+          ((pre, tail) => `${pre}${cut(subject.name, TITLE_MAX - pre.length - tail.length)}${tail}`)(
+            twin && pcode ? `Prova ${pcode} – ` : "", name.slice(subject.name.length).replace(twin && pcode ? ` (Prova ${pcode})` : "\u0000", ""))),
         description: fit(DESC_MAX, `Resolve as ${e.questions.length} perguntas ${K.of} de ${name}${pcode && !twin ? ` (Prova ${pcode})` : ""}, com a resposta e os critérios oficiais de classificação.`,
-          `Resolve as ${e.questions.length} perguntas ${K.of} de ${name}, com a resposta e os critérios oficiais.`),
+          `Resolve as ${e.questions.length} perguntas ${K.of} de ${name}, com a resposta e os critérios oficiais.`,
+          `${plural(e.questions.length, "pergunta", "perguntas")} ${K.of} de ${name}, com resposta e critérios.`,
+          `${plural(e.questions.length, "pergunta", "perguntas")} de ${name}.`),
         crumbs: [...crumbsS, [`${p.year} ${phaseName(p.phase).toLowerCase()}`, url]],
         body: `<header class="ex-hero ex-hero-subject ex-hero-sm" style="--c:${subject.color}"><span class="ex-hero-bg" aria-hidden="true"></span><div class="ex-wrap">{{BACK}}
   <p class="ex-kicker">${pcode ? `Prova ${esc(pcode)} · ` : ""}${grade}.º ano</p>
@@ -529,7 +565,8 @@ ${temasHtml}
   <ul class="ex-stats"><li><b>${e.questions.length}</b> perguntas</li>${inExam.length ? `<li><b>${inExam.length}</b> temas</li>` : ""}</ul>
   <div class="ex-hero-actions">
     ${e.sourceUrl ? `<a class="ex-btn-light" href="${esc(e.sourceUrl)}" target="_blank" rel="noopener nofollow">${icon("file-text", "ex-i ex-i-sm")} Enunciado (PDF)</a>` : ""}
-    ${e.criteriaUrl ? `<a class="ex-btn-light" href="${esc(e.criteriaUrl)}" target="_blank" rel="noopener nofollow">${icon("list-checks", "ex-i ex-i-sm")} Critérios (PDF)</a>` : ""}
+    ${e.criteriaUrl ? `<a class="ex-btn-light" href="${esc(e.criteriaUrl)}" target="_blank" rel="noopener nofollow">${icon("list-checks", "ex-i ex-i-sm")} Critérios (PDF)</a>` : ""}${opt.bomAluno ? `
+    <a class="ex-btn-light" href="${esc(treino(`${p.grade}-${p.subject.slug}`, `&p=${encodeURIComponent(p.slug)}`))}" rel="nofollow">${icon("check", "ex-i ex-i-sm")} Resolver em modo treino</a>` : ""}
   </div>
 </div></header>
 <div class="ex-wrap">
@@ -639,6 +676,19 @@ ${temasHtml}
       throw new Error(`guia ${g.topic}: não entra em nenhuma página${g.example ? ` (a pergunta do exemplo ${g.example.exam}:${g.example.question} não está em nenhuma página deste tema)` : " (o tema não tem página)"}`);
     }
   }
+  if (opt.bomAluno) {
+    const appV = (f: string) => { const p = path.join(STATIC, "bomaluno", "public", f); return fs.existsSync(p) ? crypto.createHash("sha1").update(fs.readFileSync(p)).digest("hex").slice(0, 10) : "0"; };
+    const app = (dir: string, title: string, h1: string, lead: string) => page({
+      path: `${B}${dir}/`, title, description: lead, noindex: true, semPublicidade: true,
+      crumbs: [["Exercícios", B], [h1, `${B}${dir}/`]],
+      body: `<header class="ex-hero ex-hero-sm"><span class="ex-hero-bg" aria-hidden="true"></span><div class="ex-wrap">{{BACK}}<h1>${esc(h1)}</h1><p class="ex-muted">${esc(lead)}</p></div></header>
+<div class="ex-wrap"><div id="ba-app" data-app="${dir}" data-base="${esc(B)}" data-api="${esc(B)}treino/api.php"><noscript><p class="ex-note">O treino precisa de JavaScript. Os exercícios continuam disponíveis nas páginas de cada disciplina.</p></noscript></div></div>
+<link rel="stylesheet" href="${esc(B)}treino/app.css?v=${appV("treino/app.css")}">
+<script src="${esc(B)}treino/app.js?v=${appV("treino/app.js")}" defer></script>`,
+    });
+    files.push(app("treino", "Treino de exames nacionais", "Treino", "Escolhe a disciplina e treina com perguntas de exames anteriores. Corriges no fim, depois de entregar."));
+    files.push(app("conta", "A minha conta · Treino de exames nacionais", "A minha conta", "Guarda o teu progresso noutro dispositivo. Não é obrigatório para treinar."));
+  }
   files.push({ name: "_inc/.htaccess", content: "Require all denied\n" });
   files.push({ name: "LEIA-ME.txt", content: readme(opt, files.length) });
   files.push({
@@ -679,13 +729,13 @@ ${temasHtml}
     return `<div class="ex-audio">${e.audio.map((a, i) => `<div class="ex-audio-track"><span>${icon("volume-2", "ex-i ex-i-sm")} ${esc(name(a.label, i))}</span><audio controls preload="none" src="${esc(a.url)}" aria-label="${esc(`${name(a.label, i)} — ${where}`)}"></audio></div>`).join("")}</div>`;
   }
 
-  function questionHtml(q: Question, e: Exam, p: Paper, n: number, fromTopic: boolean): string {
-    // Labels repeat across groups (Grupo I 1., Grupo II 1.), so exam anchors use the position in the exam.
-    const anchor = fromTopic ? `exercicio-${n}` : `pergunta-${n}`;
+  function questionHtml(q: Question, e: Exam, p: Paper, n: number, fromTopic: boolean, frozen: number): string {
+    // Labels repeat across groups (Grupo I 1., Grupo II 1.), so anchors are numbers: frozen per page (identity.ts).
+    const anchor = fromTopic ? `exercicio-${frozen}` : `pergunta-${frozen}`;
     // On exam pages the group is the heading above, so the item number alone ("2.1") is enough.
     const short = q.number || q.label.replace(/^.*item\s*/i, "") || String(n);
     const sourceLine = fromTopic
-      ? `<a href="${esc(examUrl(p, e))}#pergunta-${e.questions.indexOf(q) + 1}">${KIND[p.kind].one} ${esc(p.year)}, ${esc(phaseName(p.phase).toLowerCase())}</a> — ${/item/i.test(q.label) ? "" : "item "}${esc(q.label)}`
+      ? `<a href="${esc(examUrl(p, e))}#pergunta-${anchorInExam(p, e, q)}">${KIND[p.kind].one} ${esc(p.year)}, ${esc(phaseName(p.phase).toLowerCase())}</a> — ${/item/i.test(q.label) ? "" : "item "}${esc(q.label)}`
       : `${esc(TYPE_LABEL[q.type] || "Pergunta")}${q.points ? ` · ${esc(q.points)} pontos` : ""}`;
     // Alt text says what the image is and where it comes from ("Documento 2 — pergunta 3.1 do Exame Nacional de…").
     const where = `${KIND[p.kind].of} de ${p.subject.name} ${p.year}${p.phase ? `, ${phaseName(p.phase).toLowerCase()}` : ""}`;
@@ -764,13 +814,13 @@ ${temasHtml}
 }
 
 /** The key of a choice question as data-answer: "A,D", or "2.1:B,2.2:C" for sub-items; "" when unusable. */
-function choiceKeyOf(q: Question): string {
+export function choiceKeyOf(q: Question): string {
   if (q.parts) return q.parts.every((pt) => pt.answer) ? q.parts.map((pt) => `${pt.n}:${pt.answer}`).join(",") : "";
   return q.isChoice ? answerLetters(q) : "";
 }
 
 /** Whether the site answers the question by clicking (options, matching, order, true/false), not in writing. */
-function autoChecked(q: Question): boolean {
+export function autoChecked(q: Question): boolean {
   const key = choiceKeyOf(q);
   const kind = interactionOf(q, key).kind;
   return kind !== "open" && (kind !== "choice" || !!key);

@@ -1,5 +1,7 @@
 <?php /* Cabeçalho do layout v7 (exames-davinci-v7, 2026-12): logótipo (página inicial do site) e o menu de sempre, com o Arquivo aberto em menu suspenso pelos anos; no telemóvel o menu abre no botão ☰ (assets/v7.js). */ ?>
+<?php if (empty($baSemPublicidade)) : ?>
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-K6HC36K" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<?php endif; ?>
 <a class="ex-sr dv-skip" href="#conteudo">Saltar para o conteúdo</a>
 <div class="v7 v7-top"><header><div class="wrap bar"><a href="/" title="Exames Nacionais: Ginásios da Educação Da Vinci"><img width="166" height="46" src="{{BASE}}assets/v7/logo.svg" alt="Ginásios da Educação Da Vinci"></a><button id="menu" type="button" aria-label="Menu">☰</button><nav aria-label="Principal">
   <a href="{{BASE}}">Home</a>

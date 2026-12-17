@@ -1,0 +1,34 @@
+{
+    "v": 1,
+    "generatedAt": "2026-12-17T00:00:00Z",
+    "catalogVersion": "fx-2026-12-17",
+    "subjects": [
+        {
+            "id": "12-matematica-a",
+            "grade": 12,
+            "slug": "matematica-a",
+            "name": "Matemática A",
+            "code": "635",
+            "url": "/exercicios/12-ano/matematica-a/",
+            "indexFile": "disciplinas/12-matematica-a.json"
+        },
+        {
+            "id": "12-portugues",
+            "grade": 12,
+            "slug": "portugues",
+            "name": "Português",
+            "code": "639",
+            "url": "/exercicios/12-ano/portugues/",
+            "indexFile": "disciplinas/12-portugues.json"
+        }
+    ],
+    "programs": {
+        "635": {
+            "year": 2027,
+            "status": "treino_validado",
+            "eligibleTopics": [
+                "t1"
+            ]
+        }
+    }
+}

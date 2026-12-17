@@ -1,0 +1,8 @@
+FIXTURE SINTETICA (texto escrito para os testes)
+Informação-Prova
+Prova 623 | 2027
+Ano letivo 2026/2027
+História A
+Duração da prova: 120 minutos
+Domínios: um do 10.º ano, dois do 11.º ano, três do 12.º ano
+Material: caneta ou esferográfica

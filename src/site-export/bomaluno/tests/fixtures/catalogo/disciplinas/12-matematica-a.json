@@ -1,0 +1,507 @@
+{
+    "subject": {
+        "id": "12-matematica-a",
+        "grade": 12,
+        "slug": "matematica-a",
+        "name": "Matemática A",
+        "code": "635",
+        "url": "/exercicios/12-ano/matematica-a/",
+        "indexFile": "disciplinas/12-matematica-a.json"
+    },
+    "topics": [
+        {
+            "id": "t1",
+            "title": "Tema 1",
+            "theme": "Tema",
+            "grade": 12,
+            "url": "/exercicios/12-ano/matematica-a/tema-1/"
+        }
+    ],
+    "items": [
+        {
+            "id": "baFX0001",
+            "v": 1,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 1,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-1",
+            "rev": "93fe3ab4a0"
+        },
+        {
+            "id": "baFX0002",
+            "v": 1,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 2,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-2",
+            "rev": "c809c5ee02"
+        },
+        {
+            "id": "baFX0003",
+            "v": 1,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 3,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 10,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-3",
+            "rev": "f2aa10ed7f"
+        },
+        {
+            "id": "baFX0004",
+            "v": 1,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 4,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "tf",
+            "excl": [],
+            "points": 6,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-4",
+            "rev": "18a197fce6"
+        },
+        {
+            "id": "baFX0005",
+            "v": 1,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 5,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "pairs",
+            "excl": [],
+            "points": 6,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-5",
+            "rev": "e6354745a3"
+        },
+        {
+            "id": "baFX0006",
+            "v": 1,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 6,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "order",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-6",
+            "rev": "6de4bf51ba"
+        },
+        {
+            "id": "baFX0007",
+            "v": 1,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 7,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "excluded",
+            "excl": [
+                "figura_em_falta"
+            ],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-7",
+            "rev": "5936a26587"
+        },
+        {
+            "id": "baFX0008",
+            "v": 1,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 8,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escrita",
+            "eval": "self",
+            "excl": [],
+            "points": 15,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-8",
+            "rev": "a08280cb43"
+        },
+        {
+            "id": "baFX0101",
+            "v": 1,
+            "paper": "exame|12|635|2026|2-fase",
+            "file": "exame-635-2026-2-fase",
+            "year": 2026,
+            "phase": "2-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 1,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-2-fase/#pergunta-1",
+            "rev": "29730a6a04"
+        },
+        {
+            "id": "baFX0102",
+            "v": 1,
+            "paper": "exame|12|635|2026|2-fase",
+            "file": "exame-635-2026-2-fase",
+            "year": 2026,
+            "phase": "2-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 2,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-2-fase/#pergunta-2",
+            "rev": "c1041f00fc"
+        },
+        {
+            "id": "baFX0103",
+            "v": 1,
+            "paper": "exame|12|635|2026|2-fase",
+            "file": "exame-635-2026-2-fase",
+            "year": 2026,
+            "phase": "2-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 3,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-2-fase/#pergunta-3",
+            "rev": "1c4475528a"
+        },
+        {
+            "id": "baFX0104",
+            "v": 1,
+            "paper": "exame|12|635|2026|2-fase",
+            "file": "exame-635-2026-2-fase",
+            "year": 2026,
+            "phase": "2-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 4,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-2-fase/#pergunta-4",
+            "rev": "c2021d976c"
+        },
+        {
+            "id": "baFX0105",
+            "v": 1,
+            "paper": "exame|12|635|2026|2-fase",
+            "file": "exame-635-2026-2-fase",
+            "year": 2026,
+            "phase": "2-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 5,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-2-fase/#pergunta-5",
+            "rev": "c005d24e2b"
+        },
+        {
+            "id": "baFX0106",
+            "v": 1,
+            "paper": "exame|12|635|2026|2-fase",
+            "file": "exame-635-2026-2-fase",
+            "year": 2026,
+            "phase": "2-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 6,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-2-fase/#pergunta-6",
+            "rev": "c1f9fa9e9f"
+        },
+        {
+            "id": "baFX0107",
+            "v": 1,
+            "paper": "exame|12|635|2026|2-fase",
+            "file": "exame-635-2026-2-fase",
+            "year": 2026,
+            "phase": "2-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 7,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-2-fase/#pergunta-7",
+            "rev": "ee2a687a8d"
+        },
+        {
+            "id": "baFX0108",
+            "v": 1,
+            "paper": "exame|12|635|2026|2-fase",
+            "file": "exame-635-2026-2-fase",
+            "year": 2026,
+            "phase": "2-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 8,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-2-fase/#pergunta-8",
+            "rev": "b5e1c0293d"
+        },
+        {
+            "id": "baFX0109",
+            "v": 1,
+            "paper": "exame|12|635|2026|2-fase",
+            "file": "exame-635-2026-2-fase",
+            "year": 2026,
+            "phase": "2-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 9,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-2-fase/#pergunta-9",
+            "rev": "aea28f454e"
+        },
+        {
+            "id": "baFX0110",
+            "v": 1,
+            "paper": "exame|12|635|2026|2-fase",
+            "file": "exame-635-2026-2-fase",
+            "year": 2026,
+            "phase": "2-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 10,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-2-fase/#pergunta-10",
+            "rev": "f53e07e9f1"
+        },
+        {
+            "id": "baFX0111",
+            "v": 1,
+            "paper": "exame|12|635|2026|2-fase",
+            "file": "exame-635-2026-2-fase",
+            "year": 2026,
+            "phase": "2-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 11,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-2-fase/#pergunta-11",
+            "rev": "f3dc977a69"
+        },
+        {
+            "id": "baFX0112",
+            "v": 1,
+            "paper": "exame|12|635|2026|2-fase",
+            "file": "exame-635-2026-2-fase",
+            "year": 2026,
+            "phase": "2-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 12,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-2-fase/#pergunta-12",
+            "rev": "99f2b73075"
+        },
+        {
+            "id": "baFX0113",
+            "v": 1,
+            "paper": "exame|12|635|2026|2-fase",
+            "file": "exame-635-2026-2-fase",
+            "year": 2026,
+            "phase": "2-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 13,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-2-fase/#pergunta-13",
+            "rev": "63f382f588"
+        },
+        {
+            "id": "baFX0114",
+            "v": 1,
+            "paper": "exame|12|635|2026|2-fase",
+            "file": "exame-635-2026-2-fase",
+            "year": 2026,
+            "phase": "2-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 14,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-2-fase/#pergunta-14",
+            "rev": "b32335e93e"
+        },
+        {
+            "id": "baFX0001",
+            "v": 2,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase-v2",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 1,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase-v2/#pergunta-1",
+            "rev": "0e23b85a5a"
+        }
+    ]
+}

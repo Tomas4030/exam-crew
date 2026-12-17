@@ -1,0 +1,452 @@
+{
+    "paper": {
+        "key": "exame|12|635|2026|1-fase",
+        "label": "Exame 635 · 2026 · 1.ª fase",
+        "url": "/exercicios/12-ano/matematica-a/2026-1-fase/",
+        "year": 2026,
+        "phase": "1-fase",
+        "code": "635"
+    },
+    "items": {
+        "baFX0001@1": {
+            "id": "baFX0001",
+            "v": 1,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 1,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-1",
+            "rev": "93fe3ab4a0",
+            "html": "<p>Enunciado baFX0001 v1 (pergunta 1).</p>",
+            "ui": {
+                "options": [
+                    {
+                        "l": "A",
+                        "html": "<p>Opção A</p>"
+                    },
+                    {
+                        "l": "B",
+                        "html": "<p>Opção B</p>"
+                    },
+                    {
+                        "l": "C",
+                        "html": "<p>Opção C</p>"
+                    },
+                    {
+                        "l": "D",
+                        "html": "<p>Opção D</p>"
+                    }
+                ],
+                "multi": false,
+                "parts": null
+            },
+            "key": {
+                "answer": [
+                    "B"
+                ]
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0001-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0001-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-1",
+                "label": "Prova 2026, pergunta 1"
+            }
+        },
+        "baFX0002@1": {
+            "id": "baFX0002",
+            "v": 1,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 2,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-2",
+            "rev": "c809c5ee02",
+            "html": "<p>Enunciado baFX0002 v1 (pergunta 2).</p>",
+            "ui": {
+                "options": [
+                    {
+                        "l": "A",
+                        "html": "<p>Opção A</p>"
+                    },
+                    {
+                        "l": "B",
+                        "html": "<p>Opção B</p>"
+                    },
+                    {
+                        "l": "C",
+                        "html": "<p>Opção C</p>"
+                    },
+                    {
+                        "l": "D",
+                        "html": "<p>Opção D</p>"
+                    }
+                ],
+                "multi": true,
+                "parts": null
+            },
+            "key": {
+                "answer": [
+                    "A",
+                    "C"
+                ]
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0002-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0002-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-2",
+                "label": "Prova 2026, pergunta 2"
+            }
+        },
+        "baFX0003@1": {
+            "id": "baFX0003",
+            "v": 1,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 3,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 10,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-3",
+            "rev": "f2aa10ed7f",
+            "html": "<p>Enunciado baFX0003 v1 (pergunta 3).</p>",
+            "ui": {
+                "options": [],
+                "multi": false,
+                "parts": [
+                    {
+                        "n": "2.1",
+                        "options": [
+                            {
+                                "l": "A",
+                                "html": "<p>Parte 2.1 A</p>"
+                            },
+                            {
+                                "l": "B",
+                                "html": "<p>Parte 2.1 B</p>"
+                            },
+                            {
+                                "l": "C",
+                                "html": "<p>Parte 2.1 C</p>"
+                            },
+                            {
+                                "l": "D",
+                                "html": "<p>Parte 2.1 D</p>"
+                            }
+                        ],
+                        "multi": false
+                    },
+                    {
+                        "n": "2.2",
+                        "options": [
+                            {
+                                "l": "A",
+                                "html": "<p>Parte 2.2 A</p>"
+                            },
+                            {
+                                "l": "B",
+                                "html": "<p>Parte 2.2 B</p>"
+                            },
+                            {
+                                "l": "C",
+                                "html": "<p>Parte 2.2 C</p>"
+                            },
+                            {
+                                "l": "D",
+                                "html": "<p>Parte 2.2 D</p>"
+                            }
+                        ],
+                        "multi": false
+                    }
+                ]
+            },
+            "key": {
+                "parts": {
+                    "2.1": [
+                        "B"
+                    ],
+                    "2.2": [
+                        "C"
+                    ]
+                }
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0003-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0003-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-3",
+                "label": "Prova 2026, pergunta 3"
+            }
+        },
+        "baFX0004@1": {
+            "id": "baFX0004",
+            "v": 1,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 4,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "tf",
+            "excl": [],
+            "points": 6,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-4",
+            "rev": "18a197fce6",
+            "html": "<p>Enunciado baFX0004 v1 (pergunta 4).</p>",
+            "ui": {
+                "statements": [
+                    {
+                        "l": "A",
+                        "html": "<p>Afirmação A</p>"
+                    },
+                    {
+                        "l": "B",
+                        "html": "<p>Afirmação B</p>"
+                    },
+                    {
+                        "l": "C",
+                        "html": "<p>Afirmação C</p>"
+                    }
+                ]
+            },
+            "key": {
+                "answer": {
+                    "A": "V",
+                    "B": "F",
+                    "C": "V"
+                }
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0004-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0004-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-4",
+                "label": "Prova 2026, pergunta 4"
+            }
+        },
+        "baFX0005@1": {
+            "id": "baFX0005",
+            "v": 1,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 5,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "pairs",
+            "excl": [],
+            "points": 6,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-5",
+            "rev": "e6354745a3",
+            "html": "<p>Enunciado baFX0005 v1 (pergunta 5).</p>",
+            "ui": {
+                "slots": [
+                    {
+                        "id": "A",
+                        "html": "<p>Linha A</p>"
+                    },
+                    {
+                        "id": "B",
+                        "html": "<p>Linha B</p>"
+                    },
+                    {
+                        "id": "C",
+                        "html": "<p>Linha C</p>"
+                    }
+                ],
+                "values": [
+                    {
+                        "l": "1",
+                        "html": "<p>Valor 1</p>"
+                    },
+                    {
+                        "l": "2",
+                        "html": "<p>Valor 2</p>"
+                    },
+                    {
+                        "l": "3",
+                        "html": "<p>Valor 3</p>"
+                    }
+                ]
+            },
+            "key": {
+                "answer": {
+                    "A": "2",
+                    "B": "3",
+                    "C": "1"
+                }
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0005-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0005-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-5",
+                "label": "Prova 2026, pergunta 5"
+            }
+        },
+        "baFX0006@1": {
+            "id": "baFX0006",
+            "v": 1,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 6,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "order",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-6",
+            "rev": "6de4bf51ba",
+            "html": "<p>Enunciado baFX0006 v1 (pergunta 6).</p>",
+            "ui": {
+                "items": [
+                    {
+                        "l": "A",
+                        "html": "<p>Passo A</p>"
+                    },
+                    {
+                        "l": "B",
+                        "html": "<p>Passo B</p>"
+                    },
+                    {
+                        "l": "C",
+                        "html": "<p>Passo C</p>"
+                    },
+                    {
+                        "l": "D",
+                        "html": "<p>Passo D</p>"
+                    }
+                ]
+            },
+            "key": {
+                "answer": [
+                    "C",
+                    "A",
+                    "B",
+                    "D"
+                ]
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0006-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0006-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-6",
+                "label": "Prova 2026, pergunta 6"
+            }
+        },
+        "baFX0007@1": {
+            "id": "baFX0007",
+            "v": 1,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 7,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "excluded",
+            "excl": [
+                "figura_em_falta"
+            ],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-7",
+            "rev": "5936a26587",
+            "html": "<p>Enunciado baFX0007 v1 (pergunta 7).</p>",
+            "ui": {
+                "options": [],
+                "multi": false,
+                "parts": null
+            },
+            "key": null,
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0007-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0007-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-7",
+                "label": "Prova 2026, pergunta 7"
+            }
+        },
+        "baFX0008@1": {
+            "id": "baFX0008",
+            "v": 1,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 8,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escrita",
+            "eval": "self",
+            "excl": [],
+            "points": 15,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-8",
+            "rev": "a08280cb43",
+            "html": "<p>Enunciado baFX0008 v1 (pergunta 8).</p>",
+            "ui": {
+                "lines": 12,
+                "paper": true
+            },
+            "key": null,
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0008-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0008-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/matematica-a/2026-1-fase/#pergunta-8",
+                "label": "Prova 2026, pergunta 8"
+            }
+        }
+    }
+}

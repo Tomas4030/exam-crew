@@ -1,0 +1,4 @@
+FIXTURE SINTETICA (texto escrito para os testes)
+Informação-Prova
+Prova 635 | 2027
+Matemática A

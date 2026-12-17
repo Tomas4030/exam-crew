@@ -1,0 +1,331 @@
+{
+ "when": "2026-12-17T18:44:03.114Z",
+ "results": [
+  {
+   "name": "início: a tentativa fica no fragmento (#a=)",
+   "ok": true,
+   "detail": "0c8047e8e7d4dfa4b97bc6c5b94de792"
+  },
+  {
+   "name": "10 perguntas na navegação",
+   "ok": true,
+   "detail": "10"
+  },
+  {
+   "name": "o estado em curso não traz chave, solução nem critério",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "a página não tem soluções antes da entrega",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "pergunta 2 marcada para rever (símbolo ⚑ na navegação)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "pergunta 3 em branco na navegação",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "omissões: «Falta 1 resposta. Depois de entregares, já não podes alterar.»",
+   "ok": true,
+   "detail": "Falta 1 resposta. Depois de entregares, já não podes alterar."
+  },
+  {
+   "name": "«Voltar às perguntas» leva à primeira em falta (3)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "resultado: «Acertaste X de Y»",
+   "ok": true,
+   "detail": "Acertaste 1 de 6"
+  },
+  {
+   "name": "save depois da entrega: 409",
+   "ok": true,
+   "detail": "409"
+  },
+  {
+   "name": "revisão: mesma numeração (10 botões)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "revisão mostra solução depois da entrega",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filtro «Só erros» mostra só os erros",
+   "ok": true,
+   "detail": "Só erros 5 → 5"
+  },
+  {
+   "name": "escolha errada: seleção do aluno e a correta em simultâneo",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "origem com ligação para a página pública",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "«Comunicar problema» envia e agradece",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "histórico lista o treino entregue",
+   "ok": true,
+   "detail": "História A · Perguntas novas · Entregue | 17/12/2026, 18:43 · 10 perguntas | 1 certa, 5 erradas, 0 em branco, 4 por avaliar"
+  },
+  {
+   "name": "eventos treino_inicio/treino_entregue/revisao_aberta enviados",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "treino de escrita arrancou",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "barra de ferramentas de Física e Química (notação científica, letras gregas, setas)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "a barra é igual noutra pergunta",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "«Notação científica» insere modelo com espaços □",
+   "ok": true,
+   "detail": "Velocidade $□ \\times 10^{□}$"
+  },
+  {
+   "name": "o primeiro □ fica selecionado para preencher",
+   "ok": true,
+   "detail": "□"
+  },
+  {
+   "name": "texto + fórmula escritos",
+   "ok": true,
+   "detail": "Velocidade $3,0 \\times 10^{8}$ m/s e $v = \\frac{d}{t}$"
+  },
+  {
+   "name": "desfazer (Ctrl+Z) do browser altera o texto",
+   "ok": true,
+   "detail": "Velocidade $3,0 \\times 10^{8}$ m/s e $□$"
+  },
+  {
+   "name": "pré-visualização opcional abre",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "recarregar a meio mantém o texto com fórmula",
+   "ok": true,
+   "detail": "Velocidade $3,0 \\times 10^{8}$ m/s e $v = \\frac{d}{t}$"
+  },
+  {
+   "name": "o servidor tem o mesmo texto (state)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "papel com texto escrito: pergunta qual fica",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "«Ficar com o texto» mantém a resposta de texto",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "escolher papel: resposta passa a papel",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "voltar a escrever recupera o rascunho",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "confirmação conta respostas em papel à parte",
+   "ok": true,
+   "detail": "Faltam 8 respostas. Depois de entregares, já não podes alterar. |  | Respostas em papel: 1, contadas à parte. Avalias-a depois de entregar. |  | Voltar às perguntas | Terminar e entregar"
+  },
+  {
+   "name": "resultado sem nota final quando há por avaliar",
+   "ok": true,
+   "detail": "FISICA E QUIMICA A · RESULTADO | Treino entregue | ✓ 0 certas | ✗ 0 erradas | – 8 em branco | ◷ 2 por avaliar (escrita ou papel) | Ainda não há nota final: há respostas por avaliar. Avalia-as comparando com os critérios;"
+  },
+  {
+   "name": "revisão mostra o texto entregue",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "ficha de autoavaliação separada",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "autoavaliação guardada sem alterar a resposta",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "treino com ≥ 21 perguntas",
+   "ok": true,
+   "detail": "25"
+  },
+  {
+   "name": "alterar a resposta da pergunta 2",
+   "ok": true,
+   "detail": "true,false,false,false → false,true,false,false"
+  },
+  {
+   "name": "omissões contadas (esperado N-2)",
+   "ok": true,
+   "detail": "Faltam 23 respostas. Depois de entregares, já não podes alterar."
+  },
+  {
+   "name": "entrega com 25 perguntas: resultado com denominador",
+   "ok": true,
+   "detail": "Acertaste 2 de 25"
+  },
+  {
+   "name": "revisão: o número 21 abre a pergunta 21",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "separador B: gravar depois da entrega fica bloqueado (409) com aviso",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "separador B: controlos desativados",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "treino de escrita de Português arrancou",
+   "ok": true,
+   "detail": "3"
+  },
+  {
+   "name": "barra de Português: contagem de palavras, sem ferramentas de fórmulas",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "todas marcadas como resolvidas no papel (✎)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "entregue sem texto: por avaliar, sem nota final",
+   "ok": true,
+   "detail": "PORTUGUÊS · RESULTADO | Treino entregue | ✓ 0 certas | ✗ 0 erradas | – 0 em branco | ◷ 3 por avaliar (escrita ou papel) | Ainda não há nota final: há respostas por avaliar. Avalia-as comparando com os"
+  },
+  {
+   "name": "revisão: «Resolveste esta pergunta no papel» + autoavaliação",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "«Não consigo avaliar» guardado; continua por avaliar",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "falha de rede: envio fica pendente com deliverKey guardada",
+   "ok": true,
+   "detail": "ff682df24c7544ba30eb7d4045e03847"
+  },
+  {
+   "name": "repetição usa a MESMA deliverKey",
+   "ok": true,
+   "detail": "1 pedido(s) deliver, chaves: ff682df24c7544ba30eb7d4045e03847"
+  },
+  {
+   "name": "antes de repetir verificou com state",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "há uma pergunta com documento",
+   "ok": true,
+   "detail": "1"
+  },
+  {
+   "name": "separador Documento mostra o documento e esconde a pergunta",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "voltar à pergunta mostra a resposta",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "&p= pré-escolhe a prova",
+   "ok": true,
+   "detail": "Resolver a prova «Exame 715 · 2015 · ee»"
+  },
+  {
+   "name": "prova completa carregada pela ordem",
+   "ok": true,
+   "detail": "Exame 715 · 2015 · ee: 30 de 30"
+  },
+  {
+   "name": "prova com ≥ 21 itens: pergunta 21 abre",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "&t= pré-escolhe o tema",
+   "ok": true,
+   "detail": "Começar treino sobre «Massa e tamanho dos átomos»"
+  },
+  {
+   "name": "enough:false (não ocorreu neste caso: havia perguntas suficientes)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "conta: entrar/criar conta visíveis",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "conta: nenhum script do Google carregado sem client id",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "rede: o app só pede 127.0.0.1 (e o CDN do MathJax)",
+   "ok": true,
+   "detail": "127.0.0.1:8795, cdn.jsdelivr.net"
+  },
+  {
+   "name": "consola sem erros da aplicação",
+   "ok": true,
+   "detail": "[]"
+  }
+ ],
+ "consoleIgnored": 81
+}

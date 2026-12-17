@@ -1,0 +1,64 @@
+{
+    "subject": {
+        "id": "12-portugues",
+        "grade": 12,
+        "slug": "portugues",
+        "name": "Português",
+        "code": "639",
+        "url": "/exercicios/12-ano/portugues/",
+        "indexFile": "disciplinas/12-portugues.json"
+    },
+    "topics": [
+        {
+            "id": "t1",
+            "title": "Tema 1",
+            "theme": "Tema",
+            "grade": 12,
+            "url": "/exercicios/12-ano/portugues/tema-1/"
+        }
+    ],
+    "items": [
+        {
+            "id": "baFX0201",
+            "v": 1,
+            "paper": "exame|12|639|2026|1-fase",
+            "file": "exame-639-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_iii",
+            "number": 1,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escrita",
+            "eval": "self",
+            "excl": [],
+            "points": 40,
+            "anchor": "/exercicios/12-ano/portugues/2026-1-fase/#pergunta-1",
+            "rev": "896985c593"
+        },
+        {
+            "id": "baFX0202",
+            "v": 1,
+            "paper": "exame|12|639|2026|1-fase",
+            "file": "exame-639-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 2,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/portugues/2026-1-fase/#pergunta-2",
+            "rev": "fb0d487de5"
+        }
+    ]
+}

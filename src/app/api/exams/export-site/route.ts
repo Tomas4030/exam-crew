@@ -5,6 +5,9 @@ import { loadSiteData } from "@/lib/siteExport/model";
 import { convertImages, imagePrepStatus, mediaName, prepareImages, pruneCache, uncachedImages, type ImagePrep } from "@/lib/siteExport/images";
 import crypto from "crypto";
 import { buildSite, webpName, type SiteFile } from "@/lib/siteExport/pages";
+import { loadIdentity, saveIdentity } from "@/lib/bomAluno/identity";
+import { bomAlunoFiles, catalogPrograms } from "@/lib/bomAluno/export";
+import { dataDir } from "@/lib/bomAluno/identity";
 import { PACK_FORMAT, packSite, verifyPacked } from "@/lib/siteExport/packed";
 import { auditSite, deleteScript, diffFiles, fileHashes, readBaseline, savePending, clearPending, type ExportManifest } from "@/lib/siteExport/manifest";
 
@@ -93,9 +96,14 @@ export async function GET(request: Request) {
   }
   if (uncachedImages(sources).length > PREPARE_ABOVE) return progress(prepareImages(sources), request.url);
   let files;
+  let identity;
+  // Bom Aluno (docs/bom-aluno/): off unless asked (?bomaluno=1 or BOM_ALUNO=1); the public pages stay as they were.
+  const bomAluno = params.get("bomaluno") === "1" || process.env.BOM_ALUNO === "1";
   try {
+    // Item ids and frozen anchors (data/bom-aluno/): a published #pergunta-N keeps opening the same question.
+    identity = loadIdentity();
     files = buildSite(papers, taxonomy, {
-      base, origin, concepts, guides,
+      base, origin, concepts, guides, identity, bomAluno,
       // The site's AdSense account (already in _inc/rodape.php); a slot id turns the reserved ad spaces into ad units.
       adClient: "ca-pub-9617133401675015", adSlot: process.env.EXPORT_ADSENSE_SLOT || undefined,
     });
@@ -103,8 +111,24 @@ export async function GET(request: Request) {
     // e.g. a guide whose example question left its topic page
     return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
   }
+  if (bomAluno) {
+    try {
+      const ba = bomAlunoFiles(papers, taxonomy, identity, { base, programs: await catalogPrograms(dataDir()) });
+      files.push(...ba.files);
+      console.log("[site-export] bom aluno:", JSON.stringify(ba.report));
+    } catch (e) {
+      return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
+    }
+  }
+  const ids = identity.finish();
+  console.log(`[site-export] itens: ${ids.added} novos, ${ids.retired} retirados, ${ids.ambiguous} ambíguos`);
   // Audit before zipping: broken links, canonicals, sitemap, lost URLs. ?force=1 exports anyway.
   const manifest = auditSite(files, papers, base, origin);
+  // A question that took another's content under its id: its frozen anchor would open the wrong item.
+  manifest.errors.push(...identity.swaps.map((x) => `troca de conteúdo: ${x}`));
+  if (identity.lostAnchors.length) manifest.warnings.push(`${identity.lostAnchors.length} fragmento(s) publicado(s) deixam de abrir uma pergunta (item retirado da página; ex.: ${identity.lostAnchors.slice(0, 3).join("; ")})`);
+  if (identity.unmigratedPages.length) manifest.warnings.push(`${identity.unmigratedPages.length} página(s) do livro de âncoras ainda por caminho, sem correspondência nesta construção (página retirada ou renomeada antes da migração: confirmar; ex.: ${identity.unmigratedPages.slice(0, 3).join("; ")})`);
+  if (identity.changed.length) manifest.warnings.push(`${identity.changed.length} item(ns) mudaram de conteúdo desde a última exportação (ex.: ${identity.changed.slice(0, 3).join("; ")})`);
   console.log(`[site-export] auditoria: ${manifest.errors.length} erros, ${manifest.warnings.length} avisos`, manifest.counts);
   if (manifest.errors.length && params.get("force") !== "1") {
     return report(manifest, request.url);
@@ -162,7 +186,8 @@ export async function GET(request: Request) {
   // Kept as pending once the ZIP was fully written; it becomes the next export's baseline when the user confirms
   // it reached the server (POST /api/exams/export-site/confirm).
   // Also for an export forced past errors: it is what the server will have.
-  archive.on("end", () => savePending(manifest, hashes, diff.removed));
+  // The anchors the ZIP carries are kept with it, so the next export numbers from them.
+  archive.on("end", () => { savePending(manifest, hashes, diff.removed); saveIdentity(identity); });
   void archive.finalize();
 
   const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");

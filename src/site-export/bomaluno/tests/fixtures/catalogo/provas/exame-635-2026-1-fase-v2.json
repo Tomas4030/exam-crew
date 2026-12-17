@@ -1,0 +1,67 @@
+{
+    "paper": {
+        "key": "exame|12|635|2026|1-fase",
+        "label": "Exame 635 · 2026 · 1.ª fase (versão 2)",
+        "url": "/exercicios/12-ano/matematica-a/2026-1-fase-v2/",
+        "year": 2026,
+        "phase": "1-fase",
+        "code": "635"
+    },
+    "items": {
+        "baFX0001@2": {
+            "id": "baFX0001",
+            "v": 2,
+            "paper": "exame|12|635|2026|1-fase",
+            "file": "exame-635-2026-1-fase-v2",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 1,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/matematica-a/2026-1-fase-v2/#pergunta-1",
+            "rev": "0e23b85a5a",
+            "html": "<p>Enunciado baFX0001 v2 (pergunta 1).</p>",
+            "ui": {
+                "options": [
+                    {
+                        "l": "A",
+                        "html": "<p>Opção A</p>"
+                    },
+                    {
+                        "l": "B",
+                        "html": "<p>Opção B</p>"
+                    },
+                    {
+                        "l": "C",
+                        "html": "<p>Opção C</p>"
+                    },
+                    {
+                        "l": "D",
+                        "html": "<p>Opção D</p>"
+                    }
+                ],
+                "multi": false,
+                "parts": null
+            },
+            "key": {
+                "answer": [
+                    "C"
+                ]
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0001-v2</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0001-v2</p>",
+            "source": {
+                "url": "/exercicios/12-ano/matematica-a/2026-1-fase-v2/#pergunta-1",
+                "label": "Prova 2026, pergunta 1"
+            }
+        }
+    }
+}

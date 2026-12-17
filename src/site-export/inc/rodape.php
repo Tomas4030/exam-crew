@@ -44,6 +44,7 @@
     <a href="https://www.livroreclamacoes.pt/Inicio/" target="_blank" rel="noopener">Livro de Reclamações</a> ·
     <a href="https://www.cniacc.pt/pt/rede-centros-de-arbitragem" target="_blank" rel="noopener">Centros de Arbitragem de Conflitos de Consumo</a></div>
 </footer></div>
+<?php if (empty($baSemPublicidade)) : ?>
 <script>
 function loadGTM() {
   if (window.gtmLoaded) return;
@@ -81,3 +82,4 @@ function loadAllAnalytics() { loadGTM(); loadGtag(); loadAds(); }
 window.addEventListener('scroll', loadAllAnalytics, { once: true });
 window.addEventListener('click', loadAllAnalytics, { once: true });
 </script>
+<?php endif; ?>

@@ -1,0 +1,699 @@
+<?php
+/**
+ * Visitantes, tentativas e respetivas ações. Cada ba_act_* recebe $ctx = array(owner, in, query, now, token, ip).
+ *
+ * PONTOS DE EXTENSÃO
+ *  - M4 (contas): ba_resolve_owner() consulta primeiro ba_resolve_user_owner() se existir (sessão de conta).
+ *    ba_owners.user_id existe e fica nulo para visitantes; a importação consentida passa ba_attempts.owner_id para o
+ *    owner do utilizador (UPDATE por tentativa; o id da tentativa não muda, logo repetir não duplica).
+ *  - M3 (seleção): ba_select() em catalog.php; `start` aceita já a composição pedida.
+ *  - M5 (comunidade): novas tabelas e ações em ba_routes() (api.php), usando ba_load_attempt() para controlo de dono.
+ */
+
+function ba_new_id()
+{
+    return bin2hex(random_bytes(16));
+}
+
+function ba_strlen($s)
+{
+    if (function_exists('mb_strlen')) {
+        return mb_strlen($s, 'UTF-8');
+    }
+    return (int)preg_match_all('/./su', $s, $m);
+}
+
+// --- donos (visitantes) --------------------------------------------------------
+
+function ba_owner_by_token($token)
+{
+    if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/', $token)) {
+        return null;
+    }
+    return ba_row("SELECT * FROM ba_owners WHERE token_hash = ? AND kind = 'visitor'", array(hash('sha256', $token)));
+}
+
+function ba_resolve_owner($ctx)
+{
+    if (function_exists('ba_resolve_user_owner')) { // M4
+        $o = ba_resolve_user_owner($ctx);
+        if ($o) {
+            return $o;
+        }
+    }
+    if (!isset($ctx['token']) || $ctx['token'] === '') {
+        ba_fail('visitante_em_falta', 'Falta a identificação do visitante. Recarrega a página.', 401);
+    }
+    $o = ba_owner_by_token($ctx['token']);
+    if (!$o) {
+        ba_fail('visitante_invalido', 'A identificação do visitante não é válida. Recarrega a página.', 401);
+    }
+    return $o;
+}
+
+function ba_act_visitor($ctx)
+{
+    $o = ba_owner_by_token(isset($ctx['token']) ? $ctx['token'] : '');
+    if ($o) {
+        ba_exec('UPDATE ba_owners SET last_seen = ? WHERE id = ?', array($ctx['now'], $o['id']));
+        return array('visitor' => $ctx['token']);
+    }
+    $token = bin2hex(random_bytes(32));
+    ba_exec('INSERT INTO ba_owners (id, kind, token_hash, user_id, created_at, last_seen) VALUES (?,?,?,?,?,?)',
+        array(ba_new_id(), 'visitor', hash('sha256', $token), null, $ctx['now'], $ctx['now']));
+    return array('visitor' => $token);
+}
+
+/** Limitação de ritmo simples (janela de 1 minuto) por chave (owner ou IP). */
+function ba_rate_limit($key, $limit, $now)
+{
+    $win = (int)floor($now / 60);
+    $k = substr(sha1($key . '|' . $win), 0, 40);
+    $st = ba_exec('UPDATE ba_ratelimit SET hits = hits + 1 WHERE k = ?', array($k));
+    if ($st->rowCount() < 1) {
+        try {
+            ba_exec('INSERT INTO ba_ratelimit (k, hits, win) VALUES (?,?,?)', array($k, 1, $win));
+        } catch (PDOException $e) {
+            ba_exec('UPDATE ba_ratelimit SET hits = hits + 1 WHERE k = ?', array($k));
+        }
+    }
+    $hits = (int)ba_val('SELECT hits FROM ba_ratelimit WHERE k = ?', array($k));
+    if ($hits > (int)$limit) {
+        ba_fail('ritmo_excedido', 'Demasiados pedidos. Espera um pouco e tenta de novo.', 429, array(), array('Retry-After' => '60'));
+    }
+}
+
+// --- tentativas -----------------------------------------------------------------
+
+function ba_load_attempt($id, $owner)
+{
+    if (is_string($id) && preg_match('/^[a-f0-9]{32}$/', $id)) {
+        $a = ba_row('SELECT * FROM ba_attempts WHERE id = ? AND owner_id = ?', array($id, $owner['id']));
+        if ($a) {
+            return $a;
+        }
+    }
+    // mesma resposta para «não existe» e «é de outro dono»: sem fuga de existência
+    ba_fail('tentativa_inexistente', 'Tentativa não encontrada.', 404);
+}
+
+function ba_assert_open($att, $now)
+{
+    $st = ba_effective_status($att, $now);
+    if ($st === 'delivered') {
+        ba_fail('entregue', 'Esta tentativa já foi entregue e não pode ser alterada.', 409);
+    }
+    if ($st === 'expired') {
+        ba_fail('expirada', 'Esta tentativa expirou por inatividade.', 409);
+    }
+}
+
+function ba_act_start($ctx)
+{
+    $in = $ctx['in'];
+    $cfg = ba_config();
+    $now = $ctx['now'];
+    $subject = ba_in_token($in, 'subject');
+    $modes = array('treino', 'tema', 'erros', 'novas', 'guardadas', 'prova');
+    if (!isset($in['mode']) || !in_array($in['mode'], $modes, true)) {
+        ba_fail('pedido_invalido', 'Modo inválido.', 400);
+    }
+    if (!isset($in['items']) || !is_array($in['items']) || !$in['items']) {
+        ba_fail('pedido_invalido', 'Faltam as perguntas da tentativa.', 400);
+    }
+    if (count($in['items']) > (int)$cfg['max_items_per_attempt']) {
+        ba_fail('demasiados_itens', 'A tentativa tem perguntas a mais.', 400);
+    }
+    $meta = null;
+    if (isset($in['meta'])) {
+        if (!is_array($in['meta'])) {
+            ba_fail('pedido_invalido', 'Os metadados são inválidos.', 400);
+        }
+        $meta = ba_json_encode($in['meta']);
+        if (strlen($meta) > 2000) {
+            ba_fail('pedido_invalido', 'Os metadados são demasiado grandes.', 400);
+        }
+    }
+    $sub = ba_catalog_subject_index($subject);
+
+    $rows = array();
+    $seen = array();
+    $pos = 0;
+    foreach (array_values($in['items']) as $it) {
+        $pos++;
+        if (!is_array($it) || !isset($it['id']) || !is_string($it['id']) || !preg_match('/^[A-Za-z0-9_-]{1,32}$/', $it['id'])
+            || !isset($it['v']) || !is_int($it['v']) || $it['v'] < 1) {
+            ba_fail('pedido_invalido', 'Pergunta inválida na posição ' . $pos . '.', 400);
+        }
+        $k = $it['id'] . '@' . $it['v'];
+        if (isset($seen[$k])) {
+            ba_fail('item_repetido', 'A mesma pergunta aparece duas vezes.', 400, array('id' => $it['id'], 'v' => $it['v']));
+        }
+        $seen[$k] = true;
+        if (!isset($sub['byKey'][$k])) {
+            ba_fail('item_inexistente', 'Uma das perguntas pedidas não existe.', 422, array('id' => $it['id'], 'v' => $it['v']));
+        }
+        $idx = $sub['byKey'][$k];
+        if ($idx['eval'] === 'excluded' || !empty($idx['excl'])) {
+            ba_fail('item_excluido', 'Uma das perguntas pedidas está excluída do treino.', 422, array('id' => $it['id'], 'v' => $it['v']));
+        }
+        $full = ba_catalog_item_full($idx['file'], $it['id'], $it['v']);
+        $rows[] = array($pos, $idx, $full);
+    }
+
+    $attId = ba_new_id();
+    $catVersion = ba_catalog_version();
+    $db = ba_db();
+    $db->beginTransaction();
+    try {
+        ba_exec('INSERT INTO ba_attempts (id, owner_id, subject, mode, meta, status, catalog_version, created_at, last_activity, last_seq, item_count)
+                 VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+            array($attId, $ctx['owner']['id'], $subject, $in['mode'], $meta, 'in_progress', $catVersion, $now, $now, 0, count($rows)));
+        foreach ($rows as $r) {
+            $idx = $r[1];
+            $full = $r[2];
+            ba_exec('INSERT INTO ba_attempt_items (attempt_id, pos, item_id, v, rev, file, eval, fmt, shape, points) VALUES (?,?,?,?,?,?,?,?,?,?)',
+                array($attId, $r[0], $idx['id'], (int)$idx['v'], (string)$idx['rev'], $idx['file'], $idx['eval'], $idx['fmt'],
+                    ba_item_shape($full), (float)$idx['points']));
+        }
+        $db->commit();
+    } catch (Exception $e) {
+        $db->rollBack();
+        throw $e;
+    }
+    return array(
+        'attempt' => $attId,
+        'subject' => $subject,
+        'mode' => $in['mode'],
+        'createdAt' => $now,
+        'catalogVersion' => $catVersion,
+        'items' => ba_attempt_public_items($attId),
+    );
+}
+
+function ba_attempt_public_items($attId)
+{
+    $out = array();
+    foreach (ba_rows('SELECT * FROM ba_attempt_items WHERE attempt_id = ? ORDER BY pos', array($attId)) as $it) {
+        $full = ba_catalog_item_full($it['file'], $it['item_id'], $it['v']);
+        $paper = ba_catalog_paper($it['file']);
+        $out[] = ba_public_item($full, $it['pos'], isset($paper['paper']) ? $paper['paper'] : array());
+    }
+    return $out;
+}
+
+// --- gravação -------------------------------------------------------------------
+
+function ba_letter_list($v, $max = 26)
+{
+    if (!is_array($v) || count($v) > $max) {
+        ba_fail('resposta_invalida', 'A resposta é inválida.', 400);
+    }
+    $out = array();
+    foreach ($v as $x) {
+        if (!is_string($x) || !preg_match('/^[A-Za-z0-9._-]{1,16}$/', $x)) {
+            ba_fail('resposta_invalida', 'A resposta é inválida.', 400);
+        }
+        $out[strtoupper($x)] = true;
+    }
+    return array_keys($out);
+}
+
+function ba_str_map($v, $tf = false)
+{
+    if (!is_array($v) || count($v) > 40) {
+        ba_fail('resposta_invalida', 'A resposta é inválida.', 400);
+    }
+    $out = array();
+    foreach ($v as $k => $x) {
+        if (!preg_match('/^[A-Za-z0-9._-]{1,16}$/', (string)$k) || !(is_string($x) || is_int($x)) || !preg_match('/^[A-Za-z0-9._-]{1,16}$/', (string)$x)) {
+            ba_fail('resposta_invalida', 'A resposta é inválida.', 400);
+        }
+        $x = (string)$x;
+        if ($tf) {
+            $x = strtoupper($x);
+            if ($x !== 'V' && $x !== 'F') {
+                ba_fail('resposta_invalida', 'A resposta é inválida.', 400);
+            }
+        }
+        $out[(string)$k] = $x;
+    }
+    return $out;
+}
+
+function ba_bad_answer()
+{
+    ba_fail('resposta_invalida', 'A resposta não corresponde ao tipo de pergunta.', 400);
+}
+
+/** Valida/normaliza a resposta contra o tipo do item. Devolve array(kind, data, text|null). */
+function ba_normalize_answer($a, $item, $cfg)
+{
+    if (!is_array($a) || !isset($a['kind']) || !is_string($a['kind'])) {
+        ba_fail('resposta_invalida', 'A resposta é inválida.', 400);
+    }
+    $kind = $a['kind'];
+    $eval = $item['eval'];
+    if ($kind === 'blank') {
+        return array('blank', array(), null);
+    }
+    if ($kind === 'choice' && $eval === 'choice' && $item['shape'] !== 'parts') {
+        $sel = ba_letter_list(isset($a['sel']) ? $a['sel'] : null);
+        if ($item['shape'] === 'single' && count($sel) > 1) {
+            ba_bad_answer();
+        }
+        return $sel ? array('choice', array('sel' => $sel), null) : array('blank', array(), null);
+    }
+    if ($kind === 'parts' && $eval === 'choice' && $item['shape'] === 'parts') {
+        if (!isset($a['sel']) || !is_array($a['sel']) || count($a['sel']) > 40) {
+            ba_bad_answer();
+        }
+        $sel = array();
+        foreach ($a['sel'] as $pn => $letters) {
+            if (!preg_match('/^[A-Za-z0-9._-]{1,16}$/', (string)$pn)) {
+                ba_bad_answer();
+            }
+            $l = ba_letter_list($letters);
+            if ($l) {
+                $sel[(string)$pn] = $l;
+            }
+        }
+        return $sel ? array('parts', array('sel' => $sel), null) : array('blank', array(), null);
+    }
+    if ($kind === 'tf' && $eval === 'tf') {
+        $m = ba_str_map(isset($a['map']) ? $a['map'] : null, true);
+        return $m ? array('tf', array('map' => $m), null) : array('blank', array(), null);
+    }
+    if ($kind === 'pairs' && $eval === 'pairs') {
+        $m = ba_str_map(isset($a['map']) ? $a['map'] : null);
+        return $m ? array('pairs', array('map' => $m), null) : array('blank', array(), null);
+    }
+    if ($kind === 'order' && $eval === 'order') {
+        $s = isset($a['seq']) ? $a['seq'] : null;
+        if (!is_array($s) || count($s) > 40) {
+            ba_bad_answer();
+        }
+        $out = array();
+        foreach ($s as $x) {
+            if (!is_string($x) || !preg_match('/^[A-Za-z0-9._-]{1,16}$/', $x) || in_array(strtoupper($x), $out, true)) {
+                ba_bad_answer();
+            }
+            $out[] = strtoupper($x);
+        }
+        return $out ? array('order', array('seq' => $out), null) : array('blank', array(), null);
+    }
+    if ($kind === 'paper' && $eval === 'self') {
+        return array('paper', array(), null);
+    }
+    if ($kind === 'text' && $eval === 'self') {
+        $t = isset($a['text']) ? $a['text'] : null;
+        if (!is_string($t)) {
+            ba_bad_answer();
+        }
+        if (!preg_match('//u', $t)) {
+            ba_fail('resposta_invalida', 'O texto tem caracteres inválidos.', 400);
+        }
+        if (ba_strlen($t) > (int)$cfg['max_text_chars']) {
+            ba_fail('texto_demasiado_longo', 'O texto excede o limite de ' . (int)$cfg['max_text_chars'] . ' caracteres.', 400);
+        }
+        return $t === '' ? array('blank', array(), null) : array('text', array(), $t);
+    }
+    ba_bad_answer();
+}
+
+function ba_act_save($ctx)
+{
+    $in = $ctx['in'];
+    $now = $ctx['now'];
+    $cfg = ba_config();
+    $att = ba_load_attempt(isset($in['attempt']) ? $in['attempt'] : null, $ctx['owner']);
+    $pos = ba_in_int($in, 'pos', 1, 100000);
+    $seq = ba_in_int($in, 'seq', 1, 2000000000);
+    ba_assert_open($att, $now);
+    $item = ba_row('SELECT * FROM ba_attempt_items WHERE attempt_id = ? AND pos = ?', array($att['id'], $pos));
+    if (!$item) {
+        ba_fail('posicao_invalida', 'Posição inexistente na tentativa.', 404);
+    }
+    $hasAnswer = array_key_exists('answer', $in);
+    $norm = $hasAnswer ? ba_normalize_answer($in['answer'], $item, $cfg) : null;
+    $flagged = null;
+    if (array_key_exists('flagged', $in)) {
+        if (!is_bool($in['flagged'])) {
+            ba_fail('pedido_invalido', 'O campo «flagged» é inválido.', 400);
+        }
+        $flagged = $in['flagged'] ? 1 : 0;
+    }
+    if (!$hasAnswer && $flagged === null) {
+        ba_fail('pedido_invalido', 'Nada para gravar.', 400);
+    }
+
+    $db = ba_db();
+    $db->beginTransaction();
+    try {
+        // Bloqueia a linha da tentativa e confirma que continua aberta (serializa com a entrega).
+        $st = ba_exec("UPDATE ba_attempts SET last_activity = ?, last_seq = CASE WHEN last_seq < ? THEN ? ELSE last_seq END
+                       WHERE id = ? AND status = 'in_progress' AND last_activity > ?",
+            array($now, $seq, $seq, $att['id'], $now - ba_retention_seconds()));
+        if ($st->rowCount() < 1) {
+            $db->rollBack();
+            $fresh = ba_row('SELECT * FROM ba_attempts WHERE id = ?', array($att['id']));
+            ba_assert_open($fresh, $now);
+            ba_fail('conflito', 'Não foi possível gravar. Tenta de novo.', 409);
+        }
+        $cur = ba_row('SELECT seq FROM ba_answers WHERE attempt_id = ? AND pos = ?', array($att['id'], $pos));
+        $accepted = $seq;
+        $ignored = false;
+        if ($cur && (int)$cur['seq'] >= $seq) {
+            $ignored = true;
+            $accepted = (int)$cur['seq'];
+        } else {
+            if ($cur) {
+                $set = array('seq = ?', 'updated_at = ?');
+                $par = array($seq, $now);
+                if ($norm) {
+                    $set[] = 'kind = ?';
+                    $par[] = $norm[0];
+                    $set[] = 'data = ?';
+                    $par[] = ba_json_encode((object)$norm[1]);
+                }
+                if ($flagged !== null) {
+                    $set[] = 'flagged = ?';
+                    $par[] = $flagged;
+                }
+                $par[] = $att['id'];
+                $par[] = $pos;
+                ba_exec('UPDATE ba_answers SET ' . implode(', ', $set) . ' WHERE attempt_id = ? AND pos = ?', $par);
+            } else {
+                ba_exec('INSERT INTO ba_answers (attempt_id, pos, kind, data, flagged, seq, updated_at) VALUES (?,?,?,?,?,?,?)',
+                    array($att['id'], $pos, $norm ? $norm[0] : 'blank', ba_json_encode((object)($norm ? $norm[1] : array())),
+                        $flagged === null ? 0 : $flagged, $seq, $now));
+            }
+            if ($norm) {
+                if ($norm[0] === 'text') {
+                    $u = ba_exec('UPDATE ba_answer_text SET body = ?, updated_at = ? WHERE attempt_id = ? AND pos = ?', array($norm[2], $now, $att['id'], $pos));
+                    if ($u->rowCount() < 1) {
+                        ba_exec('INSERT INTO ba_answer_text (attempt_id, pos, body, updated_at) VALUES (?,?,?,?)', array($att['id'], $pos, $norm[2], $now));
+                    }
+                } else {
+                    ba_exec('DELETE FROM ba_answer_text WHERE attempt_id = ? AND pos = ?', array($att['id'], $pos));
+                }
+            }
+        }
+        $db->commit();
+    } catch (Exception $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        throw $e;
+    }
+    return array('pos' => $pos, 'seq' => $accepted, 'ignored' => $ignored, 'savedAt' => $now);
+}
+
+// --- leitura de respostas -----------------------------------------------------------
+
+/** Respostas gravadas por posição (texto só se não tiver expirado). */
+function ba_answers_by_pos($att, $now)
+{
+    $expired = ba_text_expired($att, $now);
+    $texts = array();
+    if (!$expired) {
+        foreach (ba_rows('SELECT pos, body FROM ba_answer_text WHERE attempt_id = ?', array($att['id'])) as $t) {
+            $texts[(int)$t['pos']] = $t['body'];
+        }
+    }
+    $out = array();
+    foreach (ba_rows('SELECT * FROM ba_answers WHERE attempt_id = ? ORDER BY pos', array($att['id'])) as $r) {
+        $d = json_decode($r['data'], true);
+        $a = array('kind' => $r['kind']);
+        if (is_array($d)) {
+            foreach ($d as $k => $v) {
+                $a[$k] = $v;
+            }
+        }
+        $entry = array('pos' => (int)$r['pos'], 'answer' => $a, 'flagged' => (int)$r['flagged'] === 1,
+            'seq' => (int)$r['seq'], 'updatedAt' => (int)$r['updated_at']);
+        if ($r['kind'] === 'text') {
+            if (isset($texts[(int)$r['pos']])) {
+                $entry['answer']['text'] = $texts[(int)$r['pos']];
+            } else {
+                $entry['textExpired'] = true;
+                $entry['message'] = BA_MSG_TEXT_EXPIRED;
+            }
+        }
+        $out[(int)$r['pos']] = $entry;
+    }
+    return $out;
+}
+
+function ba_act_state($ctx)
+{
+    $att = ba_load_attempt(isset($ctx['in']['attempt']) ? $ctx['in']['attempt'] : null, $ctx['owner']);
+    $now = $ctx['now'];
+    $status = ba_effective_status($att, $now);
+    $out = array(
+        'attempt' => $att['id'],
+        'status' => $status,
+        'subject' => $att['subject'],
+        'mode' => $att['mode'],
+        'createdAt' => (int)$att['created_at'],
+        'lastSeq' => (int)$att['last_seq'],
+        'items' => ba_attempt_public_items($att['id']),
+        'answers' => array_values(ba_answers_by_pos($att, $now)),
+    );
+    if ($status === 'delivered') {
+        $out['deliveredAt'] = (int)$att['delivered_at'];
+    }
+    if ($status !== 'expired' && ba_text_expires_at($att) > $now) {
+        $out['textExpiresAt'] = ba_text_expires_at($att);
+    }
+    return $out;
+}
+
+// --- entrega --------------------------------------------------------------------------
+
+function ba_build_result($att, $items)
+{
+    $counts = array('correct' => 0, 'wrong' => 0, 'blank' => 0, 'pending' => 0, 'paper' => 0);
+    $auto = 0.0;
+    $autoMax = 0.0;
+    $pendMax = 0.0;
+    $blankMax = 0.0;
+    $list = array();
+    foreach ($items as $it) {
+        $v = $it['verdict'];
+        $counts[$v]++;
+        $p = (float)$it['points'];
+        if ($it['eval'] === 'self') {
+            if ($v === 'pending' || $v === 'paper') {
+                $pendMax += $p;
+            } else {
+                $blankMax += $p;
+            }
+        } else {
+            $autoMax += $p;
+            if ($v === 'correct') {
+                $auto += $p;
+            }
+        }
+        $e = array('pos' => (int)$it['pos'], 'verdict' => $v);
+        if ($it['detail'] !== null && $it['detail'] !== '') {
+            $e['detail'] = $it['detail'];
+        }
+        $list[] = $e;
+    }
+    $complete = ($counts['pending'] + $counts['paper']) === 0;
+    return array(
+        'attempt' => $att['id'],
+        'status' => 'delivered',
+        'deliveredAt' => (int)$att['delivered_at'],
+        'duration' => (int)$att['duration'],
+        'catalogVersion' => $att['catalog_version'],
+        'counts' => $counts,
+        'points' => array(
+            'auto_scored' => ba_num($auto),
+            'auto_max' => ba_num($autoMax),
+            'pending_max' => ba_num($pendMax),
+            'unanswered_max' => ba_num($blankMax),
+        ),
+        // Sem nota final enquanto houver respostas por avaliar (escrita/papel).
+        'final' => $complete ? array('score' => ba_num($auto), 'max' => ba_num($autoMax + $blankMax)) : null,
+        'items' => $list,
+    );
+}
+
+function ba_act_deliver($ctx)
+{
+    $in = $ctx['in'];
+    $now = $ctx['now'];
+    $att = ba_load_attempt(isset($in['attempt']) ? $in['attempt'] : null, $ctx['owner']);
+    $key = ba_in_token($in, 'deliverKey');
+    if ($att['status'] === 'delivered') {
+        return json_decode($att['result_json'], true); // idempotente: mesmo resultado, sem recalcular
+    }
+    ba_assert_open($att, $now);
+
+    $db = ba_db();
+    $db->beginTransaction();
+    try {
+        $st = ba_exec("UPDATE ba_attempts SET status = 'delivered', delivered_at = ?, deliver_key = ?, last_activity = ?, duration = ?,
+                       deliver_catalog_version = ? WHERE id = ? AND status = 'in_progress' AND last_activity > ?",
+            array($now, $key, $now, max(0, $now - (int)$att['created_at']), ba_catalog_version(), $att['id'], $now - ba_retention_seconds()));
+        if ($st->rowCount() < 1) {
+            $db->rollBack();
+            $fresh = ba_row('SELECT * FROM ba_attempts WHERE id = ?', array($att['id']));
+            if ($fresh['status'] === 'delivered') {
+                return json_decode($fresh['result_json'], true);
+            }
+            ba_assert_open($fresh, $now);
+            ba_fail('conflito', 'Não foi possível entregar. Tenta de novo.', 409);
+        }
+        $answers = ba_answers_by_pos(array_merge($att, array('status' => 'in_progress', 'last_activity' => $now)), $now);
+        $items = ba_rows('SELECT * FROM ba_attempt_items WHERE attempt_id = ? ORDER BY pos', array($att['id']));
+        foreach ($items as $i => $it) {
+            $full = ba_catalog_item_full($it['file'], $it['item_id'], $it['v']);
+            $ans = isset($answers[(int)$it['pos']]) ? $answers[(int)$it['pos']]['answer'] : null;
+            $g = ba_grade_item($full, $ans);
+            $items[$i]['verdict'] = $g[0];
+            $items[$i]['detail'] = $g[1];
+            ba_exec('UPDATE ba_attempt_items SET verdict = ?, detail = ?, graded_rev = ? WHERE attempt_id = ? AND pos = ?',
+                array($g[0], $g[1], isset($full['rev']) ? (string)$full['rev'] : $it['rev'], $att['id'], $it['pos']));
+        }
+        $delivered = array_merge($att, array('status' => 'delivered', 'delivered_at' => $now,
+            'duration' => max(0, $now - (int)$att['created_at'])));
+        $result = ba_build_result($delivered, $items);
+        ba_exec('UPDATE ba_attempts SET result_json = ? WHERE id = ?', array(ba_json_encode($result), $att['id']));
+        $db->commit();
+    } catch (Exception $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        throw $e;
+    }
+    return json_decode(ba_json_encode($result), true);
+}
+
+// --- revisão e autoavaliação -----------------------------------------------------------
+
+function ba_act_review($ctx)
+{
+    $att = ba_load_attempt(isset($ctx['in']['attempt']) ? $ctx['in']['attempt'] : null, $ctx['owner']);
+    $now = $ctx['now'];
+    if ($att['status'] !== 'delivered') {
+        ba_fail('nao_entregue', 'A revisão só fica disponível depois de entregares.', 409);
+    }
+    $answers = ba_answers_by_pos($att, $now);
+    $self = array();
+    foreach (ba_rows('SELECT * FROM ba_selfassess WHERE attempt_id = ?', array($att['id'])) as $s) {
+        $self[(int)$s['pos']] = array('score' => $s['score'] === null ? null : ba_num($s['score']), 'cant' => (int)$s['cant'] === 1,
+            'updatedAt' => (int)$s['updated_at']);
+    }
+    $items = array();
+    $selfSum = 0.0;
+    foreach (ba_rows('SELECT * FROM ba_attempt_items WHERE attempt_id = ? ORDER BY pos', array($att['id'])) as $it) {
+        $full = ba_catalog_item_full($it['file'], $it['item_id'], $it['v']);
+        $paper = ba_catalog_paper($it['file']);
+        $e = ba_public_item($full, $it['pos'], isset($paper['paper']) ? $paper['paper'] : array());
+        $pos = (int)$it['pos'];
+        $e['verdict'] = $it['verdict'];
+        $e['detail'] = $it['detail'];
+        $e['key'] = isset($full['key']) ? $full['key'] : null;
+        $e['solutionHtml'] = isset($full['solutionHtml']) ? $full['solutionHtml'] : '';
+        $e['criterionHtml'] = isset($full['criterionHtml']) ? $full['criterionHtml'] : '';
+        $e['source'] = isset($full['source']) ? $full['source'] : null;
+        $e['revChanged'] = isset($full['rev']) && (string)$full['rev'] !== (string)$it['graded_rev'];
+        $a = isset($answers[$pos]) ? $answers[$pos] : array('answer' => array('kind' => 'blank'), 'flagged' => false);
+        $e['answer'] = $a['answer'];
+        $e['flagged'] = $a['flagged'];
+        if (!empty($a['textExpired'])) {
+            $e['textExpired'] = true;
+            $e['message'] = $a['message'];
+        }
+        $e['selfassess'] = isset($self[$pos]) ? $self[$pos] : null;
+        if (isset($self[$pos]) && $self[$pos]['score'] !== null) {
+            $selfSum += (float)$self[$pos]['score'];
+        }
+        $items[] = $e;
+    }
+    return array(
+        'attempt' => $att['id'],
+        'result' => json_decode($att['result_json'], true),
+        'items' => $items,
+        // estimativa da autoavaliação, sempre separada da pontuação automática
+        'selfEstimate' => ba_num($selfSum),
+    );
+}
+
+function ba_act_selfassess($ctx)
+{
+    $in = $ctx['in'];
+    $now = $ctx['now'];
+    $att = ba_load_attempt(isset($in['attempt']) ? $in['attempt'] : null, $ctx['owner']);
+    $pos = ba_in_int($in, 'pos', 1, 100000);
+    if ($att['status'] !== 'delivered') {
+        ba_fail('nao_entregue', 'A autoavaliação só fica disponível depois de entregares.', 409);
+    }
+    $item = ba_row('SELECT * FROM ba_attempt_items WHERE attempt_id = ? AND pos = ?', array($att['id'], $pos));
+    if (!$item) {
+        ba_fail('posicao_invalida', 'Posição inexistente na tentativa.', 404);
+    }
+    if ($item['eval'] !== 'self') {
+        ba_fail('nao_autoavaliavel', 'Esta pergunta é corrigida automaticamente.', 422);
+    }
+    $cant = isset($in['cant']) ? $in['cant'] : false;
+    if (!is_bool($cant)) {
+        ba_fail('pedido_invalido', 'O campo «cant» é inválido.', 400);
+    }
+    $score = isset($in['score']) ? $in['score'] : null;
+    if ($cant) {
+        $score = null;
+    } elseif ($score !== null) {
+        if (!(is_int($score) || is_float($score)) || $score < 0 || $score > (float)$item['points']) {
+            ba_fail('pontuacao_invalida', 'A pontuação está fora do intervalo da pergunta.', 400);
+        }
+    }
+    $sc = $score === null ? null : (float)$score;
+    $c = $cant ? 1 : 0;
+    $u = ba_exec('UPDATE ba_selfassess SET score = ?, cant = ?, updated_at = ? WHERE attempt_id = ? AND pos = ?', array($sc, $c, $now, $att['id'], $pos));
+    if ($u->rowCount() < 1) {
+        try {
+            ba_exec('INSERT INTO ba_selfassess (attempt_id, pos, score, cant, updated_at) VALUES (?,?,?,?,?)', array($att['id'], $pos, $sc, $c, $now));
+        } catch (PDOException $e) {
+            ba_exec('UPDATE ba_selfassess SET score = ?, cant = ?, updated_at = ? WHERE attempt_id = ? AND pos = ?', array($sc, $c, $now, $att['id'], $pos));
+        }
+    }
+    // Não toca em ba_answers/ba_answer_text nem no veredicto: a resposta entregue e o estado «por avaliar» mantêm-se.
+    return array('pos' => $pos, 'score' => $sc === null ? null : ba_num($sc), 'cant' => $cant, 'assessed' => $sc !== null);
+}
+
+function ba_act_history($ctx)
+{
+    $now = $ctx['now'];
+    $rows = ba_rows('SELECT * FROM ba_attempts WHERE owner_id = ? ORDER BY created_at DESC, id DESC', array($ctx['owner']['id']));
+    $rows = array_slice($rows, 0, 100);
+    $out = array();
+    foreach ($rows as $a) {
+        $status = ba_effective_status($a, $now);
+        $e = array(
+            'attempt' => $a['id'], 'subject' => $a['subject'], 'mode' => $a['mode'], 'status' => $status,
+            'createdAt' => (int)$a['created_at'], 'items' => (int)$a['item_count'],
+        );
+        if ($a['status'] === 'delivered') {
+            $res = json_decode($a['result_json'], true);
+            $e['deliveredAt'] = (int)$a['delivered_at'];
+            $e['counts'] = $res['counts'];
+            $e['points'] = $res['points'];
+            $e['final'] = $res['final'];
+        }
+        $hasText = (int)ba_val("SELECT COUNT(*) FROM ba_answers WHERE attempt_id = ? AND kind = 'text'", array($a['id']));
+        if ($hasText > 0) {
+            if (ba_text_expired($a, $now)) {
+                $e['textExpired'] = true;
+                $e['message'] = BA_MSG_TEXT_EXPIRED;
+            } else {
+                $e['textExpiresAt'] = ba_text_expires_at($a);
+            }
+        }
+        $out[] = $e;
+    }
+    return array('attempts' => $out);
+}

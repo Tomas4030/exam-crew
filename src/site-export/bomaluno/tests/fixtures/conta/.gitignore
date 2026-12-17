@@ -1,0 +1,4 @@
+# Só testes: gerados por gerar.php (tests/run.php gera-os se faltarem). Não versionar chaves nem tokens.
+*.pem
+jwks-teste.json
+tokens/

@@ -1,0 +1,100 @@
+{
+    "paper": {
+        "key": "exame|12|639|2026|1-fase",
+        "label": "Exame 639 · 2026 · 1.ª fase",
+        "url": "/exercicios/12-ano/portugues/2026-1-fase/",
+        "year": 2026,
+        "phase": "1-fase",
+        "code": "639"
+    },
+    "items": {
+        "baFX0201@1": {
+            "id": "baFX0201",
+            "v": 1,
+            "paper": "exame|12|639|2026|1-fase",
+            "file": "exame-639-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_iii",
+            "number": 1,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escrita",
+            "eval": "self",
+            "excl": [],
+            "points": 40,
+            "anchor": "/exercicios/12-ano/portugues/2026-1-fase/#pergunta-1",
+            "rev": "896985c593",
+            "html": "<p>Enunciado baFX0201 v1 (pergunta 1).</p>",
+            "ui": {
+                "lines": 30,
+                "paper": true
+            },
+            "key": null,
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0201-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0201-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/portugues/2026-1-fase/#pergunta-1",
+                "label": "Prova 2026, pergunta 1"
+            }
+        },
+        "baFX0202@1": {
+            "id": "baFX0202",
+            "v": 1,
+            "paper": "exame|12|639|2026|1-fase",
+            "file": "exame-639-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 2,
+            "topics": [
+                "t1"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 5,
+            "anchor": "/exercicios/12-ano/portugues/2026-1-fase/#pergunta-2",
+            "rev": "fb0d487de5",
+            "html": "<p>Enunciado baFX0202 v1 (pergunta 2).</p>",
+            "ui": {
+                "options": [
+                    {
+                        "l": "A",
+                        "html": "<p>Opção A</p>"
+                    },
+                    {
+                        "l": "B",
+                        "html": "<p>Opção B</p>"
+                    },
+                    {
+                        "l": "C",
+                        "html": "<p>Opção C</p>"
+                    },
+                    {
+                        "l": "D",
+                        "html": "<p>Opção D</p>"
+                    }
+                ],
+                "multi": false,
+                "parts": null
+            },
+            "key": {
+                "answer": [
+                    "D"
+                ]
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0202-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0202-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/portugues/2026-1-fase/#pergunta-2",
+                "label": "Prova 2026, pergunta 2"
+            }
+        }
+    }
+}

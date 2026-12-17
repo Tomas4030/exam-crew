@@ -1,0 +1,199 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, readdir, rm, access } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+import { deflateSync } from "node:zlib";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { approvedPrograms, listPrograms, readProgram, saveMapping, seedPrograms, transitionProgram, writeJsonAtomic } from "./program.ts";
+import { extractCandidatesFromHtml, extractCandidatesFromSitemap, identifyDocument, pdfTextBestEffort, runDiscovery } from "./programDiscovery.ts";
+
+const FX = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures");
+const fx = (n) => readFileSync(path.join(FX, n));
+const P = "https://eduqa.pt/wp-content/uploads";
+const U623 = `${P}/2026/11/IP-EX-HistA623-2027.pdf`;
+const U715 = `${P}/2026/11/IP-EX-FQA715-2027.pdf`;
+const URET = `${P}/2026/12/retificacao-IP-EX-HistA623-2027.pdf`;
+
+async function tmp() {
+  // Sempre uma pasta temporária (BA_DATA_DIR), nunca data/.
+  const dir = await mkdtemp(path.join(os.tmpdir(), "ba-prog-"));
+  process.env.BA_DATA_DIR = dir;
+  return dir;
+}
+
+/** Transporte falso: serve só fixtures locais, sem rede. */
+function fakeFetcher(state) {
+  const calls = [];
+  const f = async (url, validators) => {
+    calls.push({ url, validators });
+    if (state.notModified?.has(url)) return { status: 304, notModified: true };
+    const body = state.files[url];
+    if (!body) throw new Error(`404 ${url}`);
+    return { status: 200, notModified: false, body, etag: state.etag?.[url], lastModified: state.lm?.[url] };
+  };
+  f.calls = calls;
+  return f;
+}
+const baseFiles = () => ({
+  "https://eduqa.pt/": fx("eduqa-pagina.html"),
+  [U623]: fx("IP-EX-HistA623-2027.txt"),
+  [U715]: fx("IP-EX-FQA715-2027.txt"),
+  [URET]: fx("retificacao-IP-EX-HistA623-2027.txt"),
+  [`${P}/2026/12/horario-exames.pdf`]: Buffer.from("x"),
+});
+
+test("1. descoberta encontra IP 623 e 715 de 2027 e uma retificação (fixtures)", async () => {
+  const dir = await tmp();
+  try {
+    const f = fakeFetcher({ files: baseFiles(), etag: { [U623]: '"a"' } });
+    const rep = await runDiscovery(dir, { sources: ["https://eduqa.pt/"], fetcher: f });
+    assert.equal(rep.errors.length, 0);
+    assert.equal(rep.candidates, 4, "o calendário não é IP; o domínio externo é recusado");
+    assert.equal(rep.entries.find((e) => e.url.includes("example.org")).outcome, "ignorado");
+    const r623 = await readProgram(dir, 2027, "623");
+    const r715 = await readProgram(dir, 2027, "715");
+    assert.ok(r623 && r715);
+    assert.equal(r715.status, "documento_encontrado");
+    assert.equal(r623.source.url, U623);
+    assert.equal(r623.source.entity, "EduQA");
+    assert.equal(r623.source.page, "https://eduqa.pt/");
+    assert.match(r623.source.sha256, /^[0-9a-f]{64}$/);
+    assert.match(r623.source.excerpt, /Informação-Prova/);
+    assert.equal(r623.source.etag, '"a"');
+    assert.equal(r623.retifications.length, 1);
+    assert.equal(r623.retifications[0].url, URET);
+    assert.equal(r623.history.at(-1).action, "retificacao_detetada");
+    assert.equal(r623.status, "mapeamento_em_revisao", "a retificação pede nova revisão");
+    assert.deepEqual((await listPrograms(dir)).map((p) => p.code), ["623", "715"]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("1b. mesmo URL, conteúdo diferente: volta a mapeamento_em_revisao, guarda diff e preserva a versão aprovada", async () => {
+  const dir = await tmp();
+  try {
+    const files = baseFiles();
+    await runDiscovery(dir, { sources: ["https://eduqa.pt/"], fetcher: fakeFetcher({ files }) });
+    const before = await readProgram(dir, 2027, "623");
+    await saveMapping(dir, 2027, "623", { by: "responsavel", eligibleTopics: ["t1", "t2"] });
+    const ok = await transitionProgram(dir, 2027, "623", { to: "treino_validado", by: "responsavel" });
+    assert.equal(ok.status, "treino_validado");
+    assert.equal(ok.approvedBy, "responsavel");
+    assert.deepEqual(Object.keys(await approvedPrograms(dir)), ["623"]);
+
+    // Sem alteração: nada muda.
+    const same = await runDiscovery(dir, { sources: ["https://eduqa.pt/"], fetcher: fakeFetcher({ files }) });
+    assert.ok(same.entries.every((e) => ["unchanged", "retification_known", "ignorado"].includes(e.outcome)), JSON.stringify(same.entries));
+    assert.equal((await readProgram(dir, 2027, "623")).status, "treino_validado");
+
+    // 304 não é alteração.
+    const nm = await runDiscovery(dir, { sources: ["https://eduqa.pt/"], fetcher: fakeFetcher({ files, notModified: new Set([U623]) }) });
+    assert.equal(nm.entries.find((e) => e.url === U623).outcome, "sem_alteracao");
+
+    // O mesmo URL passa a servir outro conteúdo.
+    files[U623] = fx("IP-EX-HistA623-2027.v2.txt");
+    const rep = await runDiscovery(dir, { sources: ["https://eduqa.pt/"], fetcher: fakeFetcher({ files, etag: { [U623]: '"b"' } }) });
+    assert.equal(rep.entries.find((e) => e.url === U623).outcome, "changed");
+    const after = await readProgram(dir, 2027, "623");
+    assert.equal(after.status, "mapeamento_em_revisao");
+    assert.equal(after.source.url, before.source.url);
+    assert.notEqual(after.source.sha256, before.source.sha256);
+    assert.equal(after.approvedBy, "responsavel", "a aprovação anterior fica registada no registo");
+    const last = after.history.at(-1);
+    assert.equal(last.action, "alteracao_detetada");
+    assert.equal(last.from, "treino_validado");
+    assert.ok(last.diff.added.some((l) => l.includes("150 minutos")));
+    assert.ok(last.diff.removed.some((l) => l.includes("120 minutos")));
+    assert.ok(last.diff.fields["source.sha256"]);
+
+    // A versão aprovada anterior continua guardada, identificada pelo ano, com o sha antigo.
+    const files27 = await readdir(path.join(dir, "programa", "2027"));
+    assert.ok(files27.includes("623.aprovado-1.json"), files27.join(","));
+    assert.ok(files27.includes("623.json"));
+    const snap = JSON.parse(await readFile(path.join(dir, "programa", "2027", "623.aprovado-1.json"), "utf8"));
+    assert.equal(snap.status, "treino_validado");
+    assert.equal(snap.source.sha256, before.source.sha256);
+    // E continua a ser a que vai para a exportação até nova aprovação.
+    const ap = await approvedPrograms(dir);
+    assert.equal(ap["623"].status, "treino_validado");
+    assert.equal(ap["623"].source.sha256, before.source.sha256);
+    // Texto antigo e novo conservados (conteúdo endereçado por sha).
+    assert.ok(files27.filter((f) => f.startsWith("623.texto-")).length >= 2);
+
+    // Só ETag/Last-Modified diferentes (mesmo sha): nota, sem reverter.
+    await transitionProgram(dir, 2027, "623", { to: "treino_validado", by: "responsavel" });
+    const lm = await runDiscovery(dir, { sources: ["https://eduqa.pt/"], fetcher: fakeFetcher({ files, etag: { [U623]: '"c"' } }) });
+    assert.equal(lm.entries.find((e) => e.url === U623).outcome, "validators_only");
+    assert.equal((await readProgram(dir, 2027, "623")).status, "treino_validado");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("2. approvedPrograms só devolve registos validados", async () => {
+  const dir = await tmp();
+  try {
+    const mk = (code, status, year = 2027) => ({ code, year, subjectId: null, status, source: { url: "u", entity: "EduQA", fetchedAt: null, page: null, excerpt: "", sha256: "a".repeat(64), etag: null, lastModified: null }, eligibleTopics: ["t"], excludedTopics: [], structure: { notes: "" }, duration: null, tolerance: null, materials: [], approvedBy: null, approvedAt: null, history: [] });
+    for (const [c, s] of [["100", "documento_encontrado"], ["200", "mapeamento_em_revisao"], ["300", "treino_validado"], ["400", "simulacao_validada"]]) {
+      await writeJsonAtomic(path.join(dir, "programa", "2027", `${c}.json`), mk(c, s));
+    }
+    await writeJsonAtomic(path.join(dir, "programa", "2026", "300.json"), mk("300", "treino_validado", 2026));
+    const ap = await approvedPrograms(dir);
+    assert.deepEqual(Object.keys(ap).sort(), ["300", "400"]);
+    assert.equal(ap["300"].year, 2027, "o ano mais recente");
+    assert.equal((await approvedPrograms(path.join(dir, "inexistente"))).constructor, Object);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("semente: 623 e 715 de 2027 em revisão, sem temas; idempotente; primeira obtenção não muda o estado", async () => {
+  const dir = await tmp();
+  try {
+    const s = await seedPrograms(dir, "responsavel");
+    assert.deepEqual(s.created.sort(), ["2027/623", "2027/715"]);
+    assert.deepEqual((await seedPrograms(dir, "responsavel")).created, []);
+    const r = await readProgram(dir, 2027, "715");
+    assert.equal(r.status, "mapeamento_em_revisao");
+    assert.deepEqual(r.eligibleTopics, []);
+    assert.deepEqual(r.materials, ["constantes", "formulário", "tabela periódica"]);
+    assert.equal(r.source.url, U715);
+    assert.equal(r.source.sha256, null);
+    assert.ok(!/%/.test(JSON.stringify(r.structure)), "sem percentagens inventadas");
+    await assert.rejects(() => transitionProgram(dir, 2027, "715", { to: "treino_validado", by: "x" }), /temas elegíveis/);
+    await assert.rejects(() => transitionProgram(dir, 2027, "715", { to: "simulacao_validada", by: "x" }), /não permitida/);
+    assert.deepEqual(await approvedPrograms(dir), {});
+    await runDiscovery(dir, { sources: ["https://eduqa.pt/"], fetcher: fakeFetcher({ files: baseFiles() }) });
+    const r2 = await readProgram(dir, 2027, "715");
+    assert.equal(r2.status, "mapeamento_em_revisao");
+    assert.match(r2.source.sha256, /^[0-9a-f]{64}$/);
+    assert.equal(r2.history.at(-1).action, "documento_obtido");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("identificação pelo texto (não pelo nome do ficheiro) e extração simples de PDF", () => {
+  const t = identifyDocument(fx("ip-ficheiro-sem-codigo-no-nome.txt").toString("utf8"), null, null);
+  assert.deepEqual([t.code, t.year, t.by], ["635", 2027, "texto"]);
+  const c = identifyDocument(fx("IP-EX-HistA623-2027.txt").toString("utf8"), "999", 2025);
+  assert.deepEqual([c.code, c.year, c.conflict], ["623", 2027, true]);
+  assert.equal(identifyDocument("nada", "715", 2027).by, "url");
+  const pdf = Buffer.concat([Buffer.from("%PDF-1.4\n1 0 obj\n<<>>\nstream\n"), deflateSync(Buffer.from("BT /F1 12 Tf (Informação-Prova) Tj [(Prova ) 3 (635)] TJ ET")), Buffer.from("\nendstream\nendobj\n%%EOF")]);
+  assert.match(pdfTextBestEffort(pdf), /Prova 635/);
+  const html = fx("eduqa-pagina.html").toString("utf8");
+  const cands = extractCandidatesFromHtml(html, "https://eduqa.pt/");
+  assert.equal(cands.length, 4, "623, 715, retificação e a ligação externa com padrão IP");
+  assert.ok(cands.find((x) => x.url === URET).isRetification);
+  assert.equal(extractCandidatesFromSitemap(fx("sitemap.xml").toString("utf8"), "https://eduqa.pt/sitemap.xml").length, 1);
+});
+
+test("sem pedidos de rede: o transporte por omissão recusa hosts não permitidos", async () => {
+  const { defaultFetcher } = await import("./programDiscovery.ts");
+  await assert.rejects(() => defaultFetcher("https://example.org/x.pdf"), /Origem não autorizada/);
+  await assert.rejects(() => defaultFetcher("http://eduqa.pt/x.pdf"), /Só HTTPS/);
+  await assert.rejects(() => access(path.join(process.cwd(), "data", "bom-aluno", "programa")), /ENOENT/);
+});

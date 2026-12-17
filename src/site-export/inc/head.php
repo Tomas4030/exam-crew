@@ -10,8 +10,10 @@
 	<meta name="twitter:site" content="@GEDaVinci">
 
 	<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<?php if (empty($baSemPublicidade)) : ?>
 	<link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin>
 	<link rel="preconnect" href="https://www.googletagmanager.com" crossorigin>
+<?php endif; ?>
 	<link rel="preload" href="{{BASE}}assets/v7/1.ttf" as="font" type="font/ttf" crossorigin>
 	<link rel="preload" href="{{BASE}}assets/v7/7.ttf" as="font" type="font/ttf" crossorigin>
 

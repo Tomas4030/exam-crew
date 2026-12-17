@@ -126,6 +126,12 @@ function cachePath(file: string): string | null {
   return path.join(CACHE_DIR, `${key}.webp`);
 }
 
+/** The cached WebP of an image if an export already made it; null otherwise. Read-only: never encodes or writes. */
+export function cachedWebp(file: string): string | null {
+  const out = cachePath(file);
+  return out && fs.existsSync(out) ? out : null;
+}
+
 /** Images of the list without a cached WebP yet (what an export would have to encode before its ZIP starts). */
 export function uncachedImages(files: string[]): string[] {
   return [...new Set(files)].filter((f) => {
