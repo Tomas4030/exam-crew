@@ -132,3 +132,10 @@ test("sem todas as palavras, mostra os que têm quase todas e diz que são aprox
   assert.deepEqual(urls("xyzzy"), []);
   assert.deepEqual(urls("de"), []);
 });
+
+test("na página de uma disciplina a pesquisa fica nessa disciplina", () => {
+  // "11|Física e Química A": only that subject's topics and exams, not Biologia e Geologia (same grade).
+  assert.deepEqual(urls("ligação", "11|Física e Química A"), ["/f/lig/"]);
+  assert.deepEqual(urls("osmose", "11|Física e Química A"), []);
+  assert.ok(urls("osmose", "11|Biologia e Geologia").includes("/b/osm/"));
+});

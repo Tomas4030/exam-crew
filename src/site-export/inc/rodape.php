@@ -1,9 +1,9 @@
-<?php /* Rodapé do layout novo (2026-12) + os scripts de medição e publicidade do site, carregados ao primeiro scroll ou clique. */ ?>
-<footer class="dv-foot">
+<?php /* Rodapé do layout v7 (exames-davinci-v7, 2026-12) + os scripts de medição e publicidade do site, carregados ao primeiro scroll ou clique. */ ?>
+<div class="v7 v7-foot"><footer class="dv-foot">
   <div class="dv-foot-in">
     <div class="dv-foot-brand">
-      <a class="dv-foot-logo" href="https://www.ginasiosdavinci.com/" target="_blank" rel="noopener"><img src="/images/weblogoblue-dv-200-01.svg" alt="Ginásios da Educação Da Vinci" width="150" height="41" loading="lazy"></a>
-      <p>Os Ginásios da Educação Da Vinci são uma rede franchising de serviços de educação dirigidos não só a jovens, mas também a adultos. Além de explicações e apoio escolar, a marca oferece uma vasta gama de outros serviços de carácter educativo e pedagógico, dirigido a todas as idades.</p>
+      <a class="dv-foot-logo" href="https://www.ginasiosdavinci.com/" target="_blank" rel="noopener"><img src="{{BASE}}assets/v7/logo.svg" alt="Ginásios da Educação Da Vinci" width="150" height="41" loading="lazy"></a>
+      <p>Os Ginásios da Educação Da Vinci são uma rede franchising de serviços de educação dirigidos não só a jovens, mas também a adultos. Além de explicações e apoio escolar, a marca oferece uma vasta gama de outros serviços de carácter educativo e pedagógico, dirigido a todas as idades. <a class="support" href="https://www.ginasiosdavinci.com/" target="_blank" rel="noopener">Apoio escolar</a></p>
       <div class="dv-social">
         <a href="https://www.facebook.com/davinci.portugal/" target="_blank" rel="noopener" aria-label="Facebook"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></a>
         <a href="https://www.instagram.com/ginasios.davinci_portugal/" target="_blank" rel="noopener" aria-label="Instagram"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg></a>
@@ -43,7 +43,7 @@
   <div class="dv-foot-legal">As unidades franchisadas dos Ginásios da Educação Da Vinci são jurídica e financeiramente independentes.<br>
     <a href="https://www.livroreclamacoes.pt/Inicio/" target="_blank" rel="noopener">Livro de Reclamações</a> ·
     <a href="https://www.cniacc.pt/pt/rede-centros-de-arbitragem" target="_blank" rel="noopener">Centros de Arbitragem de Conflitos de Consumo</a></div>
-</footer>
+</footer></div>
 <script>
 function loadGTM() {
   if (window.gtmLoaded) return;

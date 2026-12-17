@@ -269,7 +269,7 @@
   }
   function noneHtml(q) { return "Sem resultados para “" + esc(q) + "”. Experimenta outra palavra ou só o nome do tema."; }
   function approxHtml(res) { return res.approximate ? "<p class='ex-muted ex-approx'>Nenhum resultado tem todas as palavras; estes têm quase todas.</p>" : ""; }
-  $all(".ex-search").forEach(function (form) {
+  $all(".ex-search, .v7-search").forEach(function (form) {
     var input = form.querySelector("input");
     var box = form.querySelector(".ex-results");
     var scope = form.getAttribute("data-scope") || "";
@@ -305,7 +305,7 @@
   var page = document.querySelector("[data-search-page]");
   if (page) {
     var q = new URLSearchParams(location.search).get("q") || "";
-    var input = document.querySelector(".ex-search input");
+    var input = document.querySelector(".ex-search input, .v7-search input");
     if (input) input.value = q;
     if (q) loadIndex().then(function () {
       var res = search(q, "");

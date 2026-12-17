@@ -194,7 +194,8 @@ var ExSearch = (function () {
     if (!r.words.length && !hasFilter && !r.exam) return [];
     var out = [];
     engine.list.forEach(function (e) {
-      if (scope && e.g !== scope) return;
+      // scope: "12" (a grade page) or "12|Matemática A" (a subject page)
+      if (scope && (e.g !== scope.split("|")[0] || (scope.indexOf("|") > 0 && e.sj !== scope.slice(scope.indexOf("|") + 1)))) return;
       if (r.subjects && r.subjects.indexOf(e.sj) < 0) return;
       if (r.grade && e.g !== r.grade && e.c !== r.grade) return;
       if ((r.year || r.phase) && e.k !== "e" && !r.words.length) return;
@@ -220,7 +221,7 @@ var ExSearch = (function () {
     }).map(function (x) { return x.e; });
   }
 
-  /** Results for a query, best first; scope limits them to one grade page. approximate: not every word matched. */
+  /** Results for a query, best first; scope limits them to one grade page or one subject page. approximate: not every word matched. */
   function search(engine, q, scope) {
     var first = parse(engine, q), res = run(engine, first, scope, true);
     // When nothing matches, read the query more literally: a lone 10/11/12 may be content ("11 de setembro"),

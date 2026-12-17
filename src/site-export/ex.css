@@ -326,6 +326,16 @@ body { margin: 0; background: #fff; }
 .ex-key { font-size: 17px; margin: 0 0 6px; }
 .ex-crit h4 { font-size: 15px; margin: 8px 0 6px; color: var(--dv-ink); }
 .ex-crit { font-size: 15px; }
+.ex-crit ul, .ex-notes ol { margin: 0 0 .6em; padding-left: 1.3em; }
+.ex-crit li { margin: 0 0 .3em; }
+.ex-cota { margin-top: 10px; font-size: 14px; color: var(--ex-muted); }
+.ex-cota summary { cursor: pointer; font-weight: 600; }
+.ex-cota[open] summary { margin-bottom: 6px; }
+.ex-cite { margin: .6em 0 0; font-size: 13px; color: var(--ex-muted); text-align: right; font-style: italic; }
+.ex-notes { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--dv-line, rgba(0,0,0,.12)); font-size: 13.5px; }
+.ex-notes-h { margin: 0 0 4px; font-weight: 600; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--ex-muted); }
+.ex-notes li { margin: 0 0 2px; }
+.ex-excerpt sup { font-size: .7em; }
 .ex-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 20px 0 0; padding-top: 16px; border-top: 1px dashed var(--dv-border); }
 .ex-tags::before { content: "Temas:"; font-size: 13px; font-weight: 800; color: var(--ex-muted); margin-right: 4px; }
 .ex-tag { font-size: 13px; font-weight: 700; text-decoration: none; padding: 4px 12px; border-radius: 999px; background: #fff; border: 2px solid var(--dv-border); color: var(--dv-ink) !important; }
@@ -435,6 +445,13 @@ body { margin: 0; background: #fff; }
 .dv-drop ul { position: absolute; left: -16px; top: calc(100% + 12px); min-width: 250px; margin: 0; padding: 8px; list-style: none; background: #fff; border: 1px solid var(--dv-border); border-radius: 16px; box-shadow: 0 24px 50px rgba(14, 42, 51, .18); text-transform: none; letter-spacing: 0; }
 .dv-drop ul a { display: block; padding: 9px 12px; border-radius: 10px; font-weight: 700; }
 .dv-drop ul a:hover { background: var(--dv-surface-alt); }
+/* the same menu in the v7 header (_inc/topo.php) */
+.v7-top .dv-drop summary { display: inline-block; }
+.v7-top .dv-drop ul a { font-size: 14px; }
+@media (max-width: 820px) {
+  .v7-top nav.open .dv-drop ul { position: static; min-width: 0; padding: 6px 0 0 12px; border: 0; box-shadow: none; }
+  .v7-top nav.open .dv-drop ul a { padding: 7px 0; }
+}
 @media (max-width: 720px) { .dv-head-in { padding: 12px 20px; } .dv-nav { gap: 6px 16px; font-size: 13px; } .dv-logo img { width: 140px; } }
 
 /* ---------- site footer (_inc/rodape.php) ---------- */
