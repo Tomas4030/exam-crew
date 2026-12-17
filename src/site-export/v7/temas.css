@@ -1,0 +1,146 @@
+/* Subject pages: "Os temas que mais saem" and "Temas por ano" (layout temas-v8, adapted to the markup v7.ts writes). */
+#temas.dv8{--dark:#0e2a33;--accent:#c50060;--sea:#4ed8c3;--lemon:#ffd43f;--muted:#47636a;--hair:#dbe8e6;--title:"Roboto Slab",Georgia,serif;color:var(--dark);min-width:0;container:dvtopics / inline-size;scroll-margin-top:16px}
+#temas.dv8 *{box-sizing:border-box}
+#temas.dv8 [hidden],#temas.dv8 .ex-hidden{display:none!important}
+#temas.dv8 button{cursor:pointer;background:none;color:inherit;font:inherit;border:0}
+#temas.dv8 a{text-decoration:none}
+#temas.dv8 :is(a,button,input):focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#temas.dv8 .ex-rank{background:none;color:var(--dark);padding:0;margin:20px 0 52px}
+#temas.dv8 .ex-rank h3,#temas.dv8 #ex-temas-h{font:900 clamp(28px,4cqw,42px)/1.14 var(--title)!important;letter-spacing:-.035em;margin:8px 0 12px;color:var(--dark)!important;text-transform:none;display:block}
+#temas.dv8 .ex-i{display:none}
+#temas.dv8 .dv-eyebrow{display:flex;align-items:center;gap:9px;font-size:12px;letter-spacing:1.35px;text-transform:uppercase;font-weight:800;color:var(--accent)}
+#temas.dv8 .dv-eyebrow:before{content:"";width:23px;height:3px;background:currentColor}
+#temas.dv8 .ex-rank>p,#temas.dv8 .ex-note{font-size:15px;line-height:1.55;color:var(--muted);max-width:76ch;margin:0 0 21px}
+#temas.dv8 .ex-rank-list{list-style:none;padding:0;display:grid;grid-template-columns:36% minmax(0,1fr);gap:0 3%;margin:24px 0 0}
+#temas.dv8 .ex-rank-list li{margin:0;padding:0;min-width:0;list-style:none}
+#temas.dv8 .ex-rank-list li:before{display:none}
+#temas.dv8 .ex-rank-list li:first-child{grid-row:1/4;position:relative}
+#temas.dv8 .ex-rank-list li:nth-child(n+5){grid-column:1/-1}
+#temas.dv8 .ex-rank-list a{display:grid;grid-template-columns:32px minmax(0,1fr) minmax(74px,18%) 104px;gap:14px;align-items:center;border-radius:12px;padding:17px 12px;height:100%;color:var(--dark)!important;transition:background .18s}
+#temas.dv8 .ex-rank-list a:hover{background:#e8faf6}
+#temas.dv8 .dv-place{font:800 19px var(--title);color:#537379}
+#temas.dv8 .ex-rank-name strong{display:block;font-size:16px;font-weight:800;line-height:1.34}
+#temas.dv8 .ex-rank-name small,#temas.dv8 .ex-rank-n small{display:block;font:500 13px/1.45 "Plus Jakarta Sans",sans-serif;color:var(--muted);margin-top:4px}
+#temas.dv8 .ex-rank-n{font-weight:800;font-size:16px;color:var(--dark);text-align:right;white-space:nowrap}
+#temas.dv8 .ex-rank-bar{display:block;height:8px;border-radius:9px;overflow:hidden;background:#e2eeed}
+#temas.dv8 .ex-rank-bar span{height:100%;display:block;background:#138b82;border-radius:inherit;transform-origin:left}
+#temas.dv8 .ex-rank-list li:first-child a{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:16px;background:var(--dark);color:white!important;padding:clamp(20px,2.4cqw,31px);border-radius:22px;position:relative;overflow:hidden}
+#temas.dv8 .ex-rank-list li:first-child a:after{content:"↗";position:absolute;top:19px;right:24px;color:white;font-size:24px;transition:transform .2s}
+#temas.dv8 .ex-rank-list li:first-child a:hover:after{transform:translate(3px,-3px)}
+#temas.dv8 li:first-child .dv-place{align-self:flex-start;background:var(--lemon);color:var(--dark);padding:4px 11px;font:800 13px "Plus Jakarta Sans",sans-serif;transform:rotate(-2deg)}
+#temas.dv8 li:first-child .ex-rank-name strong{font:800 clamp(19px,2.25cqw,26px)/1.22 var(--title)}
+#temas.dv8 li:first-child .ex-rank-n{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;text-align:left;font:800 25px var(--title);color:var(--sea)}
+#temas.dv8 li:first-child small{color:#dbe9ea}
+#temas.dv8 li:first-child .ex-rank-bar{order:4;background:#38525a;height:9px}
+#temas.dv8 li:first-child .ex-rank-bar span{background:var(--sea)}
+#temas.dv8 .dv-more{display:block;color:var(--accent);margin:14px 0 0 auto;font-size:14px;font-weight:800;padding:8px}
+#temas.dv8 .dv-more:hover{text-decoration:underline}
+#temas.dv8 .ex-main-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 12px}
+#temas.dv8 .ex-filter-input{padding:0;display:block;position:relative;max-width:100%;width:310px;min-width:0}
+#temas.dv8 .ex-filter-input input{border:1.5px solid #9bb9b8;border-radius:40px;padding:12px 18px;font:500 14px "Plus Jakarta Sans",sans-serif;color:var(--dark);background:white;width:100%;min-width:0}
+#temas.dv8 .dv-navgrade{position:sticky;top:0;z-index:4;background:white;display:flex;align-items:center;gap:9px;padding:12px 0;border-bottom:1px solid var(--hair);overflow-x:auto}
+#temas.dv8 .dv-navgrade a{color:var(--dark)!important;font-size:14px;font-weight:800;padding:9px 16px;white-space:nowrap;border-radius:30px}
+#temas.dv8 .dv-navgrade a[aria-current],#temas.dv8 .dv-navgrade a:hover{background:var(--dark);color:white!important}
+#temas.dv8 .dv-navgrade output{margin-left:auto;font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap}
+#temas.dv8 .ex-grade-block{display:grid;grid-template-columns:18% minmax(0,1fr);gap:3%;align-items:start;scroll-margin-top:66px;padding:32px 0;margin:0;border-bottom:1px solid var(--hair)}
+#temas.dv8 .ex-grade-block h2{position:sticky;top:91px;align-self:start;margin:0;color:var(--dark)!important;font:900 clamp(23px,3.2cqw,36px)/1.2 var(--title)!important;text-transform:none!important;letter-spacing:-.035em!important;width:fit-content;background:linear-gradient(transparent 69%,#a7f1e4 69% 97%,transparent 97%)}
+#temas.dv8 .ex-grade-block.dv-active h2{background:linear-gradient(transparent 69%,var(--lemon) 69% 97%,transparent 97%)}
+#temas.dv8 .ex-grid-topics{margin:0;display:block;min-width:0}
+#temas.dv8 .dv-domain{padding:0 10px 0 13px;margin:27px 0 8px;border-left:4px solid var(--sea);font:800 15px/1.45 "Plus Jakarta Sans",sans-serif;letter-spacing:0;text-transform:none;color:#146a66}
+#temas.dv8 .dv-domain:first-child{margin-top:0}
+#temas.dv8 .ex-topic{padding:13px 10px 13px 17px;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto 22px;gap:18px;border:0;background:transparent;border-radius:11px;color:var(--dark)!important;transform:none;transition:background .15s}
+#temas.dv8 .ex-topic strong{font-size:16px;line-height:1.38;font-weight:750}
+#temas.dv8 .ex-topic span{color:var(--muted);font-size:13px;font-weight:500;line-height:1.5}
+#temas.dv8 .ex-topic span b{color:var(--dark);font-weight:800}
+#temas.dv8 .ex-topic:after{content:"→";font-size:19px;color:var(--accent);transition:transform .2s}
+#temas.dv8 .ex-topic:hover{background:#e9fbf7}
+#temas.dv8 .ex-topic:hover:after{transform:translateX(3px)}
+#temas.dv8 .ex-topic-theme,#temas.dv8 .ex-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#temas.dv8 .dv-empty{padding:24px 0}
+@container dvtopics (max-width:890px){
+ #temas.dv8 .ex-rank-list{grid-template-columns:1fr}
+ #temas.dv8 .ex-rank-list li:first-child{grid-row:auto;margin-bottom:8px}
+ #temas.dv8 .ex-grade-block{grid-template-columns:1fr;gap:22px}
+ #temas.dv8 .ex-grade-block h2{position:static}
+ #temas.dv8 .ex-rank-list li:first-child a{gap:10px}
+}
+@container dvtopics (max-width:640px){
+ #temas.dv8 .ex-rank-list a{grid-template-columns:23px minmax(0,1fr) auto;gap:6px 10px;padding:14px 0}
+ #temas.dv8 .ex-rank-name strong,#temas.dv8 .ex-rank-n{font-size:14px}
+ #temas.dv8 .ex-rank-n small{font-size:11px}
+ #temas.dv8 .ex-rank-bar{grid-row:2;grid-column:2/4;height:5px}
+ #temas.dv8 .dv-place{font-size:15px}
+ #temas.dv8 .ex-topic{grid-template-columns:1fr 20px;gap:4px 8px;padding:12px 4px}
+ #temas.dv8 .ex-topic:after{grid-column:2;grid-row:1/3}
+ #temas.dv8 .ex-topic strong{font-size:15px}
+ #temas.dv8 .dv-domain{font-size:14px}
+ #temas.dv8 .dv-navgrade{gap:3px}
+ #temas.dv8 .dv-navgrade a{padding:9px 10px;font-size:13px}
+ #temas.dv8 .ex-filter-input{width:100%}
+ #temas.dv8 .ex-main-head{gap:6px}
+}
+#temas.dv8 .ex-rank-list a,#temas.dv8 .ex-topic{overflow-wrap:anywhere}
+#temas.dv8 .ex-rank-name{min-width:0}
+#temas.dv8 .ex-topic span{grid-column:2}
+@container dvtopics (max-width:640px){
+ #temas.dv8 .ex-topic span{grid-column:1}
+ #temas.dv8 .dv-navgrade output{font-size:11px}
+}
+/* additions: period buttons, sort, percentage, change in p.p., practise link, domain jump */
+#temas.dv8 .ex-rank h3{font-size:clamp(34px,4.4cqw,52px)!important}
+#temas.dv8 .dv-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:26px 0 30px}
+#temas.dv8 .dv-windows{display:flex;gap:10px;flex-wrap:wrap}
+#temas.dv8 .dv-windows button{border:1.5px solid #c9dcda;border-radius:30px;padding:12px 21px;font-weight:700;font-size:16px;color:var(--dark);background:white}
+#temas.dv8 .dv-windows button[aria-pressed=true]{background:var(--dark);border-color:var(--dark);color:white}
+#temas.dv8 .dv-windows button:hover{border-color:var(--dark)}
+#temas.dv8 .dv-sort select,#temas.dv8 .dv-jump select{appearance:auto;border:1.5px solid #c9dcda;border-radius:30px;padding:13px 20px;font:700 16px "Plus Jakarta Sans",sans-serif;color:var(--dark);background:white;cursor:pointer}
+#temas.dv8 .dv-jump{display:block;max-width:650px;margin:0 0 16px}
+#temas.dv8 .dv-jump select{width:100%;font-weight:600}
+#temas.dv8 .ex-rank-list a{grid-template-columns:32px minmax(0,1fr) minmax(90px,22%) 112px}
+#temas.dv8 .ex-rank-list .ex-rank-name{grid-column:2;grid-row:1}
+#temas.dv8 .ex-rank-list .ex-rank-bar{grid-column:3;grid-row:1}
+#temas.dv8 .ex-rank-list .ex-rank-n{grid-column:4;grid-row:1}
+#temas.dv8 .ex-rank-n b{display:block;font-size:19px;font-weight:800;margin-bottom:2px}
+#temas.dv8 .dv-delta{color:var(--muted)}
+#temas.dv8 .dv-go{display:none}
+#temas.dv8 .ex-rank-list li:first-child a:after{content:"→"}
+#temas.dv8 li:first-child .dv-place{order:0}
+#temas.dv8 li:first-child .ex-rank-name{order:1}
+#temas.dv8 li:first-child .ex-rank-name small{font-size:15px;color:#dbe9ea}
+#temas.dv8 li:first-child .dv-delta.dv-up{color:var(--sea)}
+#temas.dv8 li:first-child .ex-rank-n{order:2;align-items:center}
+#temas.dv8 li:first-child .ex-rank-n b{font:800 clamp(30px,3.6cqw,40px) var(--title);color:var(--sea);margin:0;flex:1 1 auto}
+#temas.dv8 li:first-child .ex-rank-n small{display:inline;margin:0 0 0 18px;font-size:16px;color:#e7f1f2}
+#temas.dv8 li:first-child .ex-rank-bar{order:3}
+#temas.dv8 li:first-child .dv-go{display:block;order:4;color:var(--lemon);font-weight:800;font-size:16px}
+#temas.dv8 .dv-more{display:block;margin:16px 0 0 auto;font-size:16px}
+#temas.dv8 .ex-rank+.ex-main-head{margin-top:72px}
+#temas.dv8 #ex-temas-h{font-size:clamp(34px,4.4cqw,52px)!important;margin:0!important}
+#temas.dv8 .ex-filter-input{width:390px}
+#temas.dv8 .ex-filter-input input{padding:14px 22px;font-size:15px}
+#temas.dv8 .ex-note{font-size:17px;max-width:62ch;margin:24px 0 26px}
+#temas.dv8 .dv-navgrade{border:0;padding:10px 0 14px;box-shadow:0 1px 0 var(--hair)}
+#temas.dv8 .dv-navgrade a{font-size:16px;padding:12px 20px}
+#temas.dv8 .dv-navgrade output{font-size:15px}
+#temas.dv8 .ex-grade-block{border:0;padding:44px 0 12px}
+#temas.dv8 .dv-group{margin-bottom:22px}
+#temas.dv8 .dv-domain{margin:0 0 6px;font-size:17px;border-left-width:4px}
+#temas.dv8 .ex-topic{padding:15px 10px 15px 22px}
+#temas.dv8 .ex-topic strong{font-size:18px}
+#temas.dv8 .ex-topic span{font-size:15px}
+@container dvtopics (max-width:890px){
+ #temas.dv8 .ex-rank-list a{grid-template-columns:32px minmax(0,1fr) minmax(70px,20%) 104px}
+ #temas.dv8 .ex-filter-input{width:100%}
+}
+@container dvtopics (max-width:640px){
+ #temas.dv8 .ex-rank-list a{grid-template-columns:23px minmax(0,1fr) auto}
+ #temas.dv8 .ex-rank-list .ex-rank-n{grid-column:3}
+ #temas.dv8 .ex-rank-list .ex-rank-bar{grid-row:2;grid-column:2/4}
+ #temas.dv8 li:first-child .ex-rank-n small{margin-left:10px;font-size:13px}
+ #temas.dv8 .dv-windows button,#temas.dv8 .dv-sort select{padding:10px 15px;font-size:14px}
+ #temas.dv8 .ex-topic strong{font-size:16px}
+}
+/* the old page styles (ex.css) give these a box and a rule: not here */
+#temas.dv8 .ex-main-head{border:0;padding:0}
+#temas.dv8 .ex-note{background:none;border:0;padding:0;border-radius:0}
+#temas.dv8 .ex-filter-input{border:0;background:none;flex:0 1 390px;padding:0}

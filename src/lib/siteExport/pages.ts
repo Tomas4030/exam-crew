@@ -416,25 +416,26 @@ ${v7.stats([[v7.num(totalQ, 1000), "exercícios"], [v7.num(papers.length, 1000),
       v7: 1,
       body: (() => {
         const rel = `${grade}-ano/${subject.slug}/`;
-        const art = v7.subjectIcon(rel, areaOf(subject) || "");
         const span = st.from ? (st.from === st.to ? `${st.from}` : `${st.from}–${st.to}`) : "";
         const h = v7.hero(B, rel, `${grade}|${subject.name}`) || {
           // a subject the prototype did not have: the same hero, written as its build script writes it
           intro: `<div class="small"><i></i> ${grade}.º ano &nbsp; / &nbsp; ${codeTxt ? `Prova ${esc(codeTxt)}` : "Várias provas"}</div><h1 class="size${subject.name.length < 15 ? 0 : subject.name.length < 28 ? 1 : 2}"><span>${esc(subject.name)}</span></h1><p>${withQ.length ? `Escolhe um tema ou uma prova de ${span.replace("–", " a ")}. Treina com perguntas de exames anteriores.` : `Consulta as provas de ${span.replace("–", " a ")}. Escolhe o ano e a fase para começares a resolver os exercícios.`}</p>${v7.searchForm(B, withQ.length ? `Pesquisa um tema, ano ou fase` : "Pesquisa um ano ou uma fase", `${grade}|${subject.name}`)}<div class="quick"><a href="${esc(gradeUrl(grade))}">← Disciplinas do ${grade}.º ano</a><a href="#arquivo">Ver ${withQ.length ? "temas" : "provas"} ↓</a></div>`,
           scene: `<div class="scene"></div>`,
         };
-        const topicGroups = byGrade.map((g) => ({ g, cards: themes.filter((t) => t.grade === g).flatMap((th) => th.topics.map((t) => tps.find((x) => x.id === t.id)!)).filter((t) => t && t.entries.length) }))
-          .filter((x) => x.cards.length)
-          .map(({ g, cards }) => ({ id: `g${g}`, tab: `${g}.º`, title: `${g}.º ano`, count: plural(cards.length, "tema", "temas"),
-            records: cards.map((t) => v7.record({ href: t.url, art, name: t.title, sub: t.theme, extra: `${subject.name} · ${t.grade}.º ano`, search: t.title,
-              label: `${t.title} · ${subject.name} · ${t.grade}.º ano · ${t.theme}` })) }));
+        // topics in curricular order (year learnt in, then domain), for "Os temas que mais saem" and "Temas por ano"
+        const ordered = byGrade.flatMap((g) => themes.filter((t) => t.grade === g).flatMap((th) => th.topics.map((t) => tps.find((x) => x.id === t.id)!)))
+          .filter((t) => t && t.entries.length);
+        const temasHtml = v7.temas({ subject: subject.name, grade, fem: W.fem, papers: s.papers.map((p) => ({ id: p.id, year: +p.year || 0 })),
+          topics: ordered.map((t) => ({ title: t.title, url: t.url, grade: t.grade, theme: t.theme, n: t.entries.length, hits: t.entries.map((x) => ({ paper: x.p.id, year: +x.p.year || 0 })) })) });
+        if (temasHtml) h.intro = h.intro.replace('href="#arquivo">Ver temas', 'href="#temas">Ver temas');
         const examGroups = years.map((y) => ({ id: `g${y || "x"}`, tab: y || "Sem ano", title: y || "Sem ano", count: plural(ofYear(y).length, "prova", "provas"),
           records: ofYear(y).map((p) => v7.record({ href: examUrl(p, p.versions[0]), art: v7.examIcon(p.phase), name: examLabel(p),
             sub: paperCode(p) ? `Prova ${paperCode(p)}` : KIND[p.kind].one, extra: `${subject.name} · ${p.year}`,
             search: `${subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()}`, label: examTitle(p) })) }));
         return `<section class="hero"><div class="wrap grid"><div class="intro">${h.intro}</div>${h.scene}</div></section>
 ${v7.stats([[v7.num(st.questions), st.questions === 1 ? "exercício" : "exercícios"], [String(st.exams), st.exams === 1 ? "prova" : "provas"], ...(withQ.length ? [[String(withQ.length), withQ.length === 1 ? "tema" : "temas"] as [string, string]] : []), [span, ""]])}
-<section class="wrap section" id="arquivo"><a id="resume" hidden></a>${topicGroups.length ? `<h2>Exercícios por tema</h2>${v7.collection({ label: "Temas por ano", groups: topicGroups, switchTo: ["#provas", "Provas ↓"] })}` : ""}<h2 id="provas">Provas por ano</h2>${v7.collection({ label: "Provas por ano", groups: examGroups, switchTo: topicGroups.length ? ["#arquivo", "Temas ↑"] : undefined })}</section>`;
+${temasHtml}
+<section class="wrap section" id="arquivo"><a id="resume" hidden></a><h2 id="provas">Provas por ano</h2>${v7.collection({ label: "Provas por ano", groups: examGroups, switchTo: temasHtml ? ["#temas", "Temas ↑"] : undefined })}</section>`;
       })(),
     }));
 
@@ -612,7 +613,8 @@ ${v7.stats([[v7.num(st.questions), st.questions === 1 ? "exercício" : "exercíc
   const STATIC = path.join(process.cwd(), "src", "site-export");
   files.push({ name: "assets/icons.svg", content: iconSpriteSvg() });
   // v7 layout: styles (fonts in assets/v7/), the logo and the page behaviour (trainer, archive bars).
-  files.push({ name: "assets/v7.css", file: path.join(STATIC, "v7", "v7.css") });
+  const v7css = [fs.readFileSync(path.join(STATIC, "v7", "v7.css"), "utf-8"), fs.readFileSync(path.join(STATIC, "v7", "temas.css"), "utf-8")].join("\n");
+  files.push({ name: "assets/v7.css", content: v7css });
   files.push({ name: "assets/v7.js", file: path.join(STATIC, "v7", "v7.js") });
   files.push({ name: "assets/v7/logo.svg", file: path.join(STATIC, "v7", "logo.svg") });
   for (const f of fs.readdirSync(path.join(STATIC, "v7", "fonts"))) files.push({ name: `assets/v7/${f}`, file: path.join(STATIC, "v7", "fonts", f) });
@@ -623,7 +625,7 @@ ${v7.stats([[v7.num(st.questions), st.questions === 1 ? "exercício" : "exercíc
   // ?v= from the content: browsers fetch the new CSS/JS as soon as the new head.php is on the server.
   const v = (s: string | Buffer) => crypto.createHash("sha1").update(s).digest("hex").slice(0, 10);
   const cssV = v(fs.readFileSync(path.join(STATIC, "ex.css"))), jsV = v(js);
-  const v7cssV = v(fs.readFileSync(path.join(STATIC, "v7", "v7.css"))), v7jsV = v(fs.readFileSync(path.join(STATIC, "v7", "v7.js")));
+  const v7cssV = v(v7css), v7jsV = v(fs.readFileSync(path.join(STATIC, "v7", "v7.js")));
   for (const f of ["head.php", "topo.php", "rodape.php"]) {
     files.push({ name: `_inc/${f}`, content: fs.readFileSync(path.join(STATIC, "inc", f), "utf-8")
       .replace(/\{\{BASE\}\}assets\/ex\.css"/g, `{{BASE}}assets/ex.css?v=${cssV}"`)

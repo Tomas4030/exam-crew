@@ -154,6 +154,105 @@
     render();
   }
 
+  // subject page topics (#temas): ranking by period and order, "Ver todos", filter, year shortcuts, domain jump
+  var temas = $("#temas.dv8");
+  if (temas) {
+    var smooth = motion ? "smooth" : "instant";
+    var lists = all(".ex-rank-list", temas), more = $("[data-more]", temas), eyebrow = $("[data-eyebrow]", temas), sort = $("[data-rank-sort]", temas);
+    var open = false;
+    var current = function () { return lists.filter(function (l) { return !l.hidden; })[0]; };
+    var collapse = function () {
+      var list = current();
+      if (!list || !more) return;
+      var items = all("li", list);
+      items.forEach(function (li, i) { li.hidden = !open && i >= 4; });
+      more.hidden = items.length <= 4;
+      more.setAttribute("aria-expanded", String(open));
+      more.textContent = open ? "Mostrar menos ↑" : "Ver todos os temas (" + items.length + ") ↓";
+    };
+    var order = function () {
+      var key = sort ? sort.value : "exams";
+      lists.forEach(function (list) {
+        var items = all("li", list);
+        items.sort(function (a, b) {
+          var k = function (li, f) { return +li.getAttribute("data-" + f); };
+          return (k(b, key) - k(a, key)) || (k(b, "exams") - k(a, "exams")) || (k(b, "questions") - k(a, "questions"));
+        });
+        items.forEach(function (li, i) { list.appendChild(li); var pl = $(".dv-place", li); if (pl) pl.textContent = (i < 9 ? "0" : "") + (i + 1); });
+      });
+      collapse();
+    };
+    if (sort) sort.addEventListener("change", order);
+    all(".dv-windows button", temas).forEach(function (b) {
+      b.addEventListener("click", function () {
+        all(".dv-windows button", temas).forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        lists.forEach(function (l) { l.hidden = l.getAttribute("data-w") !== b.getAttribute("data-w"); });
+        if (eyebrow && current()) eyebrow.textContent = current().getAttribute("data-eyebrow");
+        collapse();
+      });
+    });
+    if (more) more.addEventListener("click", function () {
+      open = !open;
+      collapse();
+      if (!open) more.scrollIntoView({ block: "nearest" });
+    });
+    collapse();
+
+    var navT = $(".dv-navgrade", temas), out = $(".dv-navgrade output", temas), empty = $(".dv-empty", temas);
+    var blocks = all(".ex-grade-block", temas);
+    var go = function (el) { el.scrollIntoView({ block: "start", behavior: smooth }); };
+    all(".dv-navgrade a", temas).forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        var el = document.getElementById(a.hash.slice(1));
+        if (!el) return;
+        e.preventDefault(); go(el); history.replaceState(null, "", a.hash);
+      });
+    });
+    var jump = $("[data-domain-jump]", temas);
+    if (jump) jump.addEventListener("change", function () {
+      var el = jump.value && document.getElementById(jump.value);
+      if (el) go(el);
+      jump.value = "";
+    });
+    var activeT = function () {
+      var shown = blocks.filter(function (b) { return !b.hidden; });
+      var cur = shown.filter(function (b) { return b.getBoundingClientRect().top <= (navT ? navT.offsetHeight : 0) + 12; }).pop() || shown[0];
+      blocks.forEach(function (b) {
+        b.classList.toggle("dv-active", b === cur);
+        var link = navT && $('a[href="#' + b.id + '"]', navT);
+        if (link) { if (b === cur) link.setAttribute("aria-current", "location"); else link.removeAttribute("aria-current"); }
+      });
+    };
+    var fold = function (x) { return String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
+    var filterT = $("[data-filter-topics]", temas);
+    var runFilter = function () {
+      var words = fold(filterT ? filterT.value : "").split(/\s+/).filter(Boolean), total = 0;
+      blocks.forEach(function (b) {
+        var start = total;
+        all(".dv-group", b).forEach(function (g) {
+          var before = total;
+          all(".ex-topic", g).forEach(function (a) {
+            var text = fold(a.getAttribute("data-search") + " " + ($("strong", a) || a).textContent);
+            a.hidden = !words.every(function (w) { return text.indexOf(w) >= 0; });
+            if (!a.hidden) total++;
+          });
+          g.hidden = before === total;
+        });
+        b.hidden = start === total;
+        var link = navT && $('a[href="#' + b.id + '"]', navT);
+        if (link) link.hidden = b.hidden;
+      });
+      if (out) out.textContent = total + (total === 1 ? " tema" : " temas");
+      if (empty) empty.hidden = total > 0;
+      activeT();
+    };
+    if (filterT) filterT.addEventListener("input", runFilter);
+    addEventListener("scroll", activeT, { passive: true });
+    addEventListener("resize", activeT);
+    activeT();
+  }
+
   // archive: the bar marks the group in view; "Detalhes" shows the second line of each record
   var archive = $("#arquivo");
   if (archive) {
