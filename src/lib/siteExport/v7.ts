@@ -1,7 +1,7 @@
 // The «exames-davinci-v7» layout (2026-12) for the home, grade and subject pages: the markup of the designer's
 // prototype, filled with the site's own data. Styles: src/site-export/v7/v7.css (scoped to .v7), behaviour: v7.js.
 // The hero text, illustration and training card of each page come from the prototype (v7/scenes.json, made by
-// .tmp/v7/import_v7.py); paths in them are relative to the site base, written {{B}}.
+// scripts/import_v7.py); paths in them are relative to the site base, written {{B}}.
 import fs from "node:fs";
 import path from "node:path";
 import { esc } from "./text";
