@@ -277,12 +277,30 @@ function ba_attempt_rules_row($attId)
     return $r;
 }
 
-/** Campos extra de uma tentativa: `program` (programa e simulação) e `simulation` (só simulação). */
+/**
+ * Âmbito de estudo da tentativa, para a recomendação seguinte continuar nele: «programa» com programa gravado, «livre» quando o
+ * aluno escolheu estudo livre (o meta da tentativa diz scope livre). Uma prova completa não conta como escolha de estudo
+ * livre: fica sem âmbito e a recomendação usa o de omissão.
+ */
+function ba_attempt_scope($att, $hasProgram)
+{
+    if ($hasProgram) {
+        return 'programa';
+    }
+    $m = isset($att['meta']) && is_string($att['meta']) ? json_decode($att['meta'], true) : null;
+    if (is_array($m) && isset($m['scope']) && $m['scope'] === 'livre' && !(isset($m['source']) && $m['source'] === 'prova')) {
+        return 'livre';
+    }
+    return null;
+}
+
+/** Campos extra de uma tentativa: `program` (programa e simulação), `simulation` (só simulação) e `scope` (âmbito de estudo). */
 function ba_attempt_extras($att, $now)
 {
     $r = ba_attempt_rules_row($att['id']);
     if (!$r) {
-        return array();
+        $sc = ba_attempt_scope($att, false);
+        return $sc === null ? array() : array('scope' => $sc);
     }
     $out = array();
     $rj = $r['rules'];
@@ -294,6 +312,10 @@ function ba_attempt_extras($att, $now)
     }
     if ($r['kind'] === 'simulacao' && function_exists('ba_simulation_public')) {
         $out['simulation'] = ba_simulation_public($att, $r, $now);
+    }
+    $sc = ba_attempt_scope($att, $year !== null);
+    if ($sc !== null) {
+        $out['scope'] = $sc;
     }
     return $out;
 }

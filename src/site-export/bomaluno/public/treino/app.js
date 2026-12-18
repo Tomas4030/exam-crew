@@ -298,7 +298,7 @@
   }
   function hashOf(p) {
     var parts = [];
-    ["d", "t", "p", "a", "x", "verificar", "recuperar"].forEach(function (k) { if (p[k]) parts.push(k + "=" + encodeURIComponent(p[k])); });
+    ["d", "t", "p", "a", "x", "s", "y", "verificar", "recuperar"].forEach(function (k) { if (p[k]) parts.push(k + "=" + encodeURIComponent(p[k])); });
     return parts.length ? "#" + parts.join("&") : "";
   }
   /** Muda o fragmento sem acrescentar histórico nem disparar rota (usado dentro de uma vista). */
@@ -471,18 +471,38 @@
     var act = getActive();
 
     var quickBtn = h("button", { type: "button", class: "ex-btn ba-big", onclick: function () { begin(quick, quickBtn, ctx); } }, quickLabel);
+    var whyEl = h("p", null, quickWhy);
+    /** Mudou o âmbito: o botão principal passa a recomendar dentro desse âmbito (o mesmo que o plano). */
+    function reloadQuick(sel) {
+      if (p.p || p.t) return; // botão de uma prova ou de um tema: não depende do âmbito
+      var q = { subject: sid, scope: sel.scope };
+      if (sel.scope === "programa" && sel.year) q.year = sel.year;
+      var qtok = (quickBtn.baTok = (quickBtn.baTok || 0) + 1);
+      quickBtn.disabled = true;
+      var apply = function (r2) {
+        if (qtok !== quickBtn.baTok) return;
+        quickBtn.disabled = false;
+        var rq = (r2 && r2.request) || {};
+        quick = withYear(Object.assign({ subject: sid, scope: sel.scope, topics: [], fmt: "ambos", source: "misto", n: 10 }, rq, { subject: sid, scope: sel.scope }));
+        quickBtn.textContent = "Começar treino de " + quick.n + " " + pl(quick.n, "pergunta", "perguntas");
+        whyEl.textContent = (r2 && r2.reason) || "Treino misto com perguntas variadas" + (sel.scope === "programa" ? " do programa de " + sel.year + "." : ".");
+      };
+      api("recommend", { query: q }).then(apply, function () { apply(null); });
+    }
     var box = h("section", { class: "ba-panel ba-start" },
       h("p", { class: "ba-kicker" }, (gradeOf(sid) ? gradeOf(sid) + ".º ano · " : "") + "Treino"),
       h("h2", null, name),
       act && act.id && act.subject === sid ? continueCard(act) : null,
-      h("p", null, quickWhy),
+      whyEl,
       h("div", { class: "ba-row" }, quickBtn, h("a", { class: "ex-btn-light", href: "#x=hist" }, "O meu histórico")),
       msg, shortHost);
 
     /* --- Plano de hoje (abaixo do botão principal; o treino começa sempre num clique) --- */
     var planHost = h("div", { class: "ba-planhost" });
     box.appendChild(planHost);
-    loadPlan(planHost, sid, O, ctx);
+    /** O plano e o progresso seguem o âmbito e o ano escolhidos (programa de um ano ou estudo livre). */
+    function planSel() { return F.scope === "programa" && F.year ? { scope: "programa", year: F.year } : { scope: "livre" }; }
+    loadPlan(planHost, sid, O, ctx, planSel());
 
     /* --- Mais opções (um único painel) --- */
     var more = h("details", { class: "ex-box ba-more" }, h("summary", null, "Mais opções"));
@@ -559,9 +579,13 @@
     }
     /** Mudou o ano de programa: pede as opções desse ano (notas e estatísticas dependem do programa). */
     function onScope() {
-      if (F.scope !== "programa") { OO = O; refresh(); return; }
-      if (cur && F.year === cur.year) { OO = O; refresh(); return; }
-      loadOptions(sid, F.year).then(function (r) { OO = r; refresh(); }).catch(function () { OO = O; refresh(); });
+      var sel = planSel();
+      var still = function () { var s = planSel(); return s.scope === sel.scope && s.year === sel.year; };
+      stalePlan(planHost); // o plano da escolha anterior deixa de valer já (e não pode ser começado)
+      reloadQuick(sel);
+      if (F.scope !== "programa" || (cur && F.year === cur.year)) { OO = O; refresh(); loadPlan(planHost, sid, O, ctx, sel); return; }
+      loadOptions(sid, F.year).then(function (r) { if (!still()) return; OO = r; refresh(); loadPlan(planHost, sid, r, ctx, sel); })
+        .catch(function () { if (!still()) return; OO = O; refresh(); loadPlan(planHost, sid, O, ctx, sel); });
     }
 
     // Âmbito: sempre com o ano visível
@@ -674,9 +698,23 @@
     setView(box);
   }
 
+  /** O plano mostrado deixa de valer: respostas pendentes são ignoradas e os botões ficam desativados até chegar o novo. */
+  function stalePlan(host) {
+    host.baPlanTok = (host.baPlanTok || 0) + 1;
+    host.setAttribute("aria-busy", "true");
+    $$("button", host).forEach(function (b) { b.disabled = true; });
+    return host.baPlanTok;
+  }
   /** «Plano de hoje»: blocos do servidor, cada um começa com um clique. Sem plano (API em falta ou erro) não mostra nada. */
-  function loadPlan(host, sid, O, ctx) {
-    api("plan", { query: { subject: sid } }).then(function (pl0) {
+  function loadPlan(host, sid, O, ctx, sel) {
+    sel = sel || {};
+    var q = { subject: sid };
+    if (sel.scope) q.scope = sel.scope;
+    if (sel.scope === "programa" && sel.year) q.year = sel.year;
+    var ptok = stalePlan(host);
+    api("plan", { query: q }).then(function (pl0) {
+      if (ptok !== host.baPlanTok) return; // um pedido mais recente (outra escolha) já substituiu este
+      clear(host); host.removeAttribute("aria-busy");
       if (!host.isConnected || !pl0 || !Array.isArray(pl0.blocks)) return;
       var blocks = pl0.blocks, skippedL = Array.isArray(pl0.skipped) ? pl0.skipped : [];
       var items = blocks.map(function (b, i) {
@@ -692,8 +730,8 @@
         items.length ? h("p", { class: "ex-muted ba-sm" }, "Cerca de " + (pl0.minutes || 25) + " minutos. Podes fazer só o primeiro bloco.") : h("p", { class: "ex-muted" }, "Hoje não há blocos para esta disciplina."),
         items.length ? h("ol", { class: "ba-planlist" }, items) : null,
         skippedL.length ? h("ul", { class: "ba-sm ex-muted ba-planskip", "aria-label": "O que ficou de fora do plano" }, skippedL.map(function (x) { return h("li", null, x.why || x.kind); })) : null,
-        h("p", { class: "ba-links" }, h("a", { href: "#x=prog&d=" + encodeURIComponent(sid) }, "O meu progresso nesta disciplina"))));
-    }).catch(noop);
+        h("p", { class: "ba-links" }, h("a", { href: hashOf({ x: "prog", d: sid, s: sel.scope, y: sel.scope === "programa" ? sel.year : null }) }, "O meu progresso nesta disciplina"))));
+    }).catch(function () { if (ptok === host.baPlanTok) { clear(host); host.removeAttribute("aria-busy"); } });
   }
   function planStart(b, btn, sid, O, ctx) {
     var rq = b.request || {};
@@ -1001,7 +1039,9 @@
   }
   function openAttempt(p, tok) {
     setView(loading("A retomar o treino…"));
-    api("state", { query: { attempt: p.a } }).then(function (st) {
+    // os nomes das disciplinas (com acentos) vêm da lista; sem ela o título seria feito a partir do identificador
+    Promise.all([api("state", { query: { attempt: p.a } }), loadSubjects().catch(function () { return []; })]).then(function (rs) {
+      var st = rs[0];
       if (tok !== routeTok) return;
       if (st.status === "delivered") { resumeDelivered(st, p, tok); return; }
       if (st.status === "expired") {
@@ -1302,7 +1342,9 @@
       grid.appendChild(doc);
     }
     var ans = h("div", { class: "ba-ans" });
-    grid.appendChild(h("div", { class: "ba-main" }, stmt, ans));
+    // telemóvel: o documento fica noutra aba; o enunciado diz onde ele está (só visível em ecrãs estreitos)
+    var docHint = hasDoc ? h("button", { type: "button", class: "ba-dochint", onclick: function () { tab("doc"); tabDoc.focus(); } }, "Esta pergunta tem um documento (figura, tabela ou texto). Ver o documento") : null;
+    grid.appendChild(h("div", { class: "ba-main" }, docHint, stmt, ans));
     pane.appendChild(grid);
 
     var ev = it.eval;
@@ -1767,7 +1809,7 @@
     setView(loading("A carregar o resultado…"));
     api("review", { query: { attempt: id } }).then(function (rv) {
       if (tok !== routeTok) return;
-      R = { id: id, subject: p.d || "", result: rv.result || result, items: rv.items || [], selfEstimate: rv.selfEstimate || 0, filter: "all", cur: 0, tracked: false, program: rv.program || null, sim: rv.simulation || null, retif: rv.retification || null };
+      R = { id: id, subject: p.d || "", result: rv.result || result, items: rv.items || [], selfEstimate: rv.selfEstimate || 0, filter: "all", cur: 0, tracked: false, program: rv.program || null, scope: rv.scope || null, sim: rv.simulation || null, retif: rv.retification || null };
       R.unsent = !!p.unsent;
       if (!R.subject) { var a = jget(OK("active")); R.subject = a && a.subject || ""; }
       return loadSignup("resultado").then(function () { if (tok === routeTok) renderResult(); });
@@ -1805,7 +1847,7 @@
       h("h2", null, R.result && R.result.simulation ? "Simulação entregue" : autoTotal > 0 ? "Acertaste " + ok + " de " + autoTotal : "Treino entregue"),
       retifNotice(R.retif),
       R.unsent ? h("p", { class: "ex-note ba-unsent", role: "status" }, "Havia alterações guardadas neste dispositivo que podem não ter chegado ao servidor antes da entrega. Essas alterações não contam neste resultado.") : null,
-      autoTotal > 0 ? h("p", { class: "ba-big-sub" }, Math.round(100 * ok / autoTotal) + "% nas perguntas de correção automática" + (pend ? ", sem contar as " + pend + " por avaliar" : "") + ".") : null,
+      autoTotal > 0 ? h("p", { class: "ba-big-sub" }, Math.round(100 * ok / autoTotal) + "% nas perguntas de correção automática" + (pend ? ", sem contar " + (pend === 1 ? "a que está por avaliar" : "as " + pend + " por avaliar") : "") + ".") : null,
       h("ul", { class: "ba-facts" },
         h("li", null, h("span", { class: "ba-sym ok", "aria-hidden": "true" }, "✓"), " " + ok + " " + pl(ok, "certa", "certas")),
         h("li", null, h("span", { class: "ba-sym no", "aria-hidden": "true" }, "✗"), " " + bad + " " + pl(bad, "errada", "erradas")),
@@ -1823,7 +1865,7 @@
       h("div", { class: "ba-row" },
         items.length ? h("button", { type: "button", class: "ex-btn", onclick: function () { R.filter = "all"; R.cur = 0; renderReview(); } }, "Rever as respostas") : null,
         bad > 0 ? h("button", { type: "button", class: "ex-btn-light", onclick: function () { R.filter = "erros"; R.cur = 0; renderReview(); } }, "Rever " + (bad === 1 ? "o erro" : "os " + bad + " erros")) : null,
-        todo > 0 ? h("button", { type: "button", class: "ex-btn-light", onclick: function () { R.filter = "avaliar"; R.cur = 0; renderReview(); } }, "Avaliar as " + todo + " por avaliar") : null,
+        todo > 0 ? h("button", { type: "button", class: "ex-btn-light", onclick: function () { R.filter = "avaliar"; R.cur = 0; renderReview(); } }, todo === 1 ? "Avaliar a que está por avaliar" : "Avaliar as " + todo + " por avaliar") : null,
         R.subject ? h("a", { class: "ex-btn-light", href: "#d=" + encodeURIComponent(R.subject) }, "Outro treino") : null),
       h("p", { class: "ba-links" }, h("a", { href: "#x=hist" }, "O meu histórico"), " · ", h("a", { href: BASE + "conta/" }, "Guardar e continuar noutro dispositivo")));
     var nextHost = h("div", { class: "ba-next" }), signupHost = h("div", { class: "ba-signuphost" });
@@ -1834,12 +1876,15 @@
     var perf = autoTotal >= 4 ? (ok / autoTotal < 0.5 ? "low" : ok / autoTotal >= 0.8 ? "high" : "mid") : "mid";
     var rtok = routeTok;
     // primeiro a recomendação do próximo treino, depois (só depois) o convite da inscrição
-    showNext(nextHost, R.subject, rtok).then(function () { if (rtok === routeTok) showSignup(signupHost, perf); });
+    showNext(nextHost, R.subject, rtok, R.program, R.scope).then(function () { if (rtok === routeTok) showSignup(signupHost, perf); });
   }
   /** «O que treinar a seguir»: usa a recomendação do servidor; se falhar, não mostra nada. */
-  function showNext(host, sid, rtok) {
+  function showNext(host, sid, rtok, prog, scope) {
     if (!sid) return Promise.resolve();
-    return api("recommend", { query: { subject: sid } }).then(function (rec) {
+    var q = { subject: sid };
+    if (prog && /^\d{4}$/.test(String(prog.year))) { q.scope = "programa"; q.year = prog.year; } // treino de um programa: segue esse programa
+    else if (scope === "livre") q.scope = "livre"; // treino em estudo livre: continua em estudo livre
+    return api("recommend", { query: q }).then(function (rec) {
       if (rtok !== routeTok || !rec || !host.isConnected) return;
       if (rec.kind === "continuar" && rec.attempt) {
         host.appendChild(h("section", { class: "ba-nextbox", "aria-labelledby": "ba-next-h" },
@@ -2223,12 +2268,15 @@
   function viewProgress(p, tok) {
     var sid = p.d;
     setView(loading("A carregar o progresso…"));
-    Promise.all([api("progress", { query: { subject: sid } }), loadSubjects().catch(function () { return []; }), loadSignup("resultado")]).then(function (rs) {
+    var pq = { subject: sid };
+    if (p.s === "livre" || p.s === "programa") pq.scope = p.s;
+    if (p.s === "programa" && /^\d{4}$/.test(p.y || "")) pq.year = Number(p.y);
+    Promise.all([api("progress", { query: pq }), loadSubjects().catch(function () { return []; }), loadSignup("resultado")]).then(function (rs) {
       if (tok !== routeTok) return;
       var d = rs[0] || {}, tot = d.totals || {}, cov = d.coverage || {}, topics = Array.isArray(cov.topics) ? cov.topics : [];
       var byId = {}; topics.forEach(function (t) { byId[t.id] = t; });
       var sc = d.scope || {};
-      var scopeTxt = sc.kind === "programa" ? "Programa do exame de " + sc.year : "Estudo livre";
+      var scopeTxt = sc.kind === "programa" ? "Programa de " + sc.year : "Estudo livre";
       var box = h("section", { class: "ba-panel ba-prog" },
         h("p", { class: "ba-kicker" }, subjectName(sid) + " · " + scopeTxt),
         h("h2", null, "O meu progresso"));

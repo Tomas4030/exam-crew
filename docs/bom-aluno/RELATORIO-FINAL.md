@@ -96,7 +96,7 @@ Um 18.º erro, novo, apareceu nesta ronda em `src/lib/siteExport/manifest.ts` (v
 | G11 | Classificar as 163 propostas numéricas | 1 | 67 validadas tecnicamente, 72 incorretas, 20 para revisão humana, 4 ambíguas; 133 confrontadas com o PDF |
 | G12 | Ativar as regras numéricas | 4 | Aprovação uma a uma em `/bom-aluno/numerica` |
 | G13 | Gerador de propostas sem os erros encontrados | 1 | Teste escrito antes; sobre os dados reais: 11 incorretas deixam de ser propostas, 39 passam a autoavaliação, 18 mudam de regra |
-| H1 | Plano diário | 1 | PHP 80; cenário 23 |
+| H1 | Plano diário | 1 | PHP 80; cenário 23 (com o âmbito e o ano escolhidos desde a terceira auditoria) |
 | H2 | Evolução por disciplina e tema | 1 | PHP 80; cenário 23 |
 | H3 | Cobertura com denominadores reais | 1 | PHP 80 (programa, estudo livre, itens mistos fora) |
 | H4 | Pontos fortes e fracos (com evidência mínima) | 1 | PHP 80 |
@@ -104,7 +104,7 @@ Um 18.º erro, novo, apareceu nesta ronda em `src/lib/siteExport/manifest.ts` (v
 | H6 | Perguntas mais falhadas pelo aluno | 1 | PHP 80; cenário 23 |
 | H7 | Perguntas mais falhadas pela comunidade | 1 | PHP 80 com dados reais da migração 7; interface só com respostas simuladas (sem dados suficientes no ensaio) |
 | H8 | Revisão espaçada | 1 | PHP 10 e 80 (1/3/7 dias, máximo diário) |
-| H9 | Recomendação do próximo treino | 1 | PHP 80 (coerente com o 1.º bloco do plano; 10 perguntas no botão principal) |
+| H9 | Recomendação do próximo treino | 1 | PHP 80 (coerente com o 1.º bloco do plano; 10 perguntas no botão principal, também em recuperação e cobertura desde a terceira auditoria; segue o âmbito escolhido) |
 | H10 | Priorizar conteúdos não estudados | 1 | PHP 80 (bloco de cobertura) |
 | H11 | Evitar repetições | 1 | PHP 80 (`plan_repeat_days` 7) |
 | H12 | Comparação com a comunidade só com dados | 1 | PHP 80 (null sem dados, com nota) |
@@ -215,6 +215,45 @@ Está tudo em `DEPENDENCIAS-EXTERNAS.md`. Em resumo:
 - política de cópias de segurança;
 - tarefas agendadas no alojamento;
 - documentos oficiais por publicar (estrutura das provas, critérios gerais e materiais).
+
+## Terceira auditoria
+
+Alterações feitas depois do commit `7800506`, a pedido da terceira auditoria, para a branch `feature/bom-aluno-v1`. Sem merge nem deploy.
+
+O que foi corrigido:
+
+- O plano diário seguia sempre o âmbito por omissão. Agora `plan`, `progress` e `recommend` aceitam `scope` (`livre` ou `programa`) e `year`. A página da disciplina envia o âmbito e o ano escolhidos, e o botão principal e a ligação ao progresso acompanham-nos. Se a escolha muda antes de chegar a resposta anterior, essa resposta é ignorada e os blocos antigos ficam desativados.
+- Depois do primeiro treino, o botão principal encolhia para o tamanho do primeiro bloco do plano (às vezes 1 pergunta), contra o H9. Agora sobe até 10 também quando o bloco é de recuperação ou de cobertura, e o número no texto acompanha o total.
+- No telemóvel, uma pergunta com figura ou tabela abria na aba «Pergunta e resposta» sem dizer que havia documento. Passa a ter um aviso que abre o documento e leva o foco para o separador.
+- Os rótulos compostos (I-A, II-B…) partiam-se em duas linhas no treino. Foi corrigido só no CSS do treino; na página pública o problema continua (ver abaixo).
+- Corrigido o texto «as 1 por avaliar».
+- Depois de um treino em estudo livre, «O que treinar a seguir» voltava ao âmbito por omissão. A tentativa passa a devolver `scope` (`livre` ou `programa`) em `state`, `review` e no histórico, e a recomendação seguinte pede esse âmbito. Uma prova completa não conta como escolha de estudo livre e fica no âmbito por omissão.
+- A barra fixa da sessão ocupava cerca de 20 % do ecrã do telemóvel. Agora ocupa até 17 % a 375 px e, a 320 px, não cria deslocamento horizontal.
+- Ao abrir uma tentativa diretamente, o título mostrava o nome da disciplina sem acentos.
+- Dois testes de navegador eram frágeis por causa da seleção aleatória (pergunta de escrita ou de ordenação numa posição fixa) e foram corrigidos.
+
+Verificações com o código final:
+
+| Bateria | Resultado |
+|---|---|
+| PHP, SQLite, com HTTP | 195/195 (os três testes novos falham com o servidor do `7800506`) |
+| Node do Bom Aluno | 45/45 |
+| Regressão (exportação, EduQA, pesquisa) | 108/108 |
+| Chrome headless, cenários 1 a 24 e 19b | 244/244 |
+| Firefox | 16/16 |
+| Teclado e árvore de acessibilidade | 17/17 |
+| ESLint em `app.js` e `run.mjs` | 0 erros, 27 avisos (os mesmos de antes) |
+
+As verificações novas dos cenários 2, 7, 23 e 24 falham com o `app.js` e o `app.css` do `7800506`. A da corrida entre escolhas também falha quando se retira só a proteção nova, e a da continuidade do estudo livre falha quando se retira só a linha nova do `showNext`.
+
+O que não foi verificado: MariaDB, PHP 7.4 e Edge com estas alterações.
+
+Fica para decisão:
+
+- Rótulos compostos na página pública. A correção é uma linha no `ex.css` global (`.ex-colb .ex-l { width:auto; min-width:32px; padding:0 8px; }`), que não foi aplicada porque altera o design global.
+- 107 perguntas com opções de numeração romana e letras ficaram como resposta escrita com autoavaliação. A primeira versão deste relatório chamava-lhes «rótulos compostos», o que só vale para 29; as outras são correspondências (50), listas numeradas sem as alternativas (21), opções de várias alíneas juntas (5) e listas de palavras (2). A lista, com disciplina, ano, fase, pergunta e motivo, está em `PERGUNTAS-ESCOLHA-COMO-ESCRITA.md` e `.csv`, gerada sem reprocessar exames por `scripts/bom-aluno/escolha-como-escrita.mjs`. Em 78 a chave está no texto do critério; em 11 o critério é de resposta escrita e a classificação pode estar certa. A correção fica para o motor de extração.
+- As disciplinas 138, 839, 848 e 849 não têm temas na taxonomia. Funcionam em estudo livre e o programa sem temas é recusado de propósito.
+- Sem os programas de 2027 aprovados, a Matemática A mistura temas de programas antigos, e o plano e o progresso perdem sentido. É o ponto que mais pesa na experiência do aluno.
 
 ## Registos das corridas
 

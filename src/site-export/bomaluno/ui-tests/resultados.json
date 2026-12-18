@@ -1,10 +1,10 @@
 {
- "when": "2026-12-18T14:35:18.534Z",
+ "when": "2026-12-18T17:13:07.306Z",
  "results": [
   {
    "name": "início: a tentativa fica no fragmento (#a=)",
    "ok": true,
-   "detail": "0de91c2216e4d2e8ce4d2dbf8678ceb9"
+   "detail": "35d23fc0dd2bf422fb26cddcff660676"
   },
   {
    "name": "10 perguntas na navegação",
@@ -44,7 +44,7 @@
   {
    "name": "resultado: «Acertaste X de Y»",
    "ok": true,
-   "detail": "Acertaste 1 de 9"
+   "detail": "Acertaste 1 de 7"
   },
   {
    "name": "save depois da entrega: 409",
@@ -64,7 +64,7 @@
   {
    "name": "filtro «Só erros» mostra só os erros",
    "ok": true,
-   "detail": "Só erros 8 → 8"
+   "detail": "Só erros 6 → 6"
   },
   {
    "name": "escolha errada: seleção do aluno e a correta em simultâneo",
@@ -84,7 +84,7 @@
   {
    "name": "histórico lista o treino entregue",
    "ok": true,
-   "detail": "História A · Perguntas novas · Entregue | 18/12/2026, 14:28 · 10 perguntas | 1 certa, 8 erradas, 0 em branco, 1 por avaliar"
+   "detail": "História A · Perguntas novas · Entregue | 18/12/2026, 17:06 · 10 perguntas | 1 certa, 6 erradas, 0 em branco, 3 por avaliar"
   },
   {
    "name": "eventos treino_inicio/treino_entregue/revisao_aberta enviados",
@@ -137,6 +137,11 @@
    "detail": "Velocidade $3,0 \\times 10^{8}$ m/s e $v = \\frac{d}{t}$"
   },
   {
+   "name": "depois de recarregar o título tem o nome da disciplina com acentos",
+   "ok": true,
+   "detail": "Física e Química A"
+  },
+  {
    "name": "o servidor tem o mesmo texto (state)",
    "ok": true,
    "detail": ""
@@ -169,7 +174,7 @@
   {
    "name": "resultado sem nota final quando há por avaliar",
    "ok": true,
-   "detail": "FISICA E QUIMICA A · RESULTADO · PROGRAMA DE 2027 | Treino entregue | ✓ 0 certas | ✗ 0 erradas | – 8 em branco | ◷ 2 por avaliar (escrita ou papel) | Ainda não há nota final: há respostas por avaliar. Avalia-as comparand"
+   "detail": "FÍSICA E QUÍMICA A · RESULTADO · PROGRAMA DE 2027 | Treino entregue | ✓ 0 certas | ✗ 0 erradas | – 8 em branco | ◷ 2 por avaliar (escrita ou papel) | Ainda não há nota final: há respostas por avaliar. Avalia-as comparand"
   },
   {
    "name": "revisão mostra o texto entregue",
@@ -204,7 +209,7 @@
   {
    "name": "entrega com 25 perguntas: resultado com denominador",
    "ok": true,
-   "detail": "Acertaste 0 de 25"
+   "detail": "Acertaste 1 de 25"
   },
   {
    "name": "revisão: o número 21 abre a pergunta 21",
@@ -254,12 +259,12 @@
   {
    "name": "falha de rede: envio fica pendente com deliverKey guardada",
    "ok": true,
-   "detail": "951df045e3a15e4d4dfef2d9f5a5439c"
+   "detail": "7f675515ef1274c4f1a6e3d707827b58"
   },
   {
    "name": "repetição usa a MESMA deliverKey",
    "ok": true,
-   "detail": "1 pedido(s) deliver, chaves: 951df045e3a15e4d4dfef2d9f5a5439c"
+   "detail": "1 pedido(s) deliver, chaves: 7f675515ef1274c4f1a6e3d707827b58"
   },
   {
    "name": "antes de repetir verificou com state",
@@ -272,12 +277,42 @@
    "detail": "1"
   },
   {
+   "name": "barra fixa compacta no telemóvel: até 20 % do ecrã, botão de entregar com 44 px, sem deslocamento horizontal",
+   "ok": true,
+   "detail": "{\"h\":155.578125,\"vh\":844,\"ox\":false,\"fh\":44}"
+  },
+  {
+   "name": "na aba da pergunta há um aviso visível de que existe documento",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "depois do aviso o foco fica no separador Documento",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "o aviso abre o documento",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "separador Documento mostra o documento e esconde a pergunta",
    "ok": true,
    "detail": ""
   },
   {
    "name": "voltar à pergunta mostra a resposta",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "a 320 px a barra não cria deslocamento horizontal e o botão de entregar fica dentro do ecrã",
+   "ok": true,
+   "detail": "{\"ox\":false,\"fr\":286,\"w\":320,\"h\":155.578125,\"vh\":640}"
+  },
+  {
+   "name": "no computador o aviso de documento não aparece (documento ao lado)",
    "ok": true,
    "detail": ""
   },
@@ -409,7 +444,7 @@
   {
    "name": "contagem decrescente (≤ 1:00)",
    "ok": true,
-   "detail": "1:00"
+   "detail": "0:59"
   },
   {
    "name": "a contagem desce",
@@ -434,7 +469,7 @@
   {
    "name": "aviso ao entrar na tolerância",
    "ok": true,
-   "detail": "60 s"
+   "detail": "61 s"
   },
   {
    "name": "na tolerância o cronómetro mostra a contagem da tolerância (+m:ss)",
@@ -444,7 +479,7 @@
   {
    "name": "entrega automática no prazo (fim + tolerância)",
    "ok": true,
-   "detail": "120 s"
+   "detail": "121 s"
   },
   {
    "name": "resultado: «Simulação entregue», pontos de 100 e entrega automática explicada",
@@ -492,14 +527,14 @@
    "detail": ""
   },
   {
-   "name": "a entrega automática é assinalada no resultado (com 409 a gravar se a gravação tardia chegou primeiro: 0)",
+   "name": "a entrega automática é assinalada no resultado (com 409 a gravar se a gravação tardia chegou primeiro: 1)",
    "ok": true,
    "detail": ""
   },
   {
    "name": "chave com dono: ba1:v<visitante>:att:<id>",
    "ok": true,
-   "detail": "ba1:v9145002461ab:att:4f77b9093188f39db80a09a46411b807"
+   "detail": "ba1:v33e4db1b36ba:att:d7fc0b49a01fc5a5e6e9b5ae8b0cd729"
   },
   {
    "name": "registo local com savedAt/expiresAt a 90 dias",
@@ -544,7 +579,7 @@
   {
    "name": "com sessão iniciada o texto fica sob a chave da conta (ba1:u<id>:att:…)",
    "ok": true,
-   "detail": "ba1:u9655eda03a64aa93f7920a0fa04e042b:att:646e4075c55eed91a6e0a415b0923e96"
+   "detail": "ba1:u0568f14e97d61dd35e965ba7fb37c957:att:0a2f9410a27922815d7b1c0a76455b41"
   },
   {
    "name": "«Terminar sessão» apaga o texto local dessa conta",
@@ -589,7 +624,7 @@
   {
    "name": "revisão: «X % acertaram à primeira (N alunos)» e o nível",
    "ok": true,
-   "detail": "Difícil: 38 % acertaram à primeira (60 alunos)"
+   "detail": "Muito difícil: 12 % acertaram à primeira (60 alunos)"
   },
   {
    "name": "«Difíceis para a comunidade»: pedido com source dificeis e sessão aberta",
@@ -649,12 +684,12 @@
   {
    "name": "antes: o estado de revisões foi lido",
    "ok": true,
-   "detail": "[{\"ok\":true,\"due\":[],\"upcoming\":[{\"itemId\":\"bafi45xe4m\",\"v\":1,\"fmt\":\"escolha\",\"topics\":[{\"id\":\"fisic"
+   "detail": "[{\"ok\":true,\"due\":[],\"upcoming\":[{\"itemId\":\"babhyz55l5\",\"v\":1,\"fmt\":\"escolha\",\"topics\":[{\"id\":\"fisic"
   },
   {
    "name": "a revisão aponta para a página pública da pergunta",
    "ok": true,
-   "detail": "http://127.0.0.1:8795/exercicios/11-ano/fisica-e-quimica-a/2017-1-fase/#pergunta-22"
+   "detail": "http://127.0.0.1:8795/exercicios/11-ano/fisica-e-quimica-a/2019-1-fase/#pergunta-12"
   },
   {
    "name": "rever no treino não altera revisões nem contadores",
@@ -709,7 +744,7 @@
   {
    "name": "2c · primeira abertura: expiresAt = min(prazo curto, lastActivity do servidor + 90 dias)",
    "ok": true,
-   "detail": "{\"e\":1805380458,\"cap\":1805380458}"
+   "detail": "{\"e\":1805389914,\"cap\":1805389914}"
   },
   {
    "name": "3a · um registo já migrado nunca volta a ser migrado: o prazo não se renova e a chave antiga é apagada",
@@ -724,7 +759,7 @@
   {
    "name": "3c · só uma alteração real de resposta renova: savedAt = agora, expiresAt = agora + 90 dias, sem dateUnknown",
    "ok": true,
-   "detail": "{\"s\":0}"
+   "detail": "{\"s\":-1}"
   },
   {
    "name": "a meio da sessão sem ligação: aviso «Sem ligação: guardado neste dispositivo»",
@@ -754,12 +789,12 @@
   {
    "name": "entrega sem ligação: pendente, com a deliverKey guardada, e a mensagem diz que nada se perde",
    "ok": true,
-   "detail": "0e96a22eaa69232f1ccea8bb21a8ef62"
+   "detail": "5f67be34e31cecc9ec559419bf0052aa"
   },
   {
    "name": "o servidor entregou a prova (primeira entrega, resposta perdida no cliente)",
    "ok": true,
-   "detail": "{\"ok\":true,\"attempt\":\"f2f7d724d8720702fd5eed3612e90f08\",\"status\":\"delivered\",\"deliveredAt\":1797604472,\"duration\":2,\"cata"
+   "detail": "{\"ok\":true,\"attempt\":\"0fd9b6e86ed0306408400aa23920310f\",\"status\":\"delivered\",\"deliveredAt\":1797613928,\"duration\":2,\"cata"
   },
   {
    "name": "antes de repetir a entrega confirma o estado (state) e só depois envia deliver",
@@ -774,7 +809,7 @@
   {
    "name": "mesma entrega, mesmo resultado: contagens iguais às da primeira resposta e resultado visível",
    "ok": true,
-   "detail": "{\"correct\":1,\"wrong\":4,\"blank\":0,\"pending\":0,\"paper\":0}"
+   "detail": "{\"correct\":2,\"wrong\":3,\"blank\":0,\"pending\":0,\"paper\":0}"
   },
   {
    "name": "o servidor tem uma só entrega desta tentativa",
@@ -794,7 +829,7 @@
   {
    "name": "o outro separador entregou (entrega própria: a resposta não traz ownDelivery:false)",
    "ok": true,
-   "detail": "{\"ok\":true,\"attempt\":\"05295aee7db1f8072f9a04920a870240\",\"status\":\"delivered\",\"deliveredAt\":179760447"
+   "detail": "{\"ok\":true,\"attempt\":\"d05ffc4b478ca622f1e0c7cc88ae2090\",\"status\":\"delivered\",\"deliveredAt\":179761393"
   },
   {
    "name": "com a ligação de volta: aviso «já foi entregue» (noutro separador), não o resultado como se fosse a entrega deste",
@@ -949,7 +984,7 @@
   {
    "name": "anúncio lento: espaço reservado antes de carregar e nada se desloca quando chega (altura, posição e página iguais)",
    "ok": true,
-   "detail": "[{\"h\":180,\"sh\":5367,\"top\":4584.296875,\"filled\":false},{\"h\":180,\"sh\":5367,\"top\":4584.296875}]"
+   "detail": "[{\"h\":180,\"sh\":5021,\"top\":4238.328125,\"filled\":false},{\"h\":180,\"sh\":5021,\"top\":4238.328125}]"
   },
   {
    "name": "anúncio ausente (sem gancho): o espaço é omitido, sem buraco",
@@ -1019,7 +1054,7 @@
   {
    "name": "página da disciplina: «Plano de hoje» abaixo do botão principal, com blocos e minutos",
    "ok": true,
-   "detail": "Plano de hoje Cerca de 25 minutos. Podes fazer só o primeiro bloco. Perguntas novas Perguntas novas: ainda não treinaste esta disciplina, por isso começas com perguntas variadas de vários temas. 8 per"
+   "detail": "Plano de hoje Cerca de 25 minutos. Podes fazer só o primeiro bloco. Perguntas novas Perguntas novas: ainda não treinaste esta disciplina, por isso começas com perguntas variadas de vários temas. 9 per"
   },
   {
    "name": "o botão principal continua antes do plano e a começar num clique",
@@ -1039,12 +1074,62 @@
   {
    "name": "o pedido é o do bloco (disciplina, ano do programa e origem)",
    "ok": true,
-   "detail": "{\"subject\":\"11-fisica-e-quimica-a\",\"scope\":\"programa\",\"topics\":[],\"fmt\":\"ambos\",\"source\":\"novas\",\"n\":8,\"seed\":1627278176,\"year\":2027}"
+   "detail": "{\"subject\":\"11-fisica-e-quimica-a\",\"scope\":\"programa\",\"topics\":[],\"fmt\":\"ambos\",\"source\":\"novas\",\"n\":9,\"seed\":1651966467,\"year\":2027}"
+  },
+  {
+   "name": "plano inicial pedido com o âmbito por omissão (programa de 2027)",
+   "ok": true,
+   "detail": "a=plan&subject=11-fisica-e-quimica-a&scope=programa&year=2027"
+  },
+  {
+   "name": "escolher o programa de 2026 volta a pedir o plano com esse ano",
+   "ok": true,
+   "detail": "a=plan&subject=11-fisica-e-quimica-a&scope=programa&year=2026"
+  },
+  {
+   "name": "só fica um «Plano de hoje» depois de mudar de ano",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "escolher estudo livre pede o plano em estudo livre, sem ano",
+   "ok": true,
+   "detail": "a=plan&subject=11-fisica-e-quimica-a&scope=livre"
+  },
+  {
+   "name": "o botão principal também passa a recomendar em estudo livre",
+   "ok": true,
+   "detail": "a=recommend&subject=11-fisica-e-quimica-a&scope=livre"
+  },
+  {
+   "name": "o bloco do plano em estudo livre começa um treino livre",
+   "ok": true,
+   "detail": "{\"subject\":\"11-fisica-e-quimica-a\",\"scope\":\"livre\",\"topics\":[],\"fmt\":\"ambos\",\"source\":\"novas\",\"n\":8,\"seed\":774779507}"
+  },
+  {
+   "name": "depois de um treino em estudo livre, «O que treinar a seguir» pede a recomendação em estudo livre",
+   "ok": true,
+   "detail": "a=recommend&subject=11-fisica-e-quimica-a&scope=livre"
+  },
+  {
+   "name": "o progresso pedido pela ligação do plano é o do estudo livre",
+   "ok": true,
+   "detail": "a=progress&subject=11-fisica-e-quimica-a&scope=livre"
+  },
+  {
+   "name": "ao mudar de âmbito o plano anterior deixa de poder ser começado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "resposta atrasada do ano anterior não substitui o plano nem o botão do estudo livre",
+   "ok": true,
+   "detail": "{\"livre\":true,\"link\":\"#d=11-fisica-e-quimica-a&x=prog&s=livre\",\"plans\":1,\"why\":\"Perguntas novas: ainda não treinaste esta disciplina, por isso começas com perguntas variadas de vários temas.\"} a=plan&subject=11-fisica-e-quimica-a&scope=livre"
   },
   {
    "name": "progresso sem dados: «ainda sem dados» (não zero enganador), cobertura com denominadores",
    "ok": true,
-   "detail": "FÍSICA E QUÍMICA A · PROGRAMA DO EXAME DE 2027 O meu progresso Ainda sem dados: precisas de entregar pelo menos um treino nesta disciplina. Os números abaixo fi"
+   "detail": "FÍSICA E QUÍMICA A · PROGRAMA DE 2027 O meu progresso Ainda sem dados: precisas de entregar pelo menos um treino nesta disciplina. Os números abaixo ficam a zer"
   },
   {
    "name": "pontos fortes e fracos: «ainda sem dados suficientes»",
@@ -1059,7 +1144,7 @@
   {
    "name": "progresso com 1 treino: entregue 1, resultado listado com «Rever», temas vistos",
    "ok": true,
-   "detail": "FÍSICA E QUÍMICA A · PROGRAMA DO EXAME DE 2027 O meu progresso Treinos entregues 1 de 1 iniciados Perguntas respondidas 6 Certas à primeira 2 de 6 (33 %) Corrigidas automaticamente 6 Cobertura por tem"
+   "detail": "FÍSICA E QUÍMICA A · PROGRAMA DE 2027 O meu progresso Treinos entregues 1 de 1 iniciados Perguntas respondidas 6 Certas à primeira 0 de 6 (0 %) Corrigidas automaticamente 6 Cobertura por tema 6 de 17 "
   },
   {
    "name": "cada tema com perguntas tem «Treinar este tema» (ligação por teclado)",
@@ -1069,7 +1154,7 @@
   {
    "name": "progresso (C17 simulado): totais com denominadores, tema fraco com «porquê»",
    "ok": true,
-   "detail": "FÍSICA E QUÍMICA A · PROGRAMA DO EXAME DE 2027 O meu progresso Treinos entregues 4 de 5 iniciados Perguntas respondidas 40 Certas à primeira 20 de 36 (56 %) Corrigidas automaticamente 36 Por avaliar (escrita ou papel) 2 Simulações 1 Cobertura por tema 1 de 1 temas com perguntas já vistas. Tema de en"
+   "detail": "FÍSICA E QUÍMICA A · PROGRAMA DE 2027 O meu progresso Treinos entregues 4 de 5 iniciados Perguntas respondidas 40 Certas à primeira 20 de 36 (56 %) Corrigidas automaticamente 36 Por avaliar (escrita ou papel) 2 Simulações 1 Cobertura por tema 1 de 1 temas com perguntas já vistas. Tema de ensaio Tema"
   },
   {
    "name": "pontos fracos listam o tema; fortes dizem «ainda sem dados suficientes»",
@@ -1112,6 +1197,21 @@
    "detail": ""
   },
   {
+   "name": "a prova tem a pergunta com rótulos I-A … IV-C",
+   "ok": true,
+   "detail": "6"
+  },
+  {
+   "name": "cada rótulo composto cabe numa linha, sem invadir a linha seguinte",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "uma por avaliar: «sem contar a que está por avaliar» e «Avaliar a que está por avaliar»",
+   "ok": true,
+   "detail": "MATEMÁTICA A · RESULTADO Acertaste 0 de 4 0% nas perguntas de correção automática, sem contar a que está por avaliar. ✓ 0 certas ✗ 0 erradas – 12 em branco ◷ 1 por avaliar (escrita ou papel) Pontos nas perguntas de correção automática: 0 de"
+  },
+  {
    "name": "rede: o app só pede 127.0.0.1 (e o CDN do MathJax)",
    "ok": true,
    "detail": "127.0.0.1:8795, cdn.jsdelivr.net, www.googletagmanager.com, pagead2.googlesyndication.com"
@@ -1122,6 +1222,6 @@
    "detail": "[]"
   }
  ],
- "consoleIgnored": 459,
+ "consoleIgnored": 474,
  "skipped": []
 }

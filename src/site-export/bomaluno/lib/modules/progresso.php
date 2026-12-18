@@ -4,13 +4,14 @@
  * Compatível com PHP 7.4 a 8.3. Todas as ações têm dono (visitante ou conta).
  *
  * Ações
- *   progress GET {subject, year?}            totais, cobertura por tema, pontos fortes e fracos, classificações, mais falhadas, comunidade
- *   plan     GET {subject, minutes?, year?}  blocos do dia (continuar, revisões, recuperar, cobertura, novas, simulação)
+ *   progress GET {subject, scope?, year?}    totais, cobertura por tema, pontos fortes e fracos, classificações, mais falhadas, comunidade
+ *   plan     GET {subject, minutes?, scope?, year?}  blocos do dia (continuar, revisões, recuperar, cobertura, novas, simulação)
  *
  * Decisões
  *  - Uma só passagem pelo histórico da disciplina: duas consultas (tentativas e respostas) e nada por item em ciclo. O
  *    histórico é o mesmo do estudo (ba_estudo_history_build) e as revisões vêm de ba_estudo_reviews_compute.
- *  - O âmbito é o do estudo: programa do ano do exame (ou `year`) se houver programa validado, senão estudo livre. Em
+ *  - O âmbito é o do estudo: programa do ano do exame (ou `year`) se houver programa validado, senão estudo livre;
+ *    `scope=livre` pede estudo livre mesmo havendo programa (é o que o aluno escolheu em «Mais opções»). Em
  *    programa só contam as perguntas cujos temas são TODOS elegíveis (ba_estudo_item_in_program).
  *  - Evidência de um tema = famílias distintas com resposta corrigida automaticamente à primeira vez (uma pergunta repetida
  *    quatro vezes não é evidência). Sessão = tentativa entregue. Uma só sessão nunca classifica um tema como forte ou fraco.
@@ -30,12 +31,24 @@ function ba_progress_year($in)
     return ba_in_int($in, 'year', 1900, 2200, false);
 }
 
+/** Âmbito pedido: 'livre', 'programa' ou null (omissão: programa do ano do exame, se houver). */
+function ba_progress_scope_in($in)
+{
+    if (!isset($in['scope']) || $in['scope'] === '') {
+        return null;
+    }
+    if (!is_string($in['scope']) || !in_array($in['scope'], array('livre', 'programa'), true)) {
+        ba_fail('pedido_invalido', 'O âmbito é inválido.', 400);
+    }
+    return $in['scope'];
+}
+
 /**
  * Lê o histórico da disciplina e deriva tudo o que o progresso e o plano precisam.
  * Devolve: sd, subjectId, now, owner, st (formato do estudo), prog|null, atts, fam (âmbito: id => entrada), mixed, first
  * (família => acertou à primeira), famInfo (família => atts, last, wrong, lastWrong), topics (linhas por tema).
  */
-function ba_progress_ctx($owner, $subjectId, $now, $year = null)
+function ba_progress_ctx($owner, $subjectId, $now, $year = null, $scope = null)
 {
     $sd = ba_estudo_subject($subjectId);
     $atts = array();
@@ -56,7 +69,7 @@ function ba_progress_ctx($owner, $subjectId, $now, $year = null)
     $st = array('sd' => $sd, 'hist' => $hist, 'rev' => $rev, 'saved' => array(), 'now' => $now, 'owner' => $owner);
 
     $examYear = ba_exam_year($now);
-    $prog = ba_estudo_program($sd['code'], $year === null ? $examYear : (int)$year);
+    $prog = $scope === 'livre' ? null : ba_estudo_program($sd['code'], $year === null ? $examYear : (int)$year);
 
     $fam = array();
     $mixed = 0;
@@ -260,7 +273,7 @@ function ba_progress_community_rates($ctx)
 function ba_act_progress($ctx)
 {
     $subjectId = ba_in_token($ctx['in'], 'subject');
-    $pc = ba_progress_ctx($ctx['owner'], $subjectId, $ctx['now'], ba_progress_year($ctx['in']));
+    $pc = ba_progress_ctx($ctx['owner'], $subjectId, $ctx['now'], ba_progress_year($ctx['in']), ba_progress_scope_in($ctx['in']));
     return ba_progress_build($pc);
 }
 
@@ -463,7 +476,7 @@ function ba_act_plan($ctx)
 {
     $subjectId = ba_in_token($ctx['in'], 'subject');
     $minutes = ba_in_int($ctx['in'], 'minutes', 10, 120, false);
-    $pc = ba_progress_ctx($ctx['owner'], $subjectId, $ctx['now'], ba_progress_year($ctx['in']));
+    $pc = ba_progress_ctx($ctx['owner'], $subjectId, $ctx['now'], ba_progress_year($ctx['in']), ba_progress_scope_in($ctx['in']));
     $plan = ba_plan_compute($pc, $minutes === null ? 25 : $minutes);
     foreach ($plan['blocks'] as $i => $b) {
         unset($plan['blocks'][$i]['composition']);
@@ -861,9 +874,9 @@ function ba_plan_has_new($ctx, $stw, $topics)
 
 // --- recomendação (primeiro bloco do plano, no formato antigo) ------------------------------------
 
-function ba_plan_recommend($owner, $subjectId, $now)
+function ba_plan_recommend($owner, $subjectId, $now, $year = null, $scope = null)
 {
-    $pc = ba_progress_ctx($owner, $subjectId, $now);
+    $pc = ba_progress_ctx($owner, $subjectId, $now, $year, $scope);
     $plan = ba_plan_compute($pc, 25);
     $b = $plan['blocks'] ? $plan['blocks'][0] : null;
     if ($b === null) {
@@ -914,10 +927,10 @@ function ba_plan_recommend($owner, $subjectId, $now)
             return $out;
         case 'recuperar':
             $out['kind'] = 'dificuldades';
-            return $out;
+            return ba_plan_rec_widen($pc, $out, 'recuperar');
         case 'cobertura':
             $out['kind'] = 'cobertura';
-            return $out;
+            return ba_plan_rec_widen($pc, $out, 'cobertura');
         default:
             $out['kind'] = 'novas';
             return ba_plan_quick10($pc, $out);
@@ -925,9 +938,28 @@ function ba_plan_recommend($owner, $subjectId, $now)
 }
 
 /**
- * Perguntas novas no botão principal: sessão de 10 (V7: «Experimenta 10 perguntas»), com a mesma origem e os mesmos temas do
- * primeiro bloco do plano. O plano corta os blocos ao tempo do dia; este arranque rápido não: se houver inventário para 10,
- * propõe 10, senão fica com o que o bloco já tinha. Cobertura (5) e recuperação mantêm o tamanho do bloco, como na V7.
+ * Botão principal (H9): a mesma intenção do primeiro bloco (temas e origem), alargada até 10 perguntas. O bloco do plano
+ * fica cortado ao tempo do dia; o botão não. O número no texto acompanha o novo total.
+ */
+function ba_plan_rec_widen($pc, $out, $kind)
+{
+    $before = (int)$out['n'];
+    $out = ba_plan_quick10($pc, $out);
+    $n = (int)$out['n'];
+    if ($n === $before) {
+        return $out;
+    }
+    if ($kind === 'recuperar') {
+        $out['reason'] = preg_replace('/Experimenta \d+ perguntas? novas? sobre/u', 'Experimenta ' . ba_estudo_pl($n, 'pergunta nova', 'perguntas novas') . ' sobre', $out['reason'], 1);
+    } else {
+        $out['reason'] = preg_replace('/Queres começar com \d+ perguntas?\?/u', 'Queres começar com ' . ba_estudo_pl($n, 'pergunta', 'perguntas') . '?', $out['reason'], 1);
+    }
+    return $out;
+}
+
+/**
+ * Alarga o pedido do primeiro bloco até 10 perguntas, com a mesma origem e os mesmos temas, se houver inventário; senão fica
+ * com o que o bloco já tinha. Usado pelo botão principal para perguntas novas, recuperação e cobertura (auditoria 3).
  */
 function ba_plan_quick10($pc, $out)
 {

@@ -6,8 +6,9 @@ Ambiente: site gerado com `scripts/bom-aluno/build-local.mjs` numa pasta tempor�
 de nomes externos bloqueada (só 127.0.0.1 responde). Sem pacotes extra (Node 24, WebSocket nativo).
 
 Comando: `node ui-tests/run.mjs [prefixo do cenário]` (os ficheiros app.js/app.css e a lib PHP têm de estar na pasta servida).
-Resultado da última execução completa (cenários 1 a 23 e 19b, Chrome headless, 18-12-2026, código final): 224/224 verificações OK.
+Resultado da última execução completa (cenários 1 a 24 e 19b, Chrome headless, 18-12-2026, código da terceira auditoria): 244/244 verificações OK.
 Os cenários 10 a 17 usam dados sintéticos de ensaio (programas 2026/2027 de FQ A e História A, simulação de 1 min + 1 min de tolerância, 60 famílias com estatísticas, 2 regras numéricas) numa pasta de dados temporária; variável `BA_UI_OUTBOX` aponta para a pasta `outbox` (correio em ficheiro) para o cenário 14.
+Preparação desses dados: construir o site com `--bomaluno`, gerar os dados com `node ui-tests/prepare.mjs <site>/exercicios/_app/bomaluno <pasta-de-dados>`, voltar a construir com `--dados-bomaluno <pasta-de-dados>` e copiar o código com `node ui-tests/setup-site.mjs <site>`.
 A execução completa demora cerca de 25 minutos (a simulação espera o prazo real e o servidor `php -S` atende um pedido de cada vez).
 
 Cenários
@@ -21,7 +22,7 @@ Cenários
 4. Segundo separador (mesma tentativa) grava depois da entrega: bloqueado com aviso e controlos desativados.
 5. Português, composição no papel, entregue sem texto; «Não consigo avaliar».
 6. Falha de rede na entrega: fica pendente, repete com a MESMA deliverKey depois de consultar `state`.
-7. Telemóvel (390x844): alternar documento/pergunta sem perder o texto.
+7. Telemóvel (390x844): alternar documento/pergunta sem perder o texto; aviso de documento na aba da pergunta (abre o documento e leva o foco ao separador, escondido no computador); barra fixa até 20 % do ecrã; a 320 px sem deslocamento horizontal.
 8. Fragmentos `&p=` e `&t=`; `enough:false` com alternativas (neste ambiente havia perguntas suficientes, ver abaixo).
 9. Conta: ecrã de entrada/registo; sem script do Google quando o servidor devolve 503 `google_indisponivel`.
 
@@ -40,7 +41,8 @@ Cenários
 20. Inscrição Da Vinci: depois do resultado e da recomendação, mensagem adaptada (baixo, médio, bom), «Não mostrar mais» guardado no dispositivo, URL só com os parâmetros da configuração, pedido só com a origem, `inscricao_clique`.
 21. Publicidade: desligada por omissão; ligada com anúncio carregado, lento e ausente; altura reservada sem deslocar o conteúdo; nunca na sessão nem na revisão; omitida sem largura ou sem gancho `window.BA_AD_RENDER`.
 22. Retificações (respostas simuladas da API): aviso no resultado, na revisão (por pergunta, incluindo anulada) e no histórico, com data e mudança; `counts.void`; recomendação `continuar`.
-23. Plano de hoje (API real) e progresso por disciplina (API real sem dados e com um treino; contrato C17 completo simulado); sem plano e plano vazio.
+23. Plano de hoje (API real) e progresso por disciplina (API real sem dados e com um treino; contrato C17 completo simulado); sem plano e plano vazio; plano, botão principal e progresso com o âmbito e o ano escolhidos, incluindo uma resposta atrasada de uma escolha anterior.
+24. Rótulos compostos (I-A, II-B…) numa linha no treino (Matemática A, 2025, época especial) e o singular «a que está por avaliar» no resultado.
 
 Corridas da ronda 5, por ordem:
 
@@ -54,6 +56,14 @@ Corridas da ronda 5, por ordem:
 - 220/221: a única falha era uma verificação do 19b escrita antes de o servidor deixar de enviar o campo nas entregas próprias;
 - 214/216: o cenário 2 tinha a mesma fragilidade do 13 (as posições 1 e 2 podem sair numéricas no formato «escrita»). Passou a usar as duas primeiras perguntas com caixa de texto e deu 77/77 em três corridas (inclui os cenários 20 a 23);
 - corrida final: 224/224.
+
+Terceira auditoria:
+
+- cenário 23 com o âmbito escolhido (plano, botão principal, progresso e corrida entre escolhas), cenário 24 novo (rótulos compostos numa linha, «a que está por avaliar»), verificações novas nos cenários 2 (título com acentos ao recarregar) e 7;
+- todas falham contra o `app.js`/`app.css` do `7800506`;
+- corrida completa a meio: 242/243; a falha era do cenário 3 (pergunta 2 de ordenação ficava incompleta ao «alterar»). Corrigido o teste; o cenário 3 deu 7/7 em cinco corridas, uma delas com ordenação;
+- continuidade do estudo livre (cenário 23): depois de entregar um treino livre, «O que treinar a seguir» pede `recommend` com `scope=livre`; falha quando se retira só a linha nova do `showNext`;
+- corrida completa final: 244/244; Firefox 16/16; teclado 17/17.
 
 Outros navegadores e ensaios (scripts em `scripts/bom-aluno/compat/`):
 

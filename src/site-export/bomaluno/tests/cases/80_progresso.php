@@ -175,9 +175,19 @@ function ba_pr_coherent($t, $v, $minutes = null)
     $map = array('continuar' => 'continuar', 'revisoes' => 'revisoes', 'recuperar' => 'dificuldades', 'cobertura' => 'cobertura',
         'novas_tema' => 'novas', 'simulacao' => 'simulacao');
     ba_eq($rec['kind'], $map[$b['kind']], 'recommend segue o primeiro bloco');
-    if (in_array($b['kind'], array('recuperar', 'cobertura', 'novas_tema'), true)) {
+    if ($b['kind'] === 'novas_tema') {
         ba_eq($rec['request'], $b['request'], 'mesmo pedido');
         ba_eq($rec['reason'], $b['reason']);
+    }
+    if (in_array($b['kind'], array('recuperar', 'cobertura'), true)) {
+        // a mesma intenção (âmbito, temas, origem), alargada até 10 perguntas no botão principal (H9)
+        $strip = function ($r) {
+            unset($r['n'], $r['seed']);
+            return $r;
+        };
+        ba_eq($strip($rec['request']), $strip($b['request']), 'mesmo pedido, salvo o número');
+        ba_assert($rec['n'] >= $b['n'] && $rec['n'] <= 10, 'n do botão principal: ' . $rec['n']);
+        ba_eq($rec['request']['n'], $rec['n']);
     }
     return $rec;
 }
@@ -761,4 +771,135 @@ ba_test('80 · primeira visita: o botão principal (recommend) propõe 10 pergun
     // o plano continua a cortar ao tempo do dia
     $p = ba_pr_plan($t, $v);
     ba_assert($p["blocks"][0]["n"] < 10, "o bloco do plano cabe nos 25 minutos");
+});
+
+ba_test('80 · o plano e o progresso seguem o âmbito escolhido: estudo livre mesmo com programa, ano pedido, âmbito inválido recusado', function ($t) {
+    ba_pr_setup($t);
+    $v = $t->visitor();
+    // por omissão: programa do ano do exame
+    $d = ba_pr_plan($t, $v);
+    ba_eq($d['blocks'][0]['request']['scope'], 'programa');
+    ba_eq($d['blocks'][0]['request']['year'], 2027);
+    // o aluno escolheu estudo livre: o plano e o progresso não podem voltar ao programa
+    $l = ba_pr_plan($t, $v, array('scope' => 'livre'));
+    foreach ($l['blocks'] as $b) {
+        if (isset($b['request']['scope'])) {
+            ba_eq($b['request']['scope'], 'livre');
+            ba_assert(!isset($b['request']['year']), 'sem ano em estudo livre');
+        }
+    }
+    $pl = ba_pr_progress($t, $v, array('scope' => 'livre'));
+    ba_eq($pl['scope'], array('kind' => 'livre'));
+    ba_eq(array_column($pl['coverage']['topics'], 'id'), array('a1', 'a2', 'g1', 'p1', 'x1'));
+    // estudo livre ignora o ano
+    $ly = ba_pr_progress($t, $v, array('scope' => 'livre', 'year' => 2027));
+    ba_eq($ly['scope'], array('kind' => 'livre'));
+    // programa com o ano pedido
+    $pp = ba_pr_progress($t, $v, array('scope' => 'programa', 'year' => 2027));
+    ba_eq($pp['scope'], array('kind' => 'programa', 'year' => 2027, 'rulesVersion' => 'pr635v1'));
+    $t->err($t->get('plan', array('subject' => BA_PR_MAT, 'scope' => 'tudo'), $v), 400, 'pedido_invalido');
+    $t->err($t->get('progress', array('subject' => BA_PR_MAT, 'scope' => array('livre')), $v), 400, 'pedido_invalido');
+    // o botão principal (recommend) segue o mesmo âmbito que o plano (revisão da auditoria 3)
+    $rl = $t->ok($t->get('recommend', array('subject' => BA_PR_MAT, 'scope' => 'livre'), $v), 'recommend');
+    ba_eq($rl['request']['scope'], 'livre');
+    ba_assert(!isset($rl['request']['year']), 'sem ano em estudo livre: ' . json_encode($rl['request']));
+    ba_eq($rl['request']['scope'], $l['blocks'][0]['request']['scope']);
+    $rp = $t->ok($t->get('recommend', array('subject' => BA_PR_MAT, 'scope' => 'programa', 'year' => 2027), $v), 'recommend');
+    ba_eq($rp['request']['scope'], 'programa');
+    ba_eq($rp['request']['year'], 2027);
+    $rd = $t->ok($t->get('recommend', array('subject' => BA_PR_MAT), $v), 'recommend');
+    ba_eq($rd['request']['scope'], 'programa');
+    $t->err($t->get('recommend', array('subject' => BA_PR_MAT, 'scope' => 'tudo'), $v), 400, 'pedido_invalido');
+});
+
+ba_test('80 · depois do primeiro treino o botão principal continua até 10 perguntas (H9): cobertura e recuperar alargados, com o número certo no texto', function ($t) {
+    ba_pr_setup($t);
+    $v = $t->visitor();
+    ba_es_attempt($t, $v, BA_T0, array('baES0001' => 'A', 'baES0002' => 'A', 'baES0011' => 'A'));
+    $t->at(BA_T0 + BA_PR_DAY);
+    $plan = ba_pr_plan($t, $v);
+    ba_eq($plan['blocks'][0]['kind'], 'cobertura');
+    ba_eq($plan['blocks'][0]['n'], 5);
+    $rec = $t->ok($t->get('recommend', array('subject' => BA_PR_MAT), $v), 'recommend');
+    ba_eq($rec['kind'], 'cobertura');
+    // g1 tem 6 perguntas no programa e nenhuma vista: o botão propõe as 6 (o plano do dia fica nas 5 que cabem no tempo)
+    ba_eq($rec['n'], 6);
+    ba_eq($rec['request']['topics'], array('g1'));
+    ba_eq($rec['request']['source'], 'novas');
+    ba_assert(strpos($rec['reason'], 'Queres começar com 6 perguntas?') !== false, $rec['reason']);
+    ba_assert(strpos($rec['reason'], '5 perguntas') === false, $rec['reason']);
+    $ids = ba_pr_ids($t, $v, array("kind" => "recommend", "request" => $rec["request"]));
+    ba_eq(count($ids), 6);
+    ba_pr_coherent($t, $v);
+});
+
+ba_test('80 · botão principal a recuperar um tema: alargado até 10 com o número certo no texto (H9)', function ($t) {
+    ba_pr_setup($t, array(), 24); // 6 perguntas a mais em a1 para haver inventário além do bloco
+    $v = $t->visitor();
+    ba_es_attempt($t, $v, BA_T0, array('baES0001' => 'B', 'baES0004' => 'A', 'baES0002' => 'A'));
+    $t->at(BA_T0 + 3600); // ainda sem revisões devidas: o primeiro bloco é recuperar
+    $plan = ba_pr_plan($t, $v);
+    ba_eq($plan['blocks'][0]['kind'], 'recuperar', json_encode(ba_pr_kinds($plan)));
+    $bn = (int)$plan['blocks'][0]['n'];
+    $rec = $t->ok($t->get('recommend', array('subject' => BA_PR_MAT), $v), 'recommend');
+    ba_eq($rec['kind'], 'dificuldades');
+    ba_assert($rec['n'] > $bn && $rec['n'] <= 10, "bloco $bn, botão {$rec['n']}");
+    ba_eq($rec['request']['n'], $rec['n']);
+    ba_eq($rec['request']['topics'], $plan['blocks'][0]['request']['topics']);
+    ba_assert(strpos($rec['reason'], 'Experimenta ' . $rec['n'] . ' perguntas novas sobre') !== false, $rec['reason']);
+    ba_assert(strpos($rec['reason'], 'Experimenta ' . $bn . ' ') === false, $rec['reason']);
+    $ids = ba_pr_ids($t, $v, array('kind' => 'recommend', 'request' => $rec['request']));
+    ba_eq(count($ids), $rec['n']);
+    ba_pr_coherent($t, $v);
+});
+
+ba_test('80 · a tentativa diz o âmbito de estudo (livre, programa, prova sem âmbito) para «O que treinar a seguir» continuar nele', function ($t) {
+    ba_pr_setup($t);
+    $v = $t->visitor();
+    $begin = function ($req) use ($t, $v) {
+        $sel = $t->ok($t->post('select', $req, $v), 'select');
+        $items = array();
+        foreach ($sel['items'] as $i) {
+            $items[] = array('id' => $i['id'], 'v' => $i['v']);
+        }
+        $body = array('subject' => $req['subject'], 'mode' => $sel['mode'], 'items' => $items, 'meta' => $sel['meta']);
+        if ($req['scope'] === 'programa') {
+            $body['program'] = array('year' => $req['year']);
+        }
+        $s = $t->ok($t->post('start', $body, $v), 'start');
+        $t->ok($t->deliver($v, $s['attempt'], 'k-' . substr(md5($s['attempt']), 0, 12)), 'deliver');
+        return $s['attempt'];
+    };
+    // estudo livre: state, review e histórico dizem «livre»
+    $a1 = $begin(array('subject' => BA_PR_MAT, 'scope' => 'livre', 'topics' => array(), 'fmt' => 'ambos', 'source' => 'misto', 'n' => 3));
+    $st = $t->ok($t->get('state', array('attempt' => $a1), $v), 'state');
+    ba_eq(isset($st['scope']) ? $st['scope'] : null, 'livre');
+    $rv = $t->ok($t->post('review', array('attempt' => $a1), $v), 'review');
+    ba_eq(isset($rv['scope']) ? $rv['scope'] : null, 'livre');
+    ba_assert(!isset($rv['program']), 'estudo livre sem programa');
+    // a recomendação pedida com esse âmbito fica em estudo livre
+    $rec = $t->ok($t->get('recommend', array('subject' => BA_PR_MAT, 'scope' => $rv['scope']), $v), 'recommend');
+    ba_assert($rec['request'] === null || $rec['request']['scope'] === 'livre', json_encode($rec['request']));
+    // programa: «programa» e o ano no program
+    $a2 = $begin(array('subject' => BA_PR_MAT, 'scope' => 'programa', 'year' => 2027, 'topics' => array(), 'fmt' => 'ambos', 'source' => 'misto', 'n' => 3));
+    $rv2 = $t->ok($t->post('review', array('attempt' => $a2), $v), 'review');
+    ba_eq($rv2['scope'], 'programa');
+    ba_eq($rv2['program']['year'], 2027);
+    // meta sem âmbito (cliente antigo): sem scope
+    $s3 = $t->start($v, array(array('baES0001')), BA_PR_MAT);
+    $st3 = $t->ok($t->get('state', array('attempt' => $s3['attempt']), $v), 'state');
+    ba_assert(!isset($st3['scope']), 'sem âmbito no meta: ' . json_encode(isset($st3['scope']) ? $st3['scope'] : null));
+    // prova completa: livre por natureza, não conta como escolha de estudo livre
+    $s4 = $t->ok($t->post('start', array('subject' => BA_PR_MAT, 'mode' => 'treino', 'items' => array(array('id' => 'baES0002', 'v' => 1)),
+        'meta' => array('scope' => 'livre', 'source' => 'prova', 'paper' => 'prova-2024')), $v), 'start');
+    $st4 = $t->ok($t->get('state', array('attempt' => $s4['attempt']), $v), 'state');
+    ba_assert(!isset($st4['scope']), 'prova completa sem âmbito');
+    // histórico também traz o âmbito
+    $h = $t->ok($t->get('history', array(), $v), 'history');
+    $byId = array();
+    foreach ($h['attempts'] as $e) {
+        $byId[$e['attempt']] = isset($e['scope']) ? $e['scope'] : null;
+    }
+    ba_eq($byId[$a1], 'livre');
+    ba_eq($byId[$a2], 'programa');
 });

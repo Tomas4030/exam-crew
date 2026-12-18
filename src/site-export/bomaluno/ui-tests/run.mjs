@@ -191,6 +191,7 @@ try {
     await gotoQ(t, P1);
     const after = await t.ev(`document.querySelector('#ba-q-${P1} textarea').value`);
     check("recarregar a meio mantém o texto com fórmula", after === before && after.includes("\\frac"), after.slice(0, 80));
+    check("depois de recarregar o título tem o nome da disciplina com acentos", (await t.ev("document.querySelector('.ba-bar-t h2').textContent")) === "Física e Química A", await t.ev("document.querySelector('.ba-bar-t h2').textContent"));
     const stt = await stateOf(t, id);
     const a1 = (stt.answers || []).filter((x) => x.pos === P1)[0];
     check("o servidor tem o mesmo texto (state)", a1 && a1.answer.text === before);
@@ -233,12 +234,15 @@ try {
     await startOptions(t, HOST + "#d=12-historia-a", async () => { await pickRadio(t, "ba-fmt", "escolha"); await setN(t, 25); });
     const N = await t.ev("document.querySelectorAll('.ba-navbtn').length");
     check("treino com ≥ 21 perguntas", N >= 21, N);
-    await fillQ(t, 21);
+    await fillQ(t, 21, "resposta"); // pode calhar uma pergunta de escrita
     await gotoQ(t, 2);
-    await fillQ(t, 2);
-    const first = await t.ev("[].slice.call(document.querySelectorAll('#ba-q-2 .ex-opts button')).map(function(b){return b.getAttribute('aria-pressed')}).join()");
-    await t.ev("(function(){var b=document.querySelectorAll('#ba-q-2 .ex-opts button'); (b.length>1? b[1] : b[0]).click();})()");
-    const second = await t.ev("[].slice.call(document.querySelectorAll('#ba-q-2 .ex-opts button')).map(function(b){return b.getAttribute('aria-pressed')}).join()");
+    await fillQ(t, 2, "resposta");
+    // estado das opções: escolhida e, numa ordenação, a posição
+    const SIG2 = "[].slice.call(document.querySelectorAll('#ba-q-2 .ex-opts button')).map(function(b){return b.getAttribute('aria-pressed')+(b.getAttribute('data-pos')||'')}).join()";
+    const first = await t.ev(SIG2);
+    // numa ordenação, tirar uma opção corta a sequência: volta a completá-la por outra ordem para a resposta continuar dada
+    await t.ev("(function(){var ol=document.querySelector('#ba-q-2 ol.ex-opts[data-order]'); var b=[].slice.call(document.querySelectorAll('#ba-q-2 .ex-opts button')); (b.length>1? b[1] : b[0]).click(); if(ol){ b.slice().reverse().forEach(function(x){ if(x.getAttribute('aria-pressed')!=='true') x.click(); }); }})()");
+    const second = await t.ev(SIG2);
     check("alterar a resposta da pergunta 2", first !== second, first + " → " + second);
     await click(t, ".ba-finish");
     await t.waitFor("document.querySelector('.ba-confirm')");
@@ -321,10 +325,19 @@ try {
     const N = await t.ev("document.querySelectorAll('.ba-navbtn').length");
     for (let n = 1; n <= N && !withDoc; n++) { await gotoQ(t, n); if (await t.ev(`!!document.querySelector('#ba-q-${n} .ba-tabs')`)) withDoc = n; }
     check("há uma pergunta com documento", withDoc > 0, withDoc);
+    const bar = await t.ev("JSON.stringify({h: document.querySelector('.ba-bar').getBoundingClientRect().height, vh: innerHeight, ox: document.documentElement.scrollWidth > innerWidth, fh: document.querySelector('.ba-finish').getBoundingClientRect().height})");
+    const bj = JSON.parse(bar);
+    check("barra fixa compacta no telemóvel: até 20 % do ecrã, botão de entregar com 44 px, sem deslocamento horizontal", bj.h <= 0.2 * bj.vh && bj.fh >= 44 && !bj.ox, bar);
     if (withDoc) {
       const ta = await t.ev(`!!document.querySelector('#ba-q-${withDoc} textarea')`);
       await t.shot(OUT + "12-movel-pergunta.jpg");
       if (ta) { await t.ev(`document.querySelector('#ba-q-${withDoc} textarea').focus()`); await t.type("texto no telemóvel"); }
+      // a aba aberta é a da pergunta: o enunciado avisa que há documento e leva até ele (auditoria 3)
+      check("na aba da pergunta há um aviso visível de que existe documento", await t.ev(`var b=document.querySelector('#ba-q-${withDoc} .ba-dochint'); !!b && getComputedStyle(b).display!=='none' && /documento/i.test(b.innerText)`));
+      await click(t, `#ba-q-${withDoc} .ba-dochint`);
+      check("depois do aviso o foco fica no separador Documento", await t.ev(`document.activeElement === document.querySelector('#ba-q-${withDoc} .ba-tabs button[aria-selected="true"]') && /Documento/.test(document.activeElement.textContent)`));
+      check("o aviso abre o documento", await t.ev(`getComputedStyle(document.querySelector('#ba-q-${withDoc} .ba-doc')).display!=='none' && document.querySelector('#ba-q-${withDoc} .ba-tabs button[aria-selected="true"]').innerText==='Documento'`));
+      await clickText(t, `#ba-q-${withDoc} .ba-tabs button`, "Pergunta e resposta");
       await clickText(t, `#ba-q-${withDoc} .ba-tabs button`, "Documento");
       check("separador Documento mostra o documento e esconde a pergunta", await t.ev(`getComputedStyle(document.querySelector('#ba-q-${withDoc} .ba-doc')).display!=='none' && getComputedStyle(document.querySelector('#ba-q-${withDoc} .ba-main')).display==='none'`));
       await t.shot(OUT + "13-movel-documento.jpg");
@@ -332,7 +345,12 @@ try {
       if (ta) check("voltar à pergunta mantém o texto", (await t.ev(`document.querySelector('#ba-q-${withDoc} textarea').value`)) === "texto no telemóvel");
       else check("voltar à pergunta mostra a resposta", await t.ev(`getComputedStyle(document.querySelector('#ba-q-${withDoc} .ba-main')).display!=='none'`));
     }
+    await t.viewport(320, 640, true);
+    const b320 = await t.ev("JSON.stringify({ox: document.documentElement.scrollWidth > innerWidth, fr: document.querySelector('.ba-finish').getBoundingClientRect().right, w: innerWidth, h: document.querySelector('.ba-bar').getBoundingClientRect().height, vh: innerHeight})");
+    const b3 = JSON.parse(b320);
+    check("a 320 px a barra não cria deslocamento horizontal e o botão de entregar fica dentro do ecrã", !b3.ox && b3.fr <= b3.w && b3.h <= 0.3 * b3.vh, b320);
     await t.viewport(1280, 900, false);
+    if (withDoc) check("no computador o aviso de documento não aparece (documento ao lado)", await t.ev(`getComputedStyle(document.querySelector('#ba-q-${withDoc} .ba-dochint')).display==='none'`));
   });
 
   /* ---------- 8 · fragmento &t= e &p= ---------- */
@@ -1089,6 +1107,63 @@ try {
     check("um clique num bloco do plano abre o treino", await t.ev("!!document.querySelector('.ba-session')"));
     const sel = postsOf(t, /a=select/).pop();
     check("o pedido é o do bloco (disciplina, ano do programa e origem)", !!sel && /"subject":"11-fisica-e-quimica-a"/.test(sel.post), sel && sel.post.slice(0, 140));
+    // o plano segue o âmbito e o ano escolhidos em «Mais opções» (auditoria 3)
+    const planReqs = () => t.requests.filter((r) => /a=plan\b/.test(r.url));
+    await fresh(t, HOST + "#d=" + FQ);
+    await t.waitFor("document.querySelector('.ba-plan')", 10000, "plano de hoje");
+    const pr0 = planReqs().pop();
+    check("plano inicial pedido com o âmbito por omissão (programa de 2027)", !!pr0 && /scope=programa/.test(pr0.url) && /year=2027/.test(pr0.url), pr0 && pr0.url.split("?")[1]);
+    await click(t, ".ba-more summary");
+    let nPlan = planReqs().length;
+    await pickRadio(t, "ba-scope", "programa:2026");
+    await t.waitFor("document.querySelector('.ba-plan a[href*=\"y=2026\"]')", 12000, "plano de 2026");
+    const pr1 = planReqs().pop();
+    check("escolher o programa de 2026 volta a pedir o plano com esse ano", planReqs().length > nPlan && /scope=programa/.test(pr1.url) && /year=2026/.test(pr1.url), pr1 && pr1.url.split("?")[1]);
+    check("só fica um «Plano de hoje» depois de mudar de ano", (await t.ev("document.querySelectorAll('.ba-plan').length")) === 1);
+    nPlan = planReqs().length;
+    await pickRadio(t, "ba-scope", "livre");
+    await t.waitFor("document.querySelector('.ba-plan a[href*=\"s=livre\"]')", 12000, "plano livre");
+    const pr2 = planReqs().pop();
+    check("escolher estudo livre pede o plano em estudo livre, sem ano", planReqs().length > nPlan && /scope=livre/.test(pr2.url) && !/year=/.test(pr2.url), pr2 && pr2.url.split("?")[1]);
+    await t.waitFor("!document.querySelector('.ba-start .ba-big').disabled", 12000, "botão principal");
+    const rr = t.requests.filter((r) => /a=recommend\b/.test(r.url)).pop();
+    check("o botão principal também passa a recomendar em estudo livre", !!rr && /scope=livre/.test(rr.url) && !/year=/.test(rr.url) && /Começar treino de \d+ perguntas?/.test(await txt(t, ".ba-start .ba-big")), rr && rr.url.split("?")[1]);
+    const blk = await t.ev("var b=document.querySelector('.ba-plan .ba-planitem button'); !!b");
+    if (blk) {
+      await click(t, ".ba-plan .ba-planitem button");
+      await t.waitFor("document.querySelector('.ba-session') || document.querySelector('.ba-short')", 12000, "bloco livre");
+      const sl = postsOf(t, /a=select/).pop();
+      check("o bloco do plano em estudo livre começa um treino livre", !!sl && /"scope":"livre"/.test(sl.post) && !/"year"/.test(sl.post), sl && sl.post.slice(0, 160));
+    }
+    // continuidade: depois de um treino em estudo livre, «O que treinar a seguir» continua em estudo livre
+    await t.goto(HOST + "#d=" + FQ); await t.waitFor("document.querySelector('.ba-start .ba-big') && !document.querySelector('.ba-start .ba-big').disabled", 12000, "botão principal");
+    await pickRadio(t, "ba-scope", "livre");
+    await t.waitFor("document.querySelector('.ba-plan a[href*=\"s=livre\"]') && !document.querySelector('.ba-start .ba-big').disabled", 12000, "botão livre");
+    await click(t, ".ba-start .ba-big");
+    await t.waitFor("document.querySelector('.ba-session')", 12000, "treino livre");
+    await fillAll(t, "resposta de ensaio");
+    const nRec = t.requests.filter((r) => /a=recommend\b/.test(r.url)).length;
+    await deliverUi(t);
+    await t.waitFor("document.querySelector('.ba-nextbox')", 12000, "o que treinar a seguir");
+    const recAfter = t.requests.filter((r) => /a=recommend\b/.test(r.url)).slice(nRec);
+    const recN = recAfter.pop();
+    check("depois de um treino em estudo livre, «O que treinar a seguir» pede a recomendação em estudo livre", !!recN && /scope=livre/.test(recN.url) && !/year=/.test(recN.url), recN && recN.url.split("?")[1]);
+    await t.goto(HOST + "#x=prog&d=" + FQ + "&s=livre"); await t.waitFor("document.querySelector('.ba-prog')", 12000, "progresso livre");
+    const prq = t.requests.filter((r) => /a=progress\b/.test(r.url)).pop();
+    check("o progresso pedido pela ligação do plano é o do estudo livre", !!prq && /scope=livre/.test(prq.url) && /Estudo livre/i.test(await txt(t, ".ba-prog .ba-kicker")), prq && prq.url.split("?")[1]);
+    // corrida: as opções do programa de 2026 demoram e o aluno escolhe estudo livre antes de chegarem (revisão da auditoria 3)
+    await fresh(t, HOST + "#d=" + FQ);
+    await t.waitFor("document.querySelector('.ba-plan')", 10000, "plano de hoje");
+    await t.ev("(function(){var f=window.fetch; window.fetch=function(u,o){ var s=String(u); if(/a=options/.test(s) && /year=2026/.test(s)) return new Promise(function(r){setTimeout(r,1500);}).then(function(){return f(u,o);}); return f(u,o);};})()");
+    await click(t, ".ba-more summary");
+    await pickRadio(t, "ba-scope", "programa:2026");
+    check("ao mudar de âmbito o plano anterior deixa de poder ser começado", await t.ev("var bs=document.querySelectorAll('.ba-planhost button'); bs.length>0 && [].every.call(bs,function(b){return b.disabled;})"));
+    await pickRadio(t, "ba-scope", "livre");
+    await t.ev("new Promise(function(r){setTimeout(r,3000);})");
+    const race = await t.ev("JSON.stringify({livre: document.querySelector('input[name=ba-scope][value=livre]').checked, link: (document.querySelector('.ba-plan a[href*=\"x=prog\"]')||{}).getAttribute ? document.querySelector('.ba-plan a[href*=\"x=prog\"]').getAttribute('href') : null, plans: document.querySelectorAll('.ba-plan').length, why: document.querySelector('.ba-start > p:not(.ba-kicker)') ? document.querySelector('.ba-start > p:not(.ba-kicker)').textContent : ''})");
+    const rj = JSON.parse(race);
+    const lastPlan = planReqs().pop(), lastRec = t.requests.filter((r) => /a=recommend\b/.test(r.url)).pop();
+    check("resposta atrasada do ano anterior não substitui o plano nem o botão do estudo livre", rj.livre && rj.plans === 1 && /s=livre/.test(rj.link || "") && !/y=2026/.test(rj.link || "") && /scope=livre/.test(lastPlan.url) && /scope=livre/.test(lastRec.url), race + " " + lastPlan.url.split("?")[1]);
     // progresso sem dados
     await fresh(t, HOST + "#x=prog&d=" + FQ);
     await t.waitFor("document.querySelector('.ba-prog')", 12000, "progresso");
@@ -1137,6 +1212,32 @@ try {
     await t.goto(HOST + "#d=" + FQ); await t.ev("location.reload()"); await t.waitFor("document.querySelector('.ba-plan')", 10000);
     const pe = await txt(t, ".ba-plan");
     check("plano vazio: explica porquê (skipped) sem inventar matéria", /Hoje não há blocos/.test(pe) && /A simulação é sugerida depois de fazeres algum treino\./.test(pe));
+  });
+
+  /* ---------- 24 · auditoria 3: rótulos compostos (I-A…) numa linha e singular «por avaliar» ---------- */
+  await scenario("24 Rótulos compostos numa linha e «a que está por avaliar»", async (t) => {
+    await fresh(t, HOST + "#d=12-matematica-a&p=2025-epoca-especial");
+    await t.waitFor("document.querySelector('.ba-start .ba-big')", 10000, "prova");
+    await click(t, ".ba-start .ba-big");
+    await t.waitFor("document.querySelector('.ba-session')", 15000, "sessão da prova");
+    const N = await t.ev("document.querySelectorAll('.ba-navbtn').length");
+    let P = 0;
+    for (let n = 1; n <= N && !P; n++) { await gotoQ(t, n); if (await t.ev(`[].slice.call(document.querySelectorAll('#ba-q-${n} .ex-colb .ex-l')).some(function(e){return /^II-A$/.test(e.textContent.trim());})`)) P = n; }
+    check("a prova tem a pergunta com rótulos I-A … IV-C", P > 0, P);
+    if (P) {
+      const fit = await t.ev(`[].slice.call(document.querySelectorAll('#ba-q-${P} .ex-colb .ex-l')).every(function(e){return e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1;})`);
+      check("cada rótulo composto cabe numa linha, sem invadir a linha seguinte", fit);
+      await t.shot(OUT + "37-rotulos-compostos.jpg");
+    }
+    // uma só resposta escrita: o resultado fala de «a que está por avaliar», não «as 1»
+    let W = 0;
+    for (let n = 1; n <= N && !W; n++) { await gotoQ(t, n); if (await t.ev(`!!document.querySelector('#ba-q-${n} textarea')`)) W = n; }
+    if (W) {
+      await t.ev(`document.querySelector('#ba-q-${W} textarea').focus()`); await t.type("resposta escrita"); await t.sleep(1500);
+      await deliverUi(t);
+      const rt = await txt(t, ".ba-result");
+      check("uma por avaliar: «sem contar a que está por avaliar» e «Avaliar a que está por avaliar»", /sem contar a que está por avaliar/.test(rt) && /Avaliar a que está por avaliar/.test(rt) && !/as 1 por avaliar/.test(rt), rt.replace(/\s+/g, " ").slice(0, 240));
+    } else check("a prova tem uma pergunta de resposta escrita", false);
   });
 
 } finally {

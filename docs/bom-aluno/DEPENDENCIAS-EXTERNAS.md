@@ -43,6 +43,17 @@ Estado a 18-12-2026, ronda 5. Configuração em `<base>/_dados/config.php` (mode
 
 Sem estes documentos a simulação de 2027 fica indisponível, com a explicação no ecrã. A descoberta anual (`/bom-aluno/programa` no ExamCrew) deteta-os quando forem publicados, incluindo alterações no mesmo endereço e retificações.
 
+## Inscrições Da Vinci: como acompanhar as concluídas
+
+O Bom Aluno só vê o que acontece em /exercicios/: o convite mostrado e o clique. Um clique não prova que o formulário foi enviado, por isso a aplicação nunca conta inscrições sozinha. O circuito proposto, por decidir com a equipa da Da Vinci:
+
+1. O convite abre o formulário com os parâmetros fixos da campanha (`utm_source=bomaluno`, `utm_medium=treino`, `utm_campaign=<campanha>`), a disciplina (`subject`) e a origem (`origem`: resultado, histórico ou progresso). Não leva nota, respostas, tema, identificador do aluno nem da tentativa.
+2. O formulário da Da Vinci guarda esses parâmetros junto de cada envio. É a única alteração pedida do lado deles.
+3. A Da Vinci envia um total por dia e por disciplina (só números, sem nomes nem contactos), por exemplo uma vez por semana.
+4. O responsável regista cada total com `php lib/export-relatos.php --inscricao-confirmada=N --disciplina=<id> --dia=AAAA-MM-DD`. O total fica no contador `inscricao_confirmada`, ao lado de `inscricao_vista` e `inscricao_clique`. Os três contadores saem juntos na exportação, e é aí que se compara vista, clique e inscrição.
+
+Falta decidir: o nome da campanha, se a Da Vinci aceita guardar os parâmetros, a periodicidade do total e quem o envia. Sem isso, a medição fica no clique. As métricas só funcionam com `metrics_enabled = true`, que depende da decisão sobre proteção de dados (ver «Decisões e aprovações humanas»).
+
 ## Não testável neste ambiente
 
 | Verificação | Motivo |

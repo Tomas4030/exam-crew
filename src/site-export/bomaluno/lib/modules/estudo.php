@@ -1624,12 +1624,12 @@ function ba_estudo_req($subject, $scope, $source, $n, $topics = array())
 
 /**
  * Recomendação diária. Coerente com o plano (lib/modules/progresso.php): é o primeiro bloco de `plan`, no formato antigo
- * (kind, label, request, reason, composition, n). Sem blocos: kind «nenhuma».
+ * (kind, label, request, reason, composition, n). Sem blocos: kind «nenhuma». Aceita scope e year como o plano.
  */
 function ba_act_estudo_recommend($ctx)
 {
     $subjectId = ba_in_token($ctx['in'], 'subject');
-    return ba_plan_recommend($ctx['owner'], $subjectId, $ctx['now']);
+    return ba_plan_recommend($ctx['owner'], $subjectId, $ctx['now'], ba_progress_year($ctx['in']), ba_progress_scope_in($ctx['in']));
 }
 // --- simulação -------------------------------------------------------------------------
 

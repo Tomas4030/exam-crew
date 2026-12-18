@@ -401,3 +401,18 @@ Estados como na matriz da ronda 4. A matriz por requisito das fases F a J, com a
 | MathJax, Firefox, teclado, árvore de acessibilidade | TESTADO LOCALMENTE | Firefox 16/16; teclado 17/17 |
 | Safari, leitor de ecrã real | DEPENDÊNCIA EXTERNA | sem macOS nem leitor instalado |
 | PHP 7.4 | IMPLEMENTADO | sem PHP 7.4 disponível; `php -l` e procura de sintaxe de PHP 8 |
+
+## Terceira auditoria (18-12-2026)
+
+Pedido: corrigir as lacunas da auditoria (plano diário sem o ano escolhido, inscrições Da Vinci) e experimentar o produto como aluno (exame completo, estatísticas, plano, telemóvel).
+
+- Plano diário: `plan`, `progress` e `recommend` aceitam `scope` e `year`; a página da disciplina envia o âmbito escolhido. Teste PHP escrito antes (falhou: «esperado livre obtido programa»); cenário 23 contra o cliente anterior: 7/9.
+- Revisão independente: corrida ao mudar de âmbito (resposta atrasada de um ano de arquivo substituía o plano livre) e botão principal ainda no âmbito por omissão. Corrigidos com `stalePlan`, a verificação `still()` e `reloadQuick`. Verificação nova no cenário 23, que falha quando se retira só a proteção. Segunda revisão: aprovado.
+- H9: o botão principal passa a alargar até 10 também em recuperação e cobertura (`ba_plan_rec_widen`); a decisão anterior desta ronda (manter o tamanho do bloco) fica substituída. Dois testes PHP novos, que falham com o servidor do `7800506`.
+- Experiência como aluno: aviso de documento no telemóvel, rótulos compostos numa linha no treino, singular «a que está por avaliar», barra fixa mais baixa no telemóvel, nome da disciplina com acentos ao retomar. Cenários 2, 7 e 24 contra o código anterior: falham.
+- Testes frágeis corrigidos: cenário 3 (pergunta 2 de ordenação ficava incompleta ao «alterar») e cenário 24 (medição da altura dos rótulos).
+- Inscrições Da Vinci: secção nova em `DEPENDENCIAS-EXTERNAS.md` (parâmetros sem dados pessoais, totais diários registados com `export-relatos.php`).
+- Sem alterações: disciplinas 138, 839, 848 e 849 (já documentadas), `ex.css` global, conteúdos.
+- Estudo livre em «O que treinar a seguir»: a tentativa devolve `scope` em `state`, `review` e histórico; o cliente pede a recomendação nesse âmbito. Prova completa fica sem âmbito. Teste PHP novo.
+- 107 perguntas de escolha que ficaram como escrita: lista em `PERGUNTAS-ESCOLHA-COMO-ESCRITA.md` e `.csv` (por tipo e indício no critério). Corrige a descrição anterior («rótulos compostos»), que só vale para 29. Correção no motor de extração, sem reprocessamento nesta fase.
+- Números finais em `RELATORIO-FINAL.md`, secção «Terceira auditoria».
