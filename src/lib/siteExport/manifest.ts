@@ -48,6 +48,8 @@ export function auditSite(files: SiteFile[], papers: Paper[], base: string, orig
   const h1s = new Map<string, string>();
   const indexable: string[] = [];
   const broken = new Map<string, Set<string>>();
+  // who links to whom (<a href> between generated pages, absolute links to the site's own origin included)
+  const inbound = new Map<string, Set<string>>();
 
   for (const p of pages) {
     const html = p.content;
@@ -69,13 +71,23 @@ export function auditSite(files: SiteFile[], papers: Paper[], base: string, orig
       else h1s.set(h, url);
     }
     for (const m of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
-      const u = m[1].replace(/&amp;/g, "&");
+      let u = m[1].replace(/&amp;/g, "&");
+      if (u.startsWith(site + base)) u = u.slice(site.length); // an absolute link to the site's own pages is checked like a relative one
       if (!u.startsWith(base) || u.includes("<?")) continue;
+      if (m[0].startsWith("href") && /<a\b[^>]*$/.test(String(html).slice(Math.max(0, m.index! - 200), m.index!))) {
+        const target = u.replace(/[?#].*$/, "");
+        if (target !== url) (inbound.get(target) || inbound.set(target, new Set()).get(target)!).add(url);
+      }
       if (!exists(u)) {
         if (!broken.has(u)) broken.set(u, new Set());
         broken.get(u)!.add(url);
       }
     }
+  }
+  // An indexable page no other page links to (the includes are not in the HTML, so the home is the only one allowed)
+  // is only reachable through the sitemap: search engines and students find pages by following links.
+  for (const u of indexable.map((x) => x.slice(site.length))) {
+    if (u !== base && !inbound.get(u)?.size) warnings.push(`página indexável sem ligação de entrada (órfã): ${u}`);
   }
   for (const [u, from] of broken) errors.push(`link quebrado ${u} (em ${from.size} página(s), ex.: ${[...from][0]})`);
   errors.push(...fragmentErrors(pages.map((p) => [urlOf(p.name), p.content]), base));

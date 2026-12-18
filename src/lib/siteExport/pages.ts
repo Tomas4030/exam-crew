@@ -9,7 +9,7 @@ import * as v7 from "./v7";
 import { interactionOf } from "./interact";
 import { reasonText, recommend, vectors } from "./related";
 import { percent, StatPaper, topicStats, TopicStats } from "./stats";
-import { mediaName } from "./images";
+import { mediaName, siteImageSize } from "./images";
 import { examPageKey, Identity, topicPageKey } from "../bomAluno/identity";
 
 /**
@@ -154,6 +154,12 @@ export function buildSite(papers: Paper[], taxonomy: Map<string, TaxTheme[]>, op
   const media = (e: Exam, rel: string) => {
     const file = e.assets.get(rel);
     return file ? `${B}media/${mediaName(file)}` : `${B}media/${e.key}/${webpName(rel)}`;
+  };
+  /** width and height of an image as shipped: the browser reserves its room before it loads (no layout shift). */
+  const dims = (e: Exam, rel: string) => {
+    const file = e.assets.get(rel);
+    const d = file ? siteImageSize(file) : null;
+    return d ? ` width="${d.width}" height="${d.height}"` : "";
   };
   const urls: string[] = [];
   // Bom Aluno: links into the training app carry their choice in the fragment (#d=…&t=…), never as query
@@ -405,6 +411,38 @@ ${v7.stats([[v7.num(totalQ, 1000), "exercícios"], [v7.num(papers.length, 1000),
     (examNameGrades.get(n) || examNameGrades.set(n, new Set()).get(n)!).add(p.grade);
   }
 
+  // ----- topic descriptions -----
+  // Short form first (no school year); a topic whose short description another topic shares (the same name in two
+  // curricular years: Compreensão escrita do 7.º and 8.º ano) takes the form with its year, so no two descriptions repeat.
+  const topicDescs = new Map<TopicPage, string>();
+  {
+    const forms = (t: TopicPage, subject: SiteSubject, W: ReturnType<typeof kindWords>) => {
+      const lower = t.title.charAt(0).toLowerCase() + t.title.slice(1);
+      return [
+        `Pratica ${plural(t.entries.length, "exercício", "exercícios")} ${deOf(lower)} de ${subject.name}, retirados ${W.ofMany}, com soluções e critérios oficiais de classificação.`,
+        `Pratica ${plural(t.entries.length, "exercício", "exercícios")} ${deOf(lower)} de ${subject.name} (${t.grade}.º ano), ${W.ofMany}, com soluções e critérios oficiais.`,
+        `${plural(t.entries.length, "exercício", "exercícios")} de ${W.many} de ${subject.name}, ${t.grade}.º ano: ${lower}.`,
+      ];
+    };
+    const short = new Map<TopicPage, string>();
+    const count = new Map<string, number>();
+    for (const [k, sj] of subjects) {
+      const W = kindWords(sj.papers);
+      for (const t of topicPages.get(k)!.values()) {
+        const d = fit(DESC_MAX, ...forms(t, sj.subject, W));
+        short.set(t, d);
+        count.set(d, (count.get(d) || 0) + 1);
+      }
+    }
+    for (const [k, sj] of subjects) {
+      const W = kindWords(sj.papers);
+      for (const t of topicPages.get(k)!.values()) {
+        const d = short.get(t)!;
+        topicDescs.set(t, (count.get(d) || 0) > 1 ? fit(DESC_MAX, ...forms(t, sj.subject, W).slice(1)) : d);
+      }
+    }
+  }
+
   // ----- subject, topic and exam pages -----
   for (const [k, s] of subjects) {
     const { grade, subject } = s;
@@ -437,7 +475,9 @@ ${v7.stats([[v7.num(totalQ, 1000), "exercícios"], [v7.num(papers.length, 1000),
     files.push(page({
       path: sUrl,
       title: fit(TITLE_MAX, `Exercícios de ${subject.name} ${grade}.º Ano – ${W.Many} com Solução`,
-        `Exercícios de ${subject.name} ${grade}.º Ano – ${W.Many}`, `Exercícios de ${subject.name} ${grade}.º Ano`),
+        `Exercícios de ${subject.name} ${grade}.º Ano – ${W.Many}`, `Exercícios de ${subject.name} ${grade}.º Ano`,
+        // a long name: the whole name and the year, without the lead-in words
+        `${subject.name} ${grade}.º Ano – ${W.Many}`, `${subject.name} ${grade}.º Ano – Exercícios`, `${subject.name} ${grade}.º Ano`),
       description: fit(DESC_MAX, `Pratica ${nf(st.questions)} exercícios de ${W.many} de ${subject.name}${codeTxt ? ` (Prova ${codeTxt})` : ""}${st.from ? `, de ${st.from === st.to ? st.from : `${st.from} a ${st.to}`}` : ""}, ${withQ.length ? `organizados em ${withQ.length} temas, ` : ""}com soluções e critérios oficiais de classificação.`,
         `Pratica ${nf(st.questions)} exercícios de ${W.many} de ${subject.name}, com soluções e critérios oficiais de classificação.`),
       crumbs: crumbsS,
@@ -450,6 +490,9 @@ ${v7.stats([[v7.num(totalQ, 1000), "exercícios"], [v7.num(papers.length, 1000),
           intro: `<div class="small"><i></i> ${grade}.º ano &nbsp; / &nbsp; ${codeTxt ? `Prova ${esc(codeTxt)}` : "Várias provas"}</div><h1 class="size${subject.name.length < 15 ? 0 : subject.name.length < 28 ? 1 : 2}"><span>${esc(subject.name)}</span></h1><p>${withQ.length ? `Escolhe um tema ou uma prova de ${span.replace("–", " a ")}. Treina com perguntas de exames anteriores.` : `Consulta as provas de ${span.replace("–", " a ")}. Escolhe o ano e a fase para começares a resolver os exercícios.`}</p>${v7.searchForm(B, withQ.length ? `Pesquisa um tema, ano ou fase` : "Pesquisa um ano ou uma fase", `${grade}|${subject.name}`)}<div class="quick"><a href="${esc(gradeUrl(grade))}">← Disciplinas do ${grade}.º ano</a><a href="#arquivo">Ver ${withQ.length ? "temas" : "provas"} ↓</a></div>`,
           scene: `<div class="scene"></div>`,
         };
+        // The H1 is the subject's name; the same name exists in several school years, so each page's H1 carries its year
+        // and kind of paper in text for screen readers and search engines (class .sr of the layout: the look is unchanged).
+        h.intro = h.intro.replace(/(<h1[^>]*><span>[^<]*<\/span>)(<\/h1>)/, `$1<small class="sr"> · ${esc(W.many)} do ${grade}.º ano</small>$2`);
         if (opt.bomAluno) h.intro = h.intro.replace(/(<div class="quick">[\s\S]*?)(<\/div>)/, `$1<a href="${esc(treino(`${grade}-${subject.slug}`))}" rel="nofollow">Treinar ${esc(subject.name)} →</a>$2`);
         // topics in curricular order (year learnt in, then domain), for "Os temas que mais saem" and "Temas por ano"
         const ordered = byGrade.flatMap((g) => themes.filter((t) => t.grade === g).flatMap((th) => th.topics.map((t) => tps.find((x) => x.id === t.id)!)))
@@ -498,10 +541,7 @@ ${temasHtml}
       files.push(page({
         path: t.url,
         title: topicTitles.get(t)!,
-        description: fit(DESC_MAX,
-          `Pratica ${plural(t.entries.length, "exercício", "exercícios")} ${deOf(lower)} de ${subject.name}, retirados ${W.ofMany}, com soluções e critérios oficiais de classificação.`,
-          `Pratica ${plural(t.entries.length, "exercício", "exercícios")} ${deOf(lower)} de ${subject.name} (${t.grade}.º ano), ${W.ofMany}, com soluções e critérios oficiais.`,
-          `${plural(t.entries.length, "exercício", "exercícios")} de ${W.many} de ${subject.name}, ${t.grade}.º ano: ${lower}.`),
+        description: topicDescs.get(t)!,
         crumbs: [...crumbsS, [t.title, t.url]],
         body: `<header class="ex-hero ex-hero-subject ex-hero-sm" style="--c:${subject.color}"><span class="ex-hero-bg" aria-hidden="true"></span><div class="ex-wrap">{{BACK}}
   <p class="ex-kicker">${esc(subject.name)} · ${esc(t.theme)}</p>
@@ -749,8 +789,8 @@ ${temasHtml}
     const noAudio = q.figures.some(isAudioFig) && !e.audio.length ? `<p class="ex-note">O áudio desta pergunta não está disponível no arquivo oficial.</p>` : "";
     const figs = q.figures.filter((f) => !(player && isAudioFig(f))).map((f) => f.text
       ? `<figure class="ex-excerpt">${f.caption ? `<figcaption>${esc(f.caption)}</figcaption>` : ""}${fmtExcerpt(f.text)}</figure>`
-      : `<figure class="ex-fig"><img src="${esc(media(e, f.src!))}" alt="${esc(figAlt(f.caption || ""))}" loading="lazy">${f.caption ? `<figcaption>${esc(f.caption)}</figcaption>` : ""}</figure>`).join("");
-    const optHtml = (o: Option, id: string) => `<li><button type="button" class="ex-opt" data-l="${esc(id)}"><span class="ex-l">${esc(o.letter)}</span><span class="ex-otext">${o.text ? fmt(o.text) : ""}${o.image ? `<img src="${esc(media(e, o.image))}" alt="${esc(optAlt(o))}" loading="lazy">` : ""}</span></button></li>`;
+      : `<figure class="ex-fig"><img src="${esc(media(e, f.src!))}" alt="${esc(figAlt(f.caption || ""))}"${dims(e, f.src!)} loading="lazy">${f.caption ? `<figcaption>${esc(f.caption)}</figcaption>` : ""}</figure>`).join("");
+    const optHtml = (o: Option, id: string) => `<li><button type="button" class="ex-opt" data-l="${esc(id)}"><span class="ex-l">${esc(o.letter)}</span><span class="ex-otext">${o.text ? fmt(o.text) : ""}${o.image ? `<img src="${esc(media(e, o.image))}" alt="${esc(optAlt(o))}"${dims(e, o.image)} loading="lazy">` : ""}</span></button></li>`;
     // A row of small buttons (one choice per row): sub-items, matching slots and true/false statements.
     const row = (label: string, stem: string, choices: { id: string; text: string }[]) =>
       `<div class="ex-part"><div class="ex-part-n"><b>${esc(label)}</b>${stem ? `<div class="ex-part-stem">${fmt(stem)}</div>` : ""}</div><ol class="ex-opts ex-opts-row" data-multi="0">${choices.map((c) => `<li><button type="button" class="ex-opt ex-opt-sm" data-l="${esc(c.id)}"><span class="ex-l">${esc(c.text)}</span></button></li>`).join("")}</ol></div>`;
@@ -767,7 +807,7 @@ ${temasHtml}
       hint = q.parts ? "Escolhe uma opção em cada alínea." : q.multi ? `Escolhe ${correct ? correct.split(",").length : "as"} opções.` : "Escolhe uma opção.";
     } else if (how.kind === "pairs") {
       correct = Object.entries(how.key).map(([s, v]) => `${s}:${v}`).join(",");
-      const colB = `<ol class="ex-colb">${how.values.map((o) => `<li><span class="ex-l">${esc(o.letter)}</span><span class="ex-otext">${o.text ? fmt(o.text) : ""}${o.image ? `<img src="${esc(media(e, o.image))}" alt="${esc(optAlt(o))}" loading="lazy">` : ""}</span></li>`).join("")}</ol>`;
+      const colB = `<ol class="ex-colb">${how.values.map((o) => `<li><span class="ex-l">${esc(o.letter)}</span><span class="ex-otext">${o.text ? fmt(o.text) : ""}${o.image ? `<img src="${esc(media(e, o.image))}" alt="${esc(optAlt(o))}"${dims(e, o.image)} loading="lazy">` : ""}</span></li>`).join("")}</ol>`;
       opts = `${colB}<div class="ex-parts">${how.slots.map((s) => row(s.id, s.text, how.values.map((o) => ({ id: `${s.id}:${o.letter}`, text: o.letter })))).join("")}</div>`;
       hint = "Associa cada elemento à opção certa.";
     } else if (how.kind === "tf") {

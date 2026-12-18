@@ -81,3 +81,20 @@ test("export: catalog plus the PHP side, never a _dados/ file", () => {
   assert.ok(files.some((f) => f.name === "_app/bomaluno/catalogo.json"));
   assert.ok(!files.some((f) => /(^|\/)_dados\//.test(f.name)));
 });
+
+test("C14: kh (versão da correção) muda com a chave e não com o enunciado", () => {
+  const kh = (qs) => {
+    const files = buildCatalog([paper(qs)], tax, new Identity(), { base: B }).files;
+    const cat = read(files, "_app/bomaluno/catalogo.json");
+    const items = read(files, "_app/bomaluno/" + cat.subjects[0].indexFile).items;
+    const it = items.find((x) => x.number === "1");
+    assert.ok(it && /^[0-9a-f]{12}$/.test(it.kh), "kh no índice");
+    return it.kh;
+  };
+  const a = kh(QS()), b = kh(QS());
+  const key = QS(); key[0].answer = "(D)";
+  const text = QS(); text[0].statement = "Escolha simples, com outra redação";
+  assert.equal(a, b);
+  assert.notEqual(a, kh(key));
+  assert.equal(a, kh(text));
+});

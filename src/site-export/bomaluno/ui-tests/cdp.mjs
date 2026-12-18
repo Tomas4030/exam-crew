@@ -2,7 +2,7 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 
-export const CHROME = ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"].find((p) => fs.existsSync(p));
+export const CHROME = process.env.BA_BROWSER && fs.existsSync(process.env.BA_BROWSER) ? process.env.BA_BROWSER : ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"].find((p) => fs.existsSync(p));
 
 export async function launch(userDir, port = 9333) {
   const args = [`--remote-debugging-port=${port}`, `--user-data-dir=${userDir}`, "--headless=new", "--no-first-run", "--no-default-browser-check",
@@ -64,6 +64,7 @@ export class Tab {
   }
   async type(text) { await this.send("Input.insertText", { text }); }
   async viewport(w, h, mobile) { await this.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!mobile }); }
+  async initScript(source) { await this.send("Page.addScriptToEvaluateOnNewDocument", { source }); }
   async offline(on) { await this.send("Network.emulateNetworkConditions", { offline: on, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); }
   async close() { try { this.ws.close(); await fetch(`http://127.0.0.1:${9333}/json/close/${this.id}`); } catch { /* ignorar */ } }
 }

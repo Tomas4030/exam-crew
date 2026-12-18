@@ -249,3 +249,62 @@ export async function convertImages(files: string[], workers = 4, onDone?: (file
   }));
   return result;
 }
+
+// ---------- sizes (width and height attributes: the browser reserves the room before the image loads) ----------
+const sizeMemo = new Map<string, { width: number; height: number } | null>();
+
+/** Pixel size of a PNG, JPEG, WebP or GIF from its header; null when the file is missing or not one of them. */
+export function imageSize(file: string): { width: number; height: number } | null {
+  let fd: number | undefined;
+  try {
+    fd = fs.openSync(file, "r");
+    const head = Buffer.alloc(64 * 1024);
+    const n = fs.readSync(fd, head, 0, head.length, 0);
+    const b = head.subarray(0, n);
+    const ok = (w: number, h: number) => (w > 0 && h > 0 ? { width: w, height: h } : null);
+    if (b.length >= 24 && b.readUInt32BE(0) === 0x89504e47 && b.toString("latin1", 12, 16) === "IHDR") return ok(b.readUInt32BE(16), b.readUInt32BE(20));
+    if (b.length >= 10 && b.toString("latin1", 0, 3) === "GIF") return ok(b.readUInt16LE(6), b.readUInt16LE(8));
+    if (b.length >= 30 && b.toString("latin1", 0, 4) === "RIFF" && b.toString("latin1", 8, 12) === "WEBP") {
+      const kind = b.toString("latin1", 12, 16);
+      if (kind === "VP8 ") return ok(b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff);
+      if (kind === "VP8L") { const v = b.readUInt32LE(21); return ok((v & 0x3fff) + 1, ((v >> 14) & 0x3fff) + 1); }
+      if (kind === "VP8X") return ok(1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3));
+      return null;
+    }
+    if (b.length >= 4 && b[0] === 0xff && b[1] === 0xd8) {
+      for (let i = 2; i + 9 < b.length;) {
+        if (b[i] !== 0xff) { i++; continue; }
+        const m = b[i + 1];
+        if (m === 0xff) { i++; continue; }
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return ok(b.readUInt16BE(i + 7), b.readUInt16BE(i + 5));
+        if (m === 0xd8 || (m >= 0xd0 && m <= 0xd7) || m === 0x01) { i += 2; continue; }
+        i += 2 + b.readUInt16BE(i + 2);
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    if (fd !== undefined) try { fs.closeSync(fd); } catch { /* ignore */ }
+  }
+}
+
+/**
+ * Size of the image as the site ships it (encodeForSite: at most 850 px wide, 1000 for tables and formulas, never
+ * enlarged), worked out from the original so the page does not depend on whether the WebP is already cached.
+ * Height is rounded as the encoder does, so the aspect ratio is kept to a pixel.
+ */
+export function siteImageSize(file: string): { width: number; height: number } | null {
+  let st: fs.Stats;
+  try { st = fs.statSync(file); } catch { return null; }
+  const k = `${file}|${st.size}|${st.mtimeMs}`;
+  if (sizeMemo.has(k)) return sizeMemo.get(k)!;
+  const s = imageSize(file);
+  let out = s;
+  if (s && /\.(png|jpe?g)$/i.test(file)) {
+    const maxW = TEXTY.test(path.basename(file)) ? S.textMaxWidth : S.maxWidth;
+    if (s.width > maxW) out = { width: maxW, height: Math.max(1, Math.round((s.height * maxW) / s.width)) };
+  }
+  sizeMemo.set(k, out);
+  return out;
+}

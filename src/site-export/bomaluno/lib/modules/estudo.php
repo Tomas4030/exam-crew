@@ -162,6 +162,7 @@ function ba_estudo_subject($subjectId)
             'eval' => isset($it['eval']) ? (string)$it['eval'] : '',
             'group' => isset($it['group']) ? (string)$it['group'] : '',
             'grade' => isset($it['grade']) ? $it['grade'] : null,
+            'anchor' => isset($it['anchor']) ? (string)$it['anchor'] : '',
             'pos' => $pos,
         );
         if (!isset($papers[$file])) {
@@ -336,27 +337,106 @@ function ba_estudo_program_public($prog, $examYear)
 
 function ba_estudo_history($ownerId, $subjectId)
 {
-    $seen = array();
-    foreach (ba_rows('SELECT DISTINCT i.item_id AS item_id FROM ba_attempt_items i JOIN ba_attempts a ON a.id = i.attempt_id
-                      WHERE a.owner_id = ? AND a.subject = ?', array($ownerId, $subjectId)) as $r) {
-        $seen[(string)$r['item_id']] = true;
+    $atts = array();
+    foreach (ba_rows('SELECT id, status, created_at, delivered_at FROM ba_attempts WHERE owner_id = ? AND subject = ?',
+        array($ownerId, $subjectId)) as $a) {
+        $atts[(string)$a['id']] = $a;
     }
-    $events = array();
-    $seq = 0;
-    $rows = ba_rows("SELECT i.item_id AS item_id, i.v AS v, i.verdict AS vd, i.eval AS ev, a.id AS att, a.delivered_at AS at
+    $rows = ba_rows('SELECT i.attempt_id AS attempt_id, i.item_id AS item_id, i.verdict AS verdict, i.eval AS ev
                      FROM ba_attempt_items i JOIN ba_attempts a ON a.id = i.attempt_id
-                     WHERE a.owner_id = ? AND a.subject = ? AND a.status = 'delivered' AND i.verdict IS NOT NULL
-                     ORDER BY a.delivered_at ASC, a.id ASC, i.pos ASC", array($ownerId, $subjectId));
-    foreach ($rows as $r) {
-        $seq++;
-        $events[] = array('seq' => $seq, 'id' => (string)$r['item_id'], 'att' => (string)$r['att'], 'ts' => (int)$r['at'],
-            'day' => ba_estudo_day((int)$r['at']), 'res' => (string)$r['vd'], 'ev' => (string)$r['ev']);
-    }
-    $delivered = (int)ba_val("SELECT COUNT(*) FROM ba_attempts WHERE owner_id = ? AND subject = ? AND status = 'delivered'",
-        array($ownerId, $subjectId));
-    return array('seen' => $seen, 'events' => $events, 'delivered' => $delivered);
+                     WHERE a.owner_id = ? AND a.subject = ?
+                     ORDER BY a.delivered_at ASC, a.id ASC, i.pos ASC', array($ownerId, $subjectId));
+    return ba_estudo_history_build($atts, $rows);
 }
 
+/**
+ * Constrói o histórico a partir de linhas já lidas (uma só passagem). $atts: id => {status, created_at, delivered_at};
+ * $rows: attempt_id, item_id, verdict, ev, por ordem de entrega. Devolve seen (qualquer tentativa), recent (família =>
+ * instante da última tentativa em que apareceu), events (só entregues e corrigidas) e delivered.
+ */
+function ba_estudo_history_build($atts, $rows)
+{
+    $seen = array();
+    $recent = array();
+    $events = array();
+    $seq = 0;
+    $delivered = 0;
+    foreach ($atts as $a) {
+        if ($a['status'] === 'delivered') {
+            $delivered++;
+        }
+    }
+    foreach ($rows as $r) {
+        $id = (string)$r['item_id'];
+        $aid = (string)$r['attempt_id'];
+        $seen[$id] = true;
+        if (!isset($atts[$aid])) {
+            continue;
+        }
+        $a = $atts[$aid];
+        $isDel = $a['status'] === 'delivered';
+        $ts = ($isDel && $a['delivered_at'] !== null) ? (int)$a['delivered_at'] : (int)$a['created_at'];
+        if (!isset($recent[$id]) || $ts > $recent[$id]) {
+            $recent[$id] = $ts;
+        }
+        if ($isDel && $r['verdict'] !== null) {
+            $seq++;
+            $events[] = array('seq' => $seq, 'id' => $id, 'att' => $aid, 'ts' => (int)$a['delivered_at'],
+                'day' => ba_estudo_day((int)$a['delivered_at']), 'res' => (string)$r['verdict'], 'ev' => (string)$r['ev']);
+        }
+    }
+    return array('seen' => $seen, 'events' => $events, 'delivered' => $delivered, 'recent' => $recent);
+}
+
+/** Inteiro de configuração limitado a [min, max]. */
+function ba_estudo_cfg_int($key, $def, $min, $max)
+{
+    $c = ba_config();
+    $v = $def;
+    if (isset($c[$key]) && (is_int($c[$key]) || (is_string($c[$key]) && preg_match('/^[0-9]{1,6}$/', $c[$key])))) {
+        $v = (int)$c[$key];
+    }
+    return max($min, min($max, $v));
+}
+
+/** Máximo de revisões devidas por dia (plan_max_reviews, omissão 6): dias de ausência não acumulam revisões. */
+function ba_estudo_max_reviews()
+{
+    return ba_estudo_cfg_int('plan_max_reviews', 6, 1, 30);
+}
+
+/** Dias em que uma família vista não volta a ser proposta fora das revisões (plan_repeat_days, omissão 7). */
+function ba_estudo_repeat_days()
+{
+    return ba_estudo_cfg_int('plan_repeat_days', 7, 0, 60);
+}
+
+/** Divide as entradas em array(não vistas há mais de plan_repeat_days, vistas há menos). A ordem de cada parte mantém-se. */
+function ba_estudo_split_recent($st, $entries)
+{
+    $cut = $st['now'] - ba_estudo_repeat_days() * 86400;
+    $old = array();
+    $rec = array();
+    foreach ($entries as $e) {
+        $ts = isset($st['hist']['recent'][$e['id']]) ? $st['hist']['recent'][$e['id']] : null;
+        if ($ts !== null && $ts > $cut) {
+            $rec[] = $e;
+        } else {
+            $old[] = $e;
+        }
+    }
+    return array($old, $rec);
+}
+
+/** Minutos estimados de uma lista de entradas: 1,5 por escolha, 5 por resposta escrita (arredondado para cima). */
+function ba_estudo_minutes_for($entries)
+{
+    $m = 0.0;
+    foreach ($entries as $e) {
+        $m += (isset($e['fmt']) && $e['fmt'] === 'escrita') ? 5.0 : 1.5;
+    }
+    return (int)ceil($m);
+}
 /**
  * Estado da revisão. Devolve due[], upcoming[], recovered[] (entradas públicas) e mapas por id.
  * Itens que já não existem ou estão excluídos no catálogo ficam de fora (integridade).
@@ -365,8 +445,24 @@ function ba_estudo_reviews_compute($sd, $hist, $now)
 {
     $days = ba_estudo_review_days();
     $byFam = array();
+    $okFam = array(); // acertos por família e por tema (só famílias utilizáveis): evita percorrer todo o histórico por cada erro
+    $okTopic = array();
     foreach ($hist['events'] as $e) {
         $byFam[$e['id']][] = $e;
+        if ($e['res'] === 'correct') {
+            $okFam[$e['id']][] = $e;
+            if (isset($sd['usable'][$e['id']])) {
+                foreach (array_unique($sd['usable'][$e['id']]['topics']) as $t) {
+                    $okTopic[$t][] = $e;
+                }
+            }
+        }
+    }
+    $topicFams = array(); // temas => nº de famílias utilizáveis
+    foreach ($sd['usable'] as $u) {
+        foreach (array_unique($u['topics']) as $t) {
+            $topicFams[$t] = (isset($topicFams[$t]) ? $topicFams[$t] : 0) + 1;
+        }
     }
     $due = array();
     $upcoming = array();
@@ -386,42 +482,38 @@ function ba_estudo_reviews_compute($sd, $hist, $now)
         }
         $entry = $sd['usable'][$fid];
         $myTopics = array_flip($entry['topics']);
-        $needDiff = false;
-        foreach ($sd['usable'] as $oid => $o) {
-            if ($oid === $fid) {
-                continue;
+        $needDiff = false; // existe outra pergunta utilizável num dos temas desta?
+        foreach ($myTopics as $t => $_) {
+            if (isset($topicFams[$t]) && $topicFams[$t] > 1) {
+                $needDiff = true;
+                break;
             }
-            foreach ($o['topics'] as $t) {
-                if (isset($myTopics[$t])) {
-                    $needDiff = true;
-                    break 2;
+        }
+        // acertos possíveis depois do erro, fora da tentativa do erro (por ordem do histórico)
+        $pool = array();
+        if (isset($okFam[$fid])) {
+            foreach ($okFam[$fid] as $e) {
+                $pool[$e['seq']] = $e;
+            }
+        }
+        foreach ($myTopics as $t => $_) {
+            if (isset($okTopic[$t])) {
+                foreach ($okTopic[$t] as $e) {
+                    $pool[$e['seq']] = $e;
                 }
             }
         }
-        // acertos possíveis depois do erro, fora da tentativa do erro
+        ksort($pool);
         $cands = array();
         $own = array();
-        foreach ($hist['events'] as $e) {
-            if ($e['seq'] <= $w['seq'] || $e['att'] === $w['att'] || $e['res'] !== 'correct') {
+        foreach ($pool as $e) {
+            if ($e['seq'] <= $w['seq'] || $e['att'] === $w['att']) {
                 continue;
             }
             if ($e['id'] === $fid) {
-                $c = array('seq' => $e['seq'], 'att' => $e['att'], 'day' => $e['day'], 'ts' => $e['ts'], 'diff' => false);
-                $cands[] = $c;
+                $cands[] = array('seq' => $e['seq'], 'att' => $e['att'], 'day' => $e['day'], 'ts' => $e['ts'], 'diff' => false);
                 $own[$e['att']] = $e['ts'];
-                continue;
-            }
-            if (!isset($sd['usable'][$e['id']])) {
-                continue;
-            }
-            $shares = false;
-            foreach ($sd['usable'][$e['id']]['topics'] as $t) {
-                if (isset($myTopics[$t])) {
-                    $shares = true;
-                    break;
-                }
-            }
-            if ($shares) {
+            } else {
                 $cands[] = array('seq' => $e['seq'], 'att' => $e['att'], 'day' => $e['day'], 'ts' => $e['ts'], 'diff' => true);
             }
         }
@@ -990,9 +1082,15 @@ function ba_estudo_run($st, $req, $seed)
         foreach ($first as $e) {
             $picked[] = array($e, 'auto');
         }
-        if (count($picked) < $n) {
-            foreach (ba_estudo_variety($st, $sn, $n - count($picked), $seed, $eff) as $e) {
-                $picked[] = array($e, 'auto');
+        if (count($picked) < $n) { // já vistas: primeiro as vistas há mais de plan_repeat_days; as recentes só se faltar
+            $sp = ba_estudo_split_recent($st, $sn);
+            foreach ($sp as $part) {
+                if (count($picked) >= $n) {
+                    break;
+                }
+                foreach (ba_estudo_variety($st, $part, $n - count($picked), $seed, $eff) as $e) {
+                    $picked[] = array($e, 'auto');
+                }
             }
         }
     } elseif ($source === 'erros') {
@@ -1011,11 +1109,13 @@ function ba_estudo_run($st, $req, $seed)
             $picked[] = array($e, 'revisoes');
         }
     } elseif ($source === 'guardadas') {
-        foreach (array_slice(ba_estudo_shuffle($avail, $seed, 'g'), 0, $n) as $e) {
+        $sp = ba_estudo_split_recent($st, $avail); // sem repetir o que viste há menos de plan_repeat_days, se houver alternativas
+        $ordered = array_merge(ba_estudo_shuffle($sp[0], $seed, 'g'), ba_estudo_shuffle($sp[1], $seed, 'g'));
+        foreach (array_slice($ordered, 0, $n) as $e) {
             $picked[] = array($e, 'auto');
         }
     } else { // misto
-        $nRev = (int)round($n * 0.2);
+        $nRev = min((int)round($n * 0.2), ba_estudo_max_reviews()); // dias de ausência não acumulam revisões
         $nDif = (int)round($n * 0.3);
         $used = array();
         $dueAll = ba_estudo_due_sorted($st, $avail);
@@ -1522,92 +1622,15 @@ function ba_estudo_req($subject, $scope, $source, $n, $topics = array())
         'n' => $n, 'years' => null, 'seed' => null);
 }
 
+/**
+ * Recomendação diária. Coerente com o plano (lib/modules/progresso.php): é o primeiro bloco de `plan`, no formato antigo
+ * (kind, label, request, reason, composition, n). Sem blocos: kind «nenhuma».
+ */
 function ba_act_estudo_recommend($ctx)
 {
     $subjectId = ba_in_token($ctx['in'], 'subject');
-    $st = ba_estudo_state($ctx['owner'], $subjectId, $ctx['now']);
-    $sd = $st['sd'];
-    $now = $ctx['now'];
-    $seed = ba_estudo_derive_seed($ctx['owner'], $now);
-    $prog = ba_estudo_program($sd['code'], ba_exam_year($now));
-    $scope = $prog ? 'programa' : 'livre';
-    $finish = function ($fit, $kind, $label, $reason) use ($seed) {
-        $req = ba_estudo_alt_request($fit[0], array('seed' => $seed));
-        return array('kind' => $kind, 'label' => $label, 'request' => $req, 'reason' => $reason,
-            'composition' => $fit[1]['composition'], 'n' => count($fit[1]['items']));
-    };
-
-    // sem histórico: perguntas novas
-    if (!$st['hist']['seen'] && $st['hist']['delivered'] === 0) {
-        $fit = ba_estudo_fit($st, ba_estudo_req($subjectId, $scope, 'novas', 10), $seed);
-        if ($fit) {
-            return $finish($fit, 'novas', 'Perguntas novas',
-                'Perguntas novas: ainda não treinaste esta disciplina, por isso começas com perguntas variadas de vários temas.');
-        }
-        return array('kind' => 'nenhuma', 'label' => '', 'request' => null, 'reason' => 'Ainda não há perguntas disponíveis para esta disciplina.');
-    }
-    // revisões devidas
-    $fit = ba_estudo_fit($st, ba_estudo_req($subjectId, $scope, 'misto', 10), $seed);
-    if ($fit && $fit[1]['composition']['revisoes'] > 0) {
-        $rv = $fit[1]['composition']['revisoes'];
-        $oldest = null;
-        $tc = array();
-        foreach ($st['rev']['due'] as $d) {
-            if ($oldest === null || $d['wrongAt'] < $oldest) {
-                $oldest = $d['wrongAt'];
-            }
-            foreach ($d['topics'] as $t) {
-                $tc[$t['title']] = true;
-            }
-        }
-        $reason = 'Tens ' . ba_estudo_pl($rv, 'pergunta', 'perguntas') . ' para rever';
-        if ($tc) {
-            $names = array_slice(array_keys($tc), 0, 2);
-            $reason .= ' (' . implode(', ', $names) . ')';
-        }
-        if ($oldest !== null && $now - $oldest >= 86400) {
-            $reason .= ', erradas há ' . ba_estudo_pl((int)floor(($now - $oldest) / 86400), 'dia', 'dias');
-        }
-        $reason .= '. ' . $fit[1]['explain'];
-        return $finish($fit, 'revisoes', 'Recuperar erros', $reason);
-    }
-    // erros ainda não devidos: novas sobre os temas com erros
-    if ($fit && $fit[1]['composition']['dificuldades'] > 0 && $st['rev']['upcoming']) {
-        $next = $st['rev']['upcoming'][0]['dueAt'];
-        $reason = 'Os teus erros ainda não estão na data de revisão (a próxima é a ' . ba_estudo_day($next, 'd/m/Y') . '). '
-            . $fit[1]['explain'];
-        return $finish($fit, 'dificuldades', 'Treinar onde erraste', $reason);
-    }
-    // cobertura: tema ainda não treinado
-    $seenTopics = array();
-    foreach ($sd['usable'] as $id => $e) {
-        if (isset($st['hist']['seen'][$id])) {
-            foreach ($e['topics'] as $t) {
-                $seenTopics[$t] = true;
-            }
-        }
-    }
-    $elig = $prog ? array_flip($prog['eligibleTopics']) : null;
-    foreach ($sd['topics'] as $t) {
-        if (isset($seenTopics[$t['id']]) || ($elig !== null && !isset($elig[$t['id']]))) {
-            continue;
-        }
-        $fit2 = ba_estudo_fit($st, ba_estudo_req($subjectId, $scope, 'novas', 5, array($t['id'])), $seed);
-        if ($fit2) {
-            $n2 = count($fit2[1]['items']);
-            return $finish($fit2, 'cobertura', 'Alargar cobertura',
-                'Ainda não treinaste «' . $t['title'] . '». Queres começar com ' . ba_estudo_pl($n2, 'pergunta', 'perguntas') . '?');
-        }
-    }
-    $fit = ba_estudo_fit($st, ba_estudo_req($subjectId, $scope, 'novas', 10), $seed);
-    if ($fit) {
-        return $finish($fit, 'novas', 'Perguntas novas',
-            'Não tens revisões pendentes. ' . $fit[1]['explain']);
-    }
-    return array('kind' => 'nenhuma', 'label' => '', 'request' => null,
-        'reason' => 'Já viste todas as perguntas disponíveis neste âmbito. Podes resolver uma prova anterior ou rever as guardadas.');
+    return ba_plan_recommend($ctx['owner'], $subjectId, $ctx['now']);
 }
-
 // --- simulação -------------------------------------------------------------------------
 
 /**

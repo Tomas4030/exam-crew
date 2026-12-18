@@ -1,10 +1,10 @@
 {
- "when": "2026-12-17T21:14:10.277Z",
+ "when": "2026-12-18T14:35:18.534Z",
  "results": [
   {
    "name": "início: a tentativa fica no fragmento (#a=)",
    "ok": true,
-   "detail": "209b82810a56461f8a995063be0c47d0"
+   "detail": "0de91c2216e4d2e8ce4d2dbf8678ceb9"
   },
   {
    "name": "10 perguntas na navegação",
@@ -44,7 +44,7 @@
   {
    "name": "resultado: «Acertaste X de Y»",
    "ok": true,
-   "detail": "Acertaste 3 de 8"
+   "detail": "Acertaste 1 de 9"
   },
   {
    "name": "save depois da entrega: 409",
@@ -52,7 +52,7 @@
    "detail": "409"
   },
   {
-   "name": "revisão: mesma numeração (10 botões)",
+   "name": "revisão: mesma numeração que na sessão (10 botões)",
    "ok": true,
    "detail": ""
   },
@@ -64,7 +64,7 @@
   {
    "name": "filtro «Só erros» mostra só os erros",
    "ok": true,
-   "detail": "Só erros 5 → 5"
+   "detail": "Só erros 8 → 8"
   },
   {
    "name": "escolha errada: seleção do aluno e a correta em simultâneo",
@@ -84,7 +84,7 @@
   {
    "name": "histórico lista o treino entregue",
    "ok": true,
-   "detail": "História A · Perguntas novas · Entregue | 17/12/2026, 21:08 · 10 perguntas | 3 certas, 5 erradas, 0 em branco, 2 por avaliar"
+   "detail": "História A · Perguntas novas · Entregue | 18/12/2026, 14:28 · 10 perguntas | 1 certa, 8 erradas, 0 em branco, 1 por avaliar"
   },
   {
    "name": "eventos treino_inicio/treino_entregue/revisao_aberta enviados",
@@ -194,7 +194,7 @@
   {
    "name": "alterar a resposta da pergunta 2",
    "ok": true,
-   "detail": "true,false,false,false,false,true,false,false,false,false,true,false,false,false,false → false,true,false,false,false,true,false,false,false,false,true,false,false,false,false"
+   "detail": "true,false,false,false → false,true,false,false"
   },
   {
    "name": "omissões contadas (esperado N-2)",
@@ -254,12 +254,12 @@
   {
    "name": "falha de rede: envio fica pendente com deliverKey guardada",
    "ok": true,
-   "detail": "008a676bc60493e894e75c19bfab31b6"
+   "detail": "951df045e3a15e4d4dfef2d9f5a5439c"
   },
   {
    "name": "repetição usa a MESMA deliverKey",
    "ok": true,
-   "detail": "1 pedido(s) deliver, chaves: 008a676bc60493e894e75c19bfab31b6"
+   "detail": "1 pedido(s) deliver, chaves: 951df045e3a15e4d4dfef2d9f5a5439c"
   },
   {
    "name": "antes de repetir verificou com state",
@@ -319,7 +319,7 @@
   {
    "name": "âmbito: «Programa do exame de 2027», «Programa de 2026 (arquivo)» e «Estudo livre»",
    "ok": true,
-   "detail": "O que queres treinar Programa do exame de 2027 (matéria do programa em vigor) Programa de 2026 (arquivo) (matéria de um programa de arquivo) Estudo livre (toda a matéria desta disciplina) 32 perguntas"
+   "detail": "O que queres treinar Programa do exame de 2027 (matéria do programa em vigor) Programa de 2026 (arquivo) (matéria de um programa de arquivo) Estudo livre (toda a matéria desta disciplina) 82 perguntas"
   },
   {
    "name": "por omissão fica escolhido o programa de 2027",
@@ -334,7 +334,7 @@
   {
    "name": "nota discreta dos itens mistos (mixedPending)",
    "ok": true,
-   "detail": "32 perguntas ficam de fora por misturarem temas do programa de 2027 com temas que não são desse programa. Entram quando os temas forem revistos."
+   "detail": "82 perguntas ficam de fora por misturarem temas do programa de 2027 com temas que não são desse programa. Entram quando os temas forem revistos."
   },
   {
    "name": "sessão mostra «Programa de 2027»",
@@ -424,7 +424,7 @@
   {
    "name": "quadro «Estrutura da prova»: grupos, escolha e melhores 2",
    "ok": true,
-   "detail": "Estrutura da prova Ensaio (estrutura sintética) · Duração 1 min · tolerância 1 min · cotação total 100 pontos · materiais: calculadora gráfica, régua. Grupo I · 4 perguntas · 32 pontos no total Grupo II · 3 perguntas · 60 pontos no total · responde a 2 (contam"
+   "detail": "Estrutura da prova Ensaio (estrutura sintética) · Duração 1 min · tolerância 1 min · cotação total 100 pontos · materiais: calculadora gráfica. Grupo I · 4 perguntas · 40 pontos no total Grupo II · 3 perguntas · 30 pontos no total · responde a 2 (contam as 2 p"
   },
   {
    "name": "cada pergunta mostra o seu grupo",
@@ -449,7 +449,7 @@
   {
    "name": "resultado: «Simulação entregue», pontos de 100 e entrega automática explicada",
    "ok": true,
-   "detail": "FÍSICA E QUÍMICA A · SIMULAÇÃO · PROGRAMA DE 2027 Simulação entregue 40% nas perguntas de correção automática, sem contar as 6 por avaliar. ✓ 2 certas ✗ 3 erradas – 0 em branco ◷ 6 por avaliar (escrita ou papel) Pontos nas perguntas de correção automática: 16 de 44. Pontos: 16 de 100. 56 pontos ainda por avaliar. Avalia as respostas escritas ou em papel (ou volta a avaliar as que marcaste «Não consigo avaliar»): a classificação de 0 a 20 só aparece quando todas estiverem avaliadas. Grupo com escolha (g2, responde a 2): contam pergunta 5, pergunta 6; ignoradas: pergunta 7. Melhores 2: contam pergunta 9, pergunta 10; ignoradas: pergunta 11. A prova foi entregue automaticamente quando o tempo ("
+   "detail": "FÍSICA E QUÍMICA A · SIMULAÇÃO · PROGRAMA DE 2027 Simulação entregue 0% nas perguntas de correção automática, sem contar as 3 por avaliar. ✓ 0 certas ✗ 8 erradas – 0 em branco ◷ 3 por avaliar (escrita ou papel) Pontos nas perguntas de correção automática: 0 de 120. Pontos: 0 de 100. 20 pontos ainda por avaliar. Avalia as respostas escritas ou em papel (ou volta a avaliar as que marcaste «Não consigo avaliar»): a classificação de 0 a 20 só aparece quando todas estiverem avaliadas. Grupo com escolha (g2, responde a 2): contam pergunta 5, pergunta 6; ignoradas: pergunta 7. Melhores 2: contam pergunta 8, pergunta 9; ignoradas: pergunta 10, pergunta 11. A prova foi entregue automaticamente quando"
   },
   {
    "name": "pendentes: sem classificação 0–20 e explicação",
@@ -459,7 +459,7 @@
   {
    "name": "escolha e melhores N aplicados no resultado",
    "ok": true,
-   "detail": " pergunta 5, pergunta 6; ignoradas: pergunta 7. Melhores 2: contam pergunta 9, pergunta 10; ignoradas: pergunta 11. A prova foi entregue automaticamente quando o tempo (com a tolerância) terminou, com as respostas que estavam guardadas. Tempo: 2:00. Rever as respostas Rever os 3 erros Avaliar as 6 por avaliar Outro treino O meu histórico · Guardar e continuar noutro dispositivo"
+   "detail": " pergunta 6; ignoradas: pergunta 7. Melhores 2: contam pergunta 8, pergunta 9; ignoradas: pergunta 10, pergunta 11. A prova foi entregue automaticamente quando o tempo (com a tolerância) terminou, com as respostas que estavam guardadas. Tempo: 2:00. Rever as respostas Rever os 8 erros Avaliar as 3 por avaliar Outro treino O meu histórico · Guardar e continuar noutro dispositivo"
   },
   {
    "name": "API: gravar depois do prazo → 409 tempo_esgotado",
@@ -474,12 +474,12 @@
   {
    "name": "API: entrega manual em branco sem pendentes",
    "ok": true,
-   "detail": "{\"earned\":0,\"max\":100,\"pendingPoints\":0,\"chooseApplied\":[{\"group\":\"g2\",\"choose\":2,\"counted\":[],\"ignored\":[]}],\"bestOfApplied\":{\"count\":2,\"counted\":[\"c2\",\"c3\"],\""
+   "detail": "{\"earned\":0,\"max\":100,\"pendingPoints\":0,\"chooseApplied\":[{\"group\":\"g2\",\"choose\":2,\"counted\":[],\"ignored\":[]}],\"bestOfApplied\":{\"count\":2,\"counted\":[\"c1\",\"c2\"],\""
   },
   {
    "name": "sem pendentes: «Classificação: … (de 0 a 20)»",
    "ok": true,
-   "detail": "FÍSICA E QUÍMICA A · SIMULAÇÃO · PROGRAMA DE 2027 Simulação entregue 0% nas perguntas de correção automática. ✓ 0 certas ✗ 0 erradas – 11 em branco Pontos nas perguntas de correção automática: 0 de 44. Pontos: 0 de 100. Classificação: 0 (de"
+   "detail": "FÍSICA E QUÍMICA A · SIMULAÇÃO · PROGRAMA DE 2027 Simulação entregue 0% nas perguntas de correção automática. ✓ 0 certas ✗ 0 erradas – 11 em branco Pontos nas perguntas de correção automática: 0 de 120. Pontos: 0 de 100. Classificação: 0 (d"
   },
   {
    "name": "no prazo, sem ligação: mensagem de entrega automática pendente",
@@ -492,14 +492,14 @@
    "detail": ""
   },
   {
-   "name": "a entrega automática é assinalada no resultado (com 409 a gravar se a gravação tardia chegou primeiro: 1)",
+   "name": "a entrega automática é assinalada no resultado (com 409 a gravar se a gravação tardia chegou primeiro: 0)",
    "ok": true,
    "detail": ""
   },
   {
    "name": "chave com dono: ba1:v<visitante>:att:<id>",
    "ok": true,
-   "detail": "ba1:va2afb475d6c8:att:8628f4aab968ac8040c7c5dc3e878834"
+   "detail": "ba1:v9145002461ab:att:4f77b9093188f39db80a09a46411b807"
   },
   {
    "name": "registo local com savedAt/expiresAt a 90 dias",
@@ -532,7 +532,7 @@
    "detail": ""
   },
   {
-   "name": "chaves antigas migradas para o dono (com prazo de 90 dias) e apagadas",
+   "name": "chaves antigas migradas para o dono (registo sem data: dateUnknown, prazo curto de 7 dias, nunca 90 novos) e apagadas",
    "ok": true,
    "detail": ""
   },
@@ -544,7 +544,7 @@
   {
    "name": "com sessão iniciada o texto fica sob a chave da conta (ba1:u<id>:att:…)",
    "ok": true,
-   "detail": "ba1:uba2165ef7cdd23f77aeac52b7837c675:att:4d37458b55ffd57638fdd98a6484b1d1"
+   "detail": "ba1:u9655eda03a64aa93f7920a0fa04e042b:att:646e4075c55eed91a6e0a415b0923e96"
   },
   {
    "name": "«Terminar sessão» apaga o texto local dessa conta",
@@ -574,7 +574,7 @@
   {
    "name": "filtro com os quatro níveis e contagens",
    "ok": true,
-   "detail": "Dificuldade (segundo os outros alunos) Fácil (15) Intermédia (15) Difícil (15) Muito difícil (15) Só entram as perguntas com pelo menos 50 alunos; 299 ainda não têm nível."
+   "detail": "Dificuldade (segundo os outros alunos) Fácil (12) Intermédia (14) Difícil (12) Muito difícil (13) Só entram as perguntas com pelo menos 50 alunos; 1087 ainda não têm nível."
   },
   {
    "name": "níveis ativos com estatísticas e «Difíceis para a comunidade» ativo com contagem",
@@ -589,7 +589,7 @@
   {
    "name": "revisão: «X % acertaram à primeira (N alunos)» e o nível",
    "ok": true,
-   "detail": "Muito difícil: 10 % acertaram à primeira (100 alunos)"
+   "detail": "Difícil: 38 % acertaram à primeira (60 alunos)"
   },
   {
    "name": "«Difíceis para a comunidade»: pedido com source dificeis e sessão aberta",
@@ -649,12 +649,12 @@
   {
    "name": "antes: o estado de revisões foi lido",
    "ok": true,
-   "detail": "[{\"ok\":true,\"due\":[],\"upcoming\":[{\"itemId\":\"baarc7jwpt\",\"v\":1,\"fmt\":\"escolha\",\"topics\":[{\"id\":\"fisic"
+   "detail": "[{\"ok\":true,\"due\":[],\"upcoming\":[{\"itemId\":\"bafi45xe4m\",\"v\":1,\"fmt\":\"escolha\",\"topics\":[{\"id\":\"fisic"
   },
   {
    "name": "a revisão aponta para a página pública da pergunta",
    "ok": true,
-   "detail": "http://127.0.0.1:8795/exercicios/11-ano/fisica-e-quimica-a/2020-epoca-especial/#pergunta-5"
+   "detail": "http://127.0.0.1:8795/exercicios/11-ano/fisica-e-quimica-a/2017-1-fase/#pergunta-22"
   },
   {
    "name": "rever no treino não altera revisões nem contadores",
@@ -672,6 +672,446 @@
    "detail": ""
   },
   {
+   "name": "1a · data própria: savedAt mantido e expiresAt = savedAt + 90 dias (restam ~60 dias, não 90 novos)",
+   "ok": true,
+   "detail": "{\"s\":-2592000,\"e\":5184000}"
+  },
+  {
+   "name": "1a · as chaves antigas sem dono desapareceram",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "1b · data própria com mais de 90 dias: o registo expirado é apagado, nunca restaurado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "2a · sem data: dateUnknown e prazo curto (≈ 7 dias), não 90",
+   "ok": true,
+   "detail": "{\"u\":true,\"e\":604799}"
+  },
+  {
+   "name": "2a · sem data: o savedAt não é «agora» (não se inventa data)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "2b · sem data e passados 8 dias: o registo expirou e é apagado no arranque",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "2c · (a +85 dias) migrado sem data com prazo curto",
+   "ok": true,
+   "detail": "604799"
+  },
+  {
+   "name": "2c · primeira abertura: expiresAt = min(prazo curto, lastActivity do servidor + 90 dias)",
+   "ok": true,
+   "detail": "{\"e\":1805380458,\"cap\":1805380458}"
+  },
+  {
+   "name": "3a · um registo já migrado nunca volta a ser migrado: o prazo não se renova e a chave antiga é apagada",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "name": "3b · abrir, consultar e sincronizar (3 dias depois) não prolongam o prazo",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "name": "3c · só uma alteração real de resposta renova: savedAt = agora, expiresAt = agora + 90 dias, sem dateUnknown",
+   "ok": true,
+   "detail": "{\"s\":0}"
+  },
+  {
+   "name": "a meio da sessão sem ligação: aviso «Sem ligação: guardado neste dispositivo»",
+   "ok": true,
+   "detail": "Sem ligação: guardado neste dispositivo"
+  },
+  {
+   "name": "a resposta 2 fica pendente no dispositivo (dirty) enquanto não há ligação",
+   "ok": true,
+   "detail": "{\"dirty\":true,\"has\":true}"
+  },
+  {
+   "name": "a sessão continua utilizável sem ligação (a pergunta 3 abre)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "durante a falha o servidor não é alcançável",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "com a ligação de volta as respostas chegam ao servidor (1 e 2)",
+   "ok": true,
+   "detail": "1,2"
+  },
+  {
+   "name": "entrega sem ligação: pendente, com a deliverKey guardada, e a mensagem diz que nada se perde",
+   "ok": true,
+   "detail": "0e96a22eaa69232f1ccea8bb21a8ef62"
+  },
+  {
+   "name": "o servidor entregou a prova (primeira entrega, resposta perdida no cliente)",
+   "ok": true,
+   "detail": "{\"ok\":true,\"attempt\":\"f2f7d724d8720702fd5eed3612e90f08\",\"status\":\"delivered\",\"deliveredAt\":1797604472,\"duration\":2,\"cata"
+  },
+  {
+   "name": "antes de repetir a entrega confirma o estado (state) e só depois envia deliver",
+   "ok": true,
+   "detail": "state > deliver > event > review > signup > recommend > event"
+  },
+  {
+   "name": "a repetição usa a mesma deliverKey",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "mesma entrega, mesmo resultado: contagens iguais às da primeira resposta e resultado visível",
+   "ok": true,
+   "detail": "{\"correct\":1,\"wrong\":4,\"blank\":0,\"pending\":0,\"paper\":0}"
+  },
+  {
+   "name": "o servidor tem uma só entrega desta tentativa",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "o pendente local desapareceu depois de entregue",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sem ligação: a alteração da pergunta 1 fica por enviar no dispositivo",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "o outro separador entregou (entrega própria: a resposta não traz ownDelivery:false)",
+   "ok": true,
+   "detail": "{\"ok\":true,\"attempt\":\"05295aee7db1f8072f9a04920a870240\",\"status\":\"delivered\",\"deliveredAt\":179760447"
+  },
+  {
+   "name": "com a ligação de volta: aviso «já foi entregue» (noutro separador), não o resultado como se fosse a entrega deste",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "o pedido de entrega deste separador seguiu com a sua chave e foi recusado como entrega própria",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "o texto local da alteração não enviada não é apagado sem aviso",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "o servidor tem uma só entrega desta tentativa",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "depois de recarregar: resultado com a nota «alterações … não contam neste resultado»",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "no mesmo navegador, o outro separador também avisa (o texto por enviar está neste dispositivo)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sem alterações locais por enviar: resultado sem a nota",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "durante a sessão não há convite nem publicidade",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "o convite aparece depois do resultado e da recomendação",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "mensagem curta, sem nota nem percentagens nem travessões",
+   "ok": true,
+   "detail": "Queres praticar este tema com um professor?"
+  },
+  {
+   "name": "o URL só leva os parâmetros de campanha da configuração e a origem",
+   "ok": true,
+   "detail": "origem,utm_campaign,utm_medium,utm_source"
+  },
+  {
+   "name": "o URL não leva tema, tentativa, nota nem respostas",
+   "ok": true,
+   "detail": "?utm_source=bomaluno&utm_medium=treino&utm_campaign=resultado&origem=resultado"
+  },
+  {
+   "name": "o pedido da configuração leva só a origem (sem disciplina)",
+   "ok": true,
+   "detail": "a=signup&origin=resultado"
+  },
+  {
+   "name": "a ligação é secundária e normal: sem janelas novas",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "o clique é medido pela ação existente (inscricao_clique)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "o convite visto é medido (inscricao_vista), sem dados do aluno no evento",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "com Global Privacy Control nada é medido",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "desempenho baixo: «Queres praticar este tema com um professor?»",
+   "ok": true,
+   "detail": "Queres praticar este tema com um professor?"
+  },
+  {
+   "name": "bom desempenho: «Queres trabalhar perguntas de desenvolvimento com um professor?»",
+   "ok": true,
+   "detail": "Queres trabalhar perguntas de desenvolvimento com um professor?"
+  },
+  {
+   "name": "«Não mostrar mais» retira o convite",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "a escolha fica guardada no dispositivo",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "recarregar o resultado: o convite não volta",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "nada fica bloqueado: o resultado e a revisão continuam acessíveis",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sessão (gancho definido mas sem configuração): nenhum espaço publicitário",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sem configuração (ads desligado por omissão): nem no resultado, mesmo com o gancho definido",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sem configuração: nem no histórico",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "ligado + gancho: espaço no histórico com altura fixa de 200 px e conteúdo carregado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "o espaço tem rótulo «Publicidade» (texto) e região com nome",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "o gancho recebe só (elemento, nome do espaço)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "progresso: espaço com 180 px e conteúdo carregado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "anúncio lento: espaço reservado antes de carregar e nada se desloca quando chega (altura, posição e página iguais)",
+   "ok": true,
+   "detail": "[{\"h\":180,\"sh\":5367,\"top\":4584.296875,\"filled\":false},{\"h\":180,\"sh\":5367,\"top\":4584.296875}]"
+  },
+  {
+   "name": "anúncio ausente (sem gancho): o espaço é omitido, sem buraco",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "anúncio que nunca chega: o espaço mantém a altura fixa (nada se desloca)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "na sessão (configuração ligada e gancho definido): nenhum espaço e o gancho nunca é chamado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "resultado: espaço de 250 px, depois de todo o conteúdo, com anúncio carregado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "revisão: sem publicidade",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sem largura (280 px): o espaço é omitido",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "resultado: «Correção retificada a 10-12-2026», 2 perguntas, antes e agora",
+   "ok": true,
+   "detail": "Correção retificada a 10-12-2026. 2 perguntas mudaram de resultado. Antes: 2 de 5. Agora: 2 de 4. O resultado foi atualizado."
+  },
+  {
+   "name": "anulada pela retificação: «1 pergunta anulada pela retificação, não conta»",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "revisão: «A correção desta pergunta foi retificada a 10-12-2026. A tua resposta passou de errada a certa. O resultado foi atualizado.»",
+   "ok": true,
+   "detail": "A correção desta pergunta foi retificada a 10-12-2026. A tua resposta passou de errada a certa. O resultado foi atualizado."
+  },
+  {
+   "name": "revisão: pergunta anulada explica que deixou de contar, com texto e símbolo",
+   "ok": true,
+   "detail": "A correção desta pergunta foi retificada a 10-12-2026. A pergunta foi anulada e deixou de contar. O resultado foi atualizado."
+  },
+  {
+   "name": "histórico: «Retificada a 10-12-2026» com o número de perguntas",
+   "ok": true,
+   "detail": "Retificada a 10-12-2026. 2 perguntas mudaram de resultado. O resultado foi atualizado."
+  },
+  {
+   "name": "sem retificação: nenhum aviso (API real)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "recomendação «continuar» (sem request): ligação «Continuar o treino» para #a=<id>",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "página da disciplina: «Plano de hoje» abaixo do botão principal, com blocos e minutos",
+   "ok": true,
+   "detail": "Plano de hoje Cerca de 25 minutos. Podes fazer só o primeiro bloco. Perguntas novas Perguntas novas: ainda não treinaste esta disciplina, por isso começas com perguntas variadas de vários temas. 8 per"
+  },
+  {
+   "name": "o botão principal continua antes do plano e a começar num clique",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "ligação «O meu progresso»",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "um clique num bloco do plano abre o treino",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "o pedido é o do bloco (disciplina, ano do programa e origem)",
+   "ok": true,
+   "detail": "{\"subject\":\"11-fisica-e-quimica-a\",\"scope\":\"programa\",\"topics\":[],\"fmt\":\"ambos\",\"source\":\"novas\",\"n\":8,\"seed\":1627278176,\"year\":2027}"
+  },
+  {
+   "name": "progresso sem dados: «ainda sem dados» (não zero enganador), cobertura com denominadores",
+   "ok": true,
+   "detail": "FÍSICA E QUÍMICA A · PROGRAMA DO EXAME DE 2027 O meu progresso Ainda sem dados: precisas de entregar pelo menos um treino nesta disciplina. Os números abaixo fi"
+  },
+  {
+   "name": "pontos fortes e fracos: «ainda sem dados suficientes»",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sem probabilidade de aprovação nem médias entre disciplinas",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "progresso com 1 treino: entregue 1, resultado listado com «Rever», temas vistos",
+   "ok": true,
+   "detail": "FÍSICA E QUÍMICA A · PROGRAMA DO EXAME DE 2027 O meu progresso Treinos entregues 1 de 1 iniciados Perguntas respondidas 6 Certas à primeira 2 de 6 (33 %) Corrigidas automaticamente 6 Cobertura por tem"
+  },
+  {
+   "name": "cada tema com perguntas tem «Treinar este tema» (ligação por teclado)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "progresso (C17 simulado): totais com denominadores, tema fraco com «porquê»",
+   "ok": true,
+   "detail": "FÍSICA E QUÍMICA A · PROGRAMA DO EXAME DE 2027 O meu progresso Treinos entregues 4 de 5 iniciados Perguntas respondidas 40 Certas à primeira 20 de 36 (56 %) Corrigidas automaticamente 36 Por avaliar (escrita ou papel) 2 Simulações 1 Cobertura por tema 1 de 1 temas com perguntas já vistas. Tema de en"
+  },
+  {
+   "name": "pontos fracos listam o tema; fortes dizem «ainda sem dados suficientes»",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "resultados: classificação 0 a 20, pontos e «retificado»",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "mais falhadas por mim: vezes, recuperada ou não, «Treinar outras deste tema»",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "mais falhadas pela comunidade e comparação (com dados)",
+   "ok": true,
+   "detail": "ltima a 21 de setembro de 2026 · ✗ ainda por recuperar Ver a pergunta Treinar outras deste tema As mais falhadas pela comunidade Pergunta 3.2 Muito difícil: 18 % acertaram à primeira (74 alunos) Comparação com a comunidade Nas 8 perguntas com dados da comunidade, acertaste 50 % à primeira. A média da comunidade nessas perguntas é 61 %. Dados só deste dispositivo. Voltar ao treino de Física e Química A O meu histórico"
+  },
+  {
+   "name": "o estado do tema tem símbolo e texto (não só cor)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sem dados da comunidade: sem secção da comunidade nem comparação, só a nota do servidor",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sem plano (API em falta): sem «Plano de hoje» e o botão principal começa o treino",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "plano vazio: explica porquê (skipped) sem inventar matéria",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "rede: o app só pede 127.0.0.1 (e o CDN do MathJax)",
    "ok": true,
    "detail": "127.0.0.1:8795, cdn.jsdelivr.net, www.googletagmanager.com, pagead2.googlesyndication.com"
@@ -682,5 +1122,6 @@
    "detail": "[]"
   }
  ],
- "consoleIgnored": 241
+ "consoleIgnored": 459,
+ "skipped": []
 }

@@ -195,7 +195,8 @@ ba_test('comunidade · estatísticas: escondidas com 49, visíveis com 50; sem a
     ba_eq($t->ok($t->get('stats', array('subject' => '12-matematica-a')))['items'], array(), 'repetir não passa de 49');
     // o 50.º
     ba_participant_50($t);
-}, array());
+}, array('config' => array('stats_qualify' => array('visitor_distinct_days' => 1, 'min_seconds_per_item' => 0))));
+// (as regras contra visitantes artificiais, C15, estão desligadas aqui: cada «aluno» é um visitante de um só dia e instantâneo; testadas em 74)
 
 function ba_participant_50($t)
 {
@@ -206,7 +207,7 @@ function ba_participant_50($t)
     ba_eq($s['items'][1]['id'], 'baFX0002');
     $a = $s['items'][0];
     ba_eq($a['participants'], 50);
-    ba_eq($a['level'], 'facil', '40 de 50 = 0,8');
+    ba_eq($a['level'], 'intermedia', '40 de 50 = 0,8 em bruto, mas o nível usa a taxa suavizada 0,733 (C15)');
     ba_eq($s['items'][1]['level'], 'muito_dificil');
     // área = (40 + 0) / 100 = 0.4 ; 0001: (40 + 10*0.4)/60 = 0.7333 ; 0002: (0 + 4)/60 = 0.0667
     ba_eq($a['rate'], 0.733, 'suavização (acertos + k·área)/(n + k)');
@@ -233,7 +234,7 @@ ba_test('comunidade · estatísticas: o mínimo é configurável e a autoavalia�
     ba_eq(count($s['items']), 2);
     ba_assert(strpos(json_encode($s), 'baFX0008') === false, 'autoavaliação excluída');
     ba_eq($s['min'], 3);
-}, array('config' => array('community_min' => 3, 'stats_min_participants' => 3)));
+}, array('config' => array('community_min' => 3, 'stats_min_participants' => 3, 'stats_qualify' => array('visitor_distinct_days' => 1, 'min_seconds_per_item' => 0))));
 
 ba_test('comunidade · inscrição: desligada por omissão; ligada só com parâmetros fixos + disciplina + origem', function ($t) {
     $r = $t->ok($t->get('signup', array('origin' => 'resultado')));
@@ -321,3 +322,27 @@ ba_test('comunidade · contadores agregados: desligados não guardam; ligados co
     }));
     ba_eq($found, array(array('day' => '2027-01-02', 'name' => 'inscricao_confirmada', 'subject' => '12-portugues', 'hits' => 2)));
 }, array());
+
+ba_test('comunidade · publicidade: desligada por omissão; com ads ligada, a resposta de signup traz os espaços (mesmo com a inscrição desligada)', function ($t) {
+    $r = $t->ok($t->get('signup', array('origin' => 'resultado')));
+    ba_eq($r['ads'], array('enabled' => false, 'slots' => array()), 'desligada por omissão, sem espaços');
+    ba_tc_cfg($t, array('ads' => array('enabled' => true, 'slots' => array('resultado' => array('height' => 280), 'historico' => array('height' => 5000),
+        'sessao' => array('height' => 250), 'progresso' => 'x'))));
+    $r = $t->ok($t->get('signup', array('origin' => 'resultado')));
+    ba_eq($r['enabled'], false, 'a inscrição continua desligada');
+    ba_eq($r['ads'], array('enabled' => true, 'slots' => array('resultado' => array('height' => 280), 'historico' => array('height' => 600))),
+        'só os espaços permitidos (nunca a sessão), altura limitada a 90–600');
+});
+
+ba_test('comunidade · convite visto: conta 1 por sessão e dia, como o clique; a taxa de cliques fica medível', function ($t) {
+    ba_tc_cfg($t, array('metrics_enabled' => true));
+    $v1 = $t->visitor();
+    $v2 = $t->visitor();
+    for ($i = 0; $i < 3; $i++) {
+        $t->ok($t->post('event', array('name' => 'inscricao_vista', 'subject' => '12-matematica-a'), $v1));
+    }
+    $t->ok($t->post('event', array('name' => 'inscricao_vista', 'subject' => '12-matematica-a'), $v2));
+    $t->ok($t->post('event', array('name' => 'inscricao_clique', 'subject' => '12-matematica-a'), $v2));
+    ba_eq($t->count("SELECT SUM(hits) FROM ba_event_daily WHERE name = 'inscricao_vista'"), 2, 'visto repetido conta 1 por sessão');
+    ba_eq($t->count("SELECT SUM(hits) FROM ba_event_daily WHERE name = 'inscricao_clique'"), 1, 'o visto não consome o clique da mesma sessão');
+});

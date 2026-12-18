@@ -295,6 +295,9 @@ ba_test('isolamento entre pedidos: entrega concorrente simulada não duplica', f
     $a = $t->deliver($v, $s['attempt'], 'concorrente-01');
     ba_db_reset();
     $b = $t->deliver($v, $s['attempt'], 'concorrente-02');
+    // a segunda entrega (outra chave) recebe o mesmo resultado, marcado como não sendo a sua
+    ba_assert(!isset($a[1]['ownDelivery']) && isset($b[1]['ownDelivery']) && $b[1]['ownDelivery'] === false, 'só a entrega que venceu é própria');
+    unset($b[1]['ownDelivery']);
     ba_eq($a[1], $b[1]);
     ba_eq($t->count("SELECT COUNT(*) FROM ba_attempts WHERE status = 'delivered'"), 1);
 });

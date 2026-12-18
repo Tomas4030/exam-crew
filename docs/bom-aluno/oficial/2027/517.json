@@ -1,0 +1,305 @@
+{
+  "esquema": "bom-aluno/oficial/1",
+  "estado": "proposta_nao_aprovada",
+  "aviso": "Proposta com evidência dos documentos oficiais. Nada aqui está aprovado: só entra no ExamCrew como mapeamento_em_revisao (scripts/bom-aluno/oficial-importar.mjs) e a validação é decisão do responsável.",
+  "ano": 2027,
+  "codigo": "517",
+  "prova": {
+    "nome": "Francês",
+    "anoEscolaridade": "11.º",
+    "taxonomiaDoCatalogo": "Francês",
+    "codigoNoCatalogo": "517"
+  },
+  "fontes": [
+    {
+      "papel": "informacao_prova",
+      "url": "https://eduqa.pt/wp-content/uploads/2026/11/IP-EX-Linguas-estrangeiras-2027.pdf",
+      "entidade": "EduQA",
+      "ano": 2027,
+      "codigo": [
+        "501",
+        "517",
+        "547",
+        "550",
+        "847",
+        "848",
+        "849"
+      ],
+      "dataPublicacao": {
+        "texto": "Novembro de 2026",
+        "valor": "2026-11",
+        "pagina": 3,
+        "excerto": "Novembro de 2026",
+        "nota": "Mês indicado no rodapé do documento; o dia não consta. Não é a data de modificação do ficheiro no servidor."
+      },
+      "dataConsulta": "2026-12-18",
+      "sha256": "2a3191889deff548b5efeecf060c1e07d7f7fdc92a91bb6adf4bca0ba0f0f783",
+      "bytes": 225620,
+      "paginas": 3,
+      "cabecalhosHttp": {
+        "lastModified": "Fri, 06 Nov 2026 11:52:51 GMT",
+        "etag": "\"6aedbf93-37154\""
+      }
+    },
+    {
+      "papel": "informacao_prova_geral",
+      "url": "https://eduqa.pt/wp-content/uploads/2026/12/IP-Geral-2027.pdf",
+      "entidade": "EduQA",
+      "ano": 2027,
+      "codigo": "geral",
+      "dataPublicacao": {
+        "texto": "Novembro de 2026",
+        "valor": "2026-11",
+        "pagina": 3,
+        "excerto": "Novembro de 2026",
+        "nota": "Mês indicado no rodapé; o ficheiro foi modificado no servidor mais tarde (ver cabeçalhos HTTP)."
+      },
+      "dataConsulta": "2026-12-18",
+      "sha256": "ba1ce7f81850d2bc4dd669d94a99b4752b67d159d36eaa9219e7d7777ab7bbf7",
+      "bytes": 202934,
+      "paginas": 3,
+      "cabecalhosHttp": {
+        "lastModified": "Wed, 09 Dec 2026 15:27:00 GMT",
+        "etag": "\"6b197344-318b6\""
+      }
+    }
+  ],
+  "documentoEncontrado": true,
+  "retificacoes": {
+    "estado": "nenhuma detetada em 2026-12-18",
+    "nota": "A descoberta real (EduQA: página inicial, sitemaps e anotações do IP-Geral) não encontrou ligações a retificações."
+  },
+  "elegibilidade": [
+    {
+      "tipo": "regra",
+      "texto": "Provas centradas nas competências comunicativa, intercultural e estratégica.",
+      "pagina": 1,
+      "excerto": "centram-se nas competências comunicativa, intercultural e estratégica."
+    },
+    {
+      "tipo": "referencia",
+      "texto": "Aprendizagens Essenciais (10.º e 11.º anos) e QECR; Mandarim: Orientações Curriculares.",
+      "pagina": 1,
+      "excerto": "As disciplinas de Alemão, Espanhol, Francês, Inglês e Italiano têm também por referência as"
+    },
+    {
+      "tipo": "regra",
+      "texto": "São avaliadas a compreensão do oral, o uso da língua, a leitura, a interação ou mediação e produção escritas, e a interação e produção orais.",
+      "pagina": 1,
+      "excerto": "o uso da língua, a leitura, a interação ou mediação e produção escritas, e a interação e produção orais."
+    }
+  ],
+  "correspondencia": {
+    "criterio": "O documento diz que as provas se centram nas competências comunicativa, intercultural e estratégica (AE do 10.º e 11.º anos): propõem-se os tópicos dessas competências no catálogo da língua.",
+    "temasElegiveis": [
+      {
+        "id": "frances.11.competencia-comunicativa.compreensao-oral",
+        "titulo": "Compreensão oral",
+        "tema": "Competência Comunicativa",
+        "anoCurricular": "11",
+        "porque": "Competência «Comunicativa» (11.º ano): o documento diz que as provas se centram nas competências comunicativa, intercultural e estratégica.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "centram-se nas competências comunicativa, intercultural e estratégica."
+          }
+        ]
+      },
+      {
+        "id": "frances.11.competencia-comunicativa.compreensao-escrita",
+        "titulo": "Compreensão escrita",
+        "tema": "Competência Comunicativa",
+        "anoCurricular": "11",
+        "porque": "Competência «Comunicativa» (11.º ano): o documento diz que as provas se centram nas competências comunicativa, intercultural e estratégica.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "centram-se nas competências comunicativa, intercultural e estratégica."
+          }
+        ]
+      },
+      {
+        "id": "frances.11.competencia-comunicativa.interacao-oral",
+        "titulo": "Interação oral",
+        "tema": "Competência Comunicativa",
+        "anoCurricular": "11",
+        "porque": "Competência «Comunicativa» (11.º ano): o documento diz que as provas se centram nas competências comunicativa, intercultural e estratégica.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "centram-se nas competências comunicativa, intercultural e estratégica."
+          }
+        ]
+      },
+      {
+        "id": "frances.11.competencia-comunicativa.interacao-escrita",
+        "titulo": "Interação escrita",
+        "tema": "Competência Comunicativa",
+        "anoCurricular": "11",
+        "porque": "Competência «Comunicativa» (11.º ano): o documento diz que as provas se centram nas competências comunicativa, intercultural e estratégica.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "centram-se nas competências comunicativa, intercultural e estratégica."
+          }
+        ]
+      },
+      {
+        "id": "frances.11.competencia-comunicativa.producao-escrita",
+        "titulo": "Produção escrita",
+        "tema": "Competência Comunicativa",
+        "anoCurricular": "11",
+        "porque": "Competência «Comunicativa» (11.º ano): o documento diz que as provas se centram nas competências comunicativa, intercultural e estratégica.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "centram-se nas competências comunicativa, intercultural e estratégica."
+          }
+        ]
+      },
+      {
+        "id": "frances.11.competencia-intercultural.mediacao-e-dialogo-interculturais",
+        "titulo": "Mediação e diálogo interculturais",
+        "tema": "Competência Intercultural",
+        "anoCurricular": "11",
+        "porque": "Competência «Intercultural» (11.º ano): o documento diz que as provas se centram nas competências comunicativa, intercultural e estratégica.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "centram-se nas competências comunicativa, intercultural e estratégica."
+          }
+        ]
+      },
+      {
+        "id": "frances.11.competencia-estrategica.gestao-da-aprendizagem-e-da-comunicacao",
+        "titulo": "Gestão da aprendizagem e da comunicação",
+        "tema": "Competência Estratégica",
+        "anoCurricular": "11",
+        "porque": "Competência «Estratégica» (11.º ano): o documento diz que as provas se centram nas competências comunicativa, intercultural e estratégica.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "centram-se nas competências comunicativa, intercultural e estratégica."
+          }
+        ]
+      }
+    ],
+    "temasExcluidos": [],
+    "temasSemDecisao": [],
+    "duvidas": [
+      "Documento comum às provas 501, 547, 847, 517, 550, 848 e 849.",
+      "Prova em dois momentos: componente escrita (160 pontos; 105 minutos mais 30 de tolerância; compreensão do oral nos primeiros 20 minutos) e componente oral (40 pontos; máximo 15 minutos). Uma simulação digital só cobriria a escrita.",
+      "O documento tem quadros de palavras/caracteres por língua; não foram transcritos por a leitura automática do quadro ser ambígua. Consultar o PDF (pp. 2 e 3).",
+      "A taxonomia de Francês do catálogo só tem tópicos do 11.º ano, e o documento refere as AE do 10.º e 11.º anos."
+    ]
+  },
+  "estrutura": {
+    "descricaoNoDocumento": [
+      {
+        "o_que": "Dois momentos",
+        "pagina": 1,
+        "excerto": "As provas são realizadas em dois momentos distintos."
+      },
+      {
+        "o_que": "Cotação por componente",
+        "pagina": 2,
+        "excerto": "considerando-se 160 pontos para a componente escrita e 40 pontos para a componente oral."
+      },
+      {
+        "o_que": "Tipos de item da componente escrita",
+        "pagina": 2,
+        "excerto": "A componente escrita das provas inclui itens de seleção (por exemplo, escolha múltipla) e itens de construção (por exemplo, resposta restrita)."
+      },
+      {
+        "o_que": "Componente oral",
+        "pagina": 3,
+        "excerto": "A avaliação da interação e produção orais tem a duração máxima de 15 minutos."
+      }
+    ],
+    "gruposEItens": {
+      "estado": "em falta",
+      "motivo": "O documento não indica grupos, número de itens nem tipologia por item; só descreve os tipos de itens e a cotação total."
+    },
+    "cotacoesPorItem": {
+      "estado": "em falta",
+      "motivo": "O documento só dá a cotação total da prova. As cotações por item não constam (a regra geral só diz que a maior cotação é igual ou menor do que o dobro da menor: IP-Geral, p. 2)."
+    },
+    "escolhaDeAlternativas": null,
+    "melhoresN": {
+      "estado": "regra geral sem número",
+      "o_que_diz_a_regra_geral": "Em cada exame há itens de contabilização obrigatória e itens a que o aluno também responde, contando só os de melhor pontuação, num número por prova a divulgar.",
+      "referencia": [
+        {
+          "pagina": 3,
+          "excerto": "um conjunto de itens cuja resposta é obrigatoriamente contabilizada para a classificação final"
+        },
+        {
+          "pagina": 3,
+          "excerto": "num número a estabelecer de acordo com a especificidade de cada prova e a divulgar oportunamente"
+        }
+      ],
+      "numeroParaEstaProva": null
+    },
+    "cotacaoTotal": {
+      "pontos": 200,
+      "pagina": 2,
+      "excerto": "As provas são cotadas para 200 pontos."
+    },
+    "registoDeRespostas": {
+      "pagina": 2,
+      "excerto": "As respostas são registadas num caderno de respostas."
+    },
+    "componentes": {
+      "escrita": {
+        "pontos": 160,
+        "minutos": 105,
+        "toleranciaMinutos": 30
+      },
+      "oral": {
+        "pontos": 40,
+        "minutosMaximo": 15
+      }
+    }
+  },
+  "duracao": {
+    "minutos": 105,
+    "toleranciaMinutos": 30,
+    "pagina": 3,
+    "excerto": "A avaliação das competências que exigem o registo escrito das respostas tem a duração de 105 minutos, a que acresce a tolerância de 30 minutos",
+    "nota": "Só a componente escrita; compreensão do oral nos primeiros 20 minutos. A componente oral tem duração máxima de 15 minutos."
+  },
+  "materiais": {
+    "incluidosNaProva": [],
+    "permitidosOuUsados": [],
+    "acessibilidade": [],
+    "listaDeMaterial": {
+      "estado": "por publicar",
+      "motivo": "O documento diz que a lista de material a utilizar será publicada antes da prova, com as instruções de realização.",
+      "pagina": 1,
+      "excerto": "serão publicados antes da realização da prova, em simultâneo com as instruções de realização e a lista de material a utilizar",
+      "geral": {
+        "pagina": 1,
+        "excerto": "a lista de materiais requeridos para as diferentes provas de avaliação externa serão divulgadas posteriormente na página de Internet do EduQA"
+      }
+    }
+  },
+  "simulation": null,
+  "simulacao": {
+    "estado": "sem estrutura",
+    "motivo": "Não há estrutura proposta: SimStructure exige grupos, posições com cotação por item e a regra de contagem (melhores N), e o documento só dá a cotação total, a duração e a tolerância. Inventá-las seria falsificar a prova."
+  },
+  "emFalta": [
+    "Número de itens e agrupamento por grupo.",
+    "Cotação de cada item (só a cotação total de 200 pontos consta).",
+    "Número de itens a contar na regra dos melhores N (a divulgar oportunamente, IP-Geral).",
+    "Lista de material a utilizar (a publicar antes da prova).",
+    "Critérios gerais de classificação (a publicar antes da prova).",
+    "Número de itens por competência."
+  ],
+  "importar": {
+    "duration": 105,
+    "tolerance": 30,
+    "materials": [],
+    "notas": "Francês 517, 2027. Documento comum às línguas estrangeiras; componente escrita 160 pontos (105 + 30 minutos) e oral 40 pontos (máx. 15 minutos). Fonte: Informação-Prova de 2027 (EduQA, novembro de 2026) e Informação-Prova Geral. Cotação total 200 pontos; grupos, número de itens, cotações por item e número de itens dos melhores N não constam (a divulgar). Lista de material e critérios gerais por publicar."
+  }
+}

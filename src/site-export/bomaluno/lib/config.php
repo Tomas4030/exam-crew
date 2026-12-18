@@ -35,6 +35,10 @@ function ba_config_defaults()
         'backup_keep_days' => 7,       // dias que as cópias *.pre-vN.bak ficam em _dados (1 a 30)
         'exam_year_rollover' => '08-01', // MM-DD (Europe/Lisbon): a partir desta data o «ano do exame» passa a ser o ano civil seguinte
         'allow_synthetic_simulation' => false, // só testes: aceita estruturas de simulação marcadas synthetic:true
+        'plan_max_reviews' => 6,       // revisões devidas por dia no plano (as mais atrasadas primeiro; as outras ficam para outro dia)
+        'plan_repeat_days' => 7,       // não repetir famílias vistas há menos de N dias (exceto revisões devidas)
+        'progress_min_evidence' => 4,  // respostas corrigidas automaticamente (famílias distintas) para classificar um tema, em 2 sessões
+        'progress_min_community_families' => 5, // famílias com o mínimo de participantes para mostrar a comparação com a comunidade
     );
 }
 

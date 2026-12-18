@@ -1083,6 +1083,7 @@ function ba_act_conta_import($ctx)
         if ($only === null) {
             $savedMoved = ba_acc_move_saved($vis['id'], $owner['id']);
         }
+        $statFams = ba_acc_move_first_answers($vis['id'], $owner['id'], $ids);
         $db->commit();
     } catch (Exception $e) {
         if ($db->inTransaction()) {
@@ -1090,8 +1091,53 @@ function ba_act_conta_import($ctx)
         }
         throw $e;
     }
+    if ($statFams && function_exists('ba_stats_rebuild')) {
+        try {
+            ba_stats_rebuild($statFams); // o mesmo aluno deixa de contar duas vezes; a conta pode já estar qualificada
+        } catch (Exception $e) {
+            error_log('[bomaluno] estatísticas após importação: ' . $e->getMessage());
+        }
+    }
     $left = (int)ba_val('SELECT COUNT(*) FROM ba_attempts WHERE owner_id = ?', array($vis['id']));
     return array('moved' => $moved, 'remaining' => $left, 'savedMoved' => $savedMoved);
+}
+
+/**
+ * Primeiras respostas (estatísticas) das tentativas importadas passam do visitante para o dono da conta. A chave é
+ * (dono, família): se a conta já tiver a família, fica a mais antiga (empate: a da conta). Devolve as famílias afetadas
+ * (para reconstruir os agregados fora da transação).
+ * @param string[] $attemptIds
+ */
+function ba_acc_move_first_answers($fromOwner, $toOwner, array $attemptIds)
+{
+    $fams = array();
+    if (!$attemptIds) {
+        return $fams;
+    }
+    try {
+        foreach (ba_rows('SELECT * FROM ba_first_answers WHERE owner_id = ?', array($fromOwner)) as $r) {
+            if (!in_array($r['attempt_id'], $attemptIds, true)) {
+                continue;
+            }
+            $fams[] = $r['family'];
+            $cur = ba_row('SELECT * FROM ba_first_answers WHERE owner_id = ? AND family = ?', array($toOwner, $r['family']));
+            if ($cur && (int)$cur['at'] <= (int)$r['at']) {
+                ba_exec('DELETE FROM ba_first_answers WHERE owner_id = ? AND family = ?', array($fromOwner, $r['family']));
+                continue;
+            }
+            if ($cur) {
+                ba_exec('DELETE FROM ba_first_answers WHERE owner_id = ? AND family = ?', array($toOwner, $r['family']));
+            }
+            ba_exec('UPDATE ba_first_answers SET owner_id = ? WHERE owner_id = ? AND family = ?', array($toOwner, $fromOwner, $r['family']));
+        }
+        if (!(int)ba_val('SELECT COUNT(*) FROM ba_first_answers WHERE owner_id = ?', array($fromOwner))) {
+            ba_exec('DELETE FROM ba_owner_quality WHERE owner_id = ?', array($fromOwner));
+        }
+    } catch (PDOException $e) {
+        // nunca engolir a meio da transação da importação: o chamador desfaz tudo (sem linhas meio movidas)
+        throw $e;
+    }
+    return array_values(array_unique($fams));
 }
 
 /** Perguntas guardadas (módulo estudo, tabela ba_saved) acompanham a importação completa; sem a tabela, não faz nada. */
@@ -1164,10 +1210,32 @@ function ba_act_conta_delete($ctx)
     foreach (ba_rows("SELECT id FROM ba_owners WHERE user_id = ? AND kind = 'user'", array($uid)) as $r) {
         $owners[] = $r['id'];
     }
+    // famílias em que estes donos contam nos agregados: reconstruídas depois de apagar (o aluno deixa logo de contar)
+    $statFams = array();
+    foreach ($owners as $oid) {
+        try {
+            foreach (ba_rows('SELECT family FROM ba_first_answers WHERE owner_id = ?', array($oid)) as $r) {
+                $statFams[] = $r['family'];
+            }
+        } catch (PDOException $e) {
+            // sem a tabela (antes da migração 7)
+        }
+    }
     $db = ba_db();
     $db->beginTransaction();
     try {
         foreach ($owners as $oid) {
+            try {
+                ba_exec('DELETE FROM ba_item_first WHERE owner_id = ?', array($oid)); // tabela antiga da migração 6
+            } catch (PDOException $e) {
+                // sem a tabela
+            }
+            // retificações e versões da correção das tentativas apagadas (contêm resultados do aluno) e estatísticas do dono
+            foreach (array('ba_item_keys', 'ba_regrades', 'ba_regrade_attempts', 'ba_attempt_rules') as $t) {
+                ba_exec('DELETE FROM ' . $t . ' WHERE attempt_id IN (SELECT id FROM ba_attempts WHERE owner_id = ?)', array($oid));
+            }
+            ba_exec('DELETE FROM ba_first_answers WHERE owner_id = ?', array($oid));
+            ba_exec('DELETE FROM ba_owner_quality WHERE owner_id = ?', array($oid));
             foreach (array('ba_answer_text', 'ba_answers', 'ba_selfassess', 'ba_attempt_items') as $t) {
                 ba_exec('DELETE FROM ' . $t . ' WHERE attempt_id IN (SELECT id FROM ba_attempts WHERE owner_id = ?)', array($oid));
             }
@@ -1197,6 +1265,13 @@ function ba_act_conta_delete($ctx)
             $db->rollBack();
         }
         throw $e;
+    }
+    if ($statFams && function_exists('ba_stats_rebuild')) {
+        try {
+            ba_stats_rebuild(array_values(array_unique($statFams)));
+        } catch (Exception $e) {
+            error_log('[bomaluno] estatísticas não reconstruídas depois de apagar uma conta (corre stats-rebuild): ' . get_class($e));
+        }
     }
     ba_acc_set_cookie('apagado', $now - 86400, $now);
     return array('deleted' => true);

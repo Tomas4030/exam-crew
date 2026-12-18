@@ -1,0 +1,6603 @@
+{
+ "nota": "Revisão das 163 propostas numéricas (contrato C20). Nenhuma está aprovada; as regras corrigidas são só propostas. Não altera data/bom-aluno/correcao-numerica.json.",
+ "geradoEm": "2026-12-18",
+ "criterios": [
+  "validada_tecnicamente: valor, unidades, tolerância e arredondamento da regra correspondem ao critério oficial; a regra aceitaria todas as formas que o critério aceita e rejeitaria as que ele rejeita; a pergunta pede só o resultado (sem demonstração que valha pontos à parte).",
+  "incorreta: valor, unidade, sinal, arredondamento ou tolerância errados, ou falta demonstration:true; indica-se a regra corrigida (só proposta).",
+  "ambigua: o critério admite várias respostas ou formas que a regra não exprime, leituras de gráfico, intervalos não explícitos ou extração incompleta.",
+  "revisao_humana: a decisão exige juízo pedagógico (cotação por etapas, forma da fração) ou não foi possível abrir/ler o critério oficial.",
+  "verificadoNoPdf=true: o PDF oficial foi descarregado de arquivo-provas.s3.eu-west-1.amazonaws.com e a passagem foi localizada na página indicada (metodo «texto»: texto extraído do próprio PDF; «visual»: página do PDF digitalizado aberta como imagem). false: não localizado."
+ ],
+ "resumo": {
+  "total": 163,
+  "porClassificacao": {
+   "incorreta": 72,
+   "validada_tecnicamente": 67,
+   "revisao_humana": 20,
+   "ambigua": 4
+  },
+  "verificadasNoPdf": 133,
+  "padroes": {
+   "demonstracao_em_falta": 46,
+   "unidade_maiusculas": 28,
+   "unidade_obrigatoria_indevida": 20,
+   "tolerancia_meia_unidade": 11,
+   "chave_nao_numerica": 9,
+   "forma_ou_etapas": 5,
+   "sem_pdf": 4,
+   "pdf_nao_aberto": 11,
+   "formato_resposta": 4,
+   "tolerancia_a_confirmar": 1,
+   "varias_respostas": 1
+  }
+ },
+ "revisoes": {
+  "ba24hguc6b@1": {
+   "rev": "fe74098384",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "5"
+   },
+   "proposedFrom": "13/20",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": "13/20"
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2010-3.pdf",
+    "pagina": 22,
+    "excerto": "Resposta correcta : 13/20 ou designação equivalente. / 32 Resolve correctamente a expressão e apresenta os cálculos. / 31 Resolve a expressão e apresenta os",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": "13/20"
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "ba27tjpv36@1": {
+   "rev": "45bf533f04",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2007",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2007"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "10"
+   },
+   "proposedFrom": "4361 M2",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 4361,
+      "unit": "M2"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "M2": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («M2») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «m²» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória; o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2007.pdf",
+    "pagina": 17,
+    "excerto": "Resposta correcta : 4361 m2. 31 Apresenta uma estratégia apropriada e completa de resolução da questão, podendo, ou não, cometer pequenos erros de cálculo (a),",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 4361,
+      "unit": "m²"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "m²": 1,
+      "m2": 1
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "ba2bcefhoa@1": {
+   "rev": "3e84c87c3b",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2011",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2011"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "2"
+   },
+   "proposedFrom": "9/40",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": "9/40"
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2011/Matem%C3%A1tica/2-ciclo/2011-Criterios-de-Correccao-2o-Ciclo.pdf",
+    "pagina": 19,
+    "excerto": "Resposta correcta : 9/40 (ou designação equivalente). 32 Resolve correctamente a expressão e apresenta os cálculos. 31 Resolve correctamente a expressão e apresenta os cálculos,",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": "9/40"
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "ba2ilolwtd@1": {
+   "rev": "7946624aad",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2004",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2004"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "3"
+   },
+   "proposedFrom": "0,25",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 0.25
+     }
+    ],
+    "tolerance": {
+     "abs": 0.005
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a tolerância de meia unidade do último algarismo aceitaria valores errados (a resposta é exata).",
+   "etiquetas": [
+    "tolerancia_meia_unidade"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2004/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2004.pdf",
+    "pagina": 6,
+    "excerto": "2 Resposta correcta : 0,25 ou fracção equivalente a 0,25. 1 Apresenta uma estratégia correcta para resolver a questão, mas não chega à resposta correcta.",
+    "verificadoNoPdf": true,
+    "metodo": "visual"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 0.25
+     }
+    ]
+   }
+  },
+  "ba2koqqrnn@1": {
+   "rev": "223299a851",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2017",
+    "fase": "ee",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2017-epoca-especial"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "6.1"
+   },
+   "proposedFrom": "13/29",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": "13/29"
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 13/29 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2017/Matem%C3%A1tica%20-%2092/esp-prova/PF-Mat92-EE-2017-CC.pdf",
+    "pagina": 9,
+    "excerto": "A classificação é atribuída de acordo com os seguintes níveis de desempenho: Nível 2 : Responde «13/29». Nível 1 : Apresenta uma fração própria com",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "ba2kzs756j@1": {
+   "rev": "44b246bf31",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2011",
+    "fase": "1",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2011-1-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "6"
+   },
+   "proposedFrom": "45",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 45
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2011/Matem%C3%A1tica%20-%2023/1-fase/MAT23_CC1_2011.pdf",
+    "pagina": 5,
+    "excerto": "O número pretendido é o que satisfaz as seguintes condições: ser menor do que 50 ser múltiplo de 15 dar resto 1, quando dividido por",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 45
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "ba2oqqb6t4@1": {
+   "rev": "b945f6d705",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2002",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2002"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "5"
+   },
+   "proposedFrom": "36 CM",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 36,
+      "unit": "CM"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («CM») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «cm» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória; o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2002/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2002.pdf",
+    "pagina": null,
+    "excerto": "Item 5 Resposta correcta : 36 cm. 3 Apresenta os cálculos efectuados e há evidência de ter chegado à resposta correcta. 2 Apresenta uma estratégia",
+    "verificadoNoPdf": false,
+    "metodo": "pdf_digitalizado_nao_lido"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 36,
+      "unit": "cm"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "cm": 1
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "ba2uzwxc6k@1": {
+   "rev": "c48473b9c6",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2004",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2004"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "4"
+   },
+   "proposedFrom": "62,8 CM",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 62.8,
+      "unit": "CM"
+     }
+    ],
+    "tolerance": {
+     "abs": 0.05
+    },
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («CM») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «cm» seria rejeitada; a tolerância de meia unidade do último algarismo aceitaria valores errados (a resposta é exata); o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "tolerancia_meia_unidade",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2004/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2004.pdf",
+    "pagina": 6,
+    "excerto": "Resposta correcta : 62,8 cm. 3 Apresenta uma estratégia apropriada e completa de resolução do problema, e há evidência de ter chegado à resposta correcta,",
+    "verificadoNoPdf": true,
+    "metodo": "visual"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 62.8,
+      "unit": "cm"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "cm": 1
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "ba34wgjtvw@1": {
+   "rev": "249399ca9c",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2004",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2004"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "7"
+   },
+   "proposedFrom": "10",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 10
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 10 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2004/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2004.pdf",
+    "pagina": 11,
+    "excerto": "2 Resposta correcta : 10. 1 Há algum trabalho, reflectindo alguma compreensão do problema. 0 Apresentaalém das mencionadas.",
+    "verificadoNoPdf": true,
+    "metodo": "visual"
+   }
+  },
+  "ba36bk7lbs@1": {
+   "rev": "ccd3d7091d",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "4.2"
+   },
+   "proposedFrom": "500",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 500
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 500 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_10-3.pdf",
+    "pagina": 6,
+    "excerto": "1 Responde correctamente: 500 (ou designação equivalente). / 0 Apresenta uma",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "ba3mdhu5tv@1": {
+   "rev": "5c1cd97350",
+   "prova": {
+    "disciplina": "Matemática e Estudo do Meio",
+    "ano": "2016",
+    "fase": "fase única",
+    "codigo": "2-mem",
+    "tipo": "afericao",
+    "ficheiro": "2-matematica-e-estudo-do-meio-2016"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "8"
+   },
+   "proposedFrom": "14",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 14
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 14 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2016/Matem%C3%A1tica%20e%20Estudo%20do%20Meio%20-26/1-ciclo/PA-Mat2-CC-2016.pdf",
+    "pagina": 6,
+    "excerto": "Responde 14. — 10; Responde 10. — 01; Responde 27.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "ba3ougpoce@1": {
+   "rev": "b8c6178095",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2013",
+    "fase": "2",
+    "codigo": "6-mat",
+    "tipo": "final",
+    "ficheiro": "6-matematica-2013-2-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "9.1"
+   },
+   "proposedFrom": "+9",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 9
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor +9 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2013/Matem%C3%A1tica%20-%2062/2-fase/62_mat_2F_2013_cc.pdf",
+    "pagina": 15,
+    "excerto": "+9",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "ba3owcp5ug@1": {
+   "rev": "134d82bba0",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2008",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2008"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "12"
+   },
+   "proposedFrom": "120",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 120
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2008/Matem%C3%A1tica/1-ciclo/Criterios-A7_2008.pdf",
+    "pagina": 15,
+    "excerto": "Item 12 Resposta correcta : 120. 22 Apresenta uma estratégia apropriada e completa de resolução do problema, e há evidência de ter chegado à resposta",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 120
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "ba3u2uyxq6@1": {
+   "rev": "eff3444c0c",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2009",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2009"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "22"
+   },
+   "proposedFrom": "10",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 10
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2009/Matem%C3%A1tica%20(Final%20do%202%C2%BA%20Ciclo)/2-ciclo/ccafericaomat2ciclo2009.pdf",
+    "pagina": 30,
+    "excerto": "Resposta correcta : 10. / 31 Apresenta uma estratégia apropriada e completa de resolução da questão, e responde correctamente. / 22 Apresenta uma estratégia apropriada",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 10
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "ba3ucgrde3@1": {
+   "rev": "de53378e5d",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2005",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2005"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "9"
+   },
+   "proposedFrom": "1907",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 1907
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 1907 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2005/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_05.pdf",
+    "pagina": 18,
+    "excerto": "2 Resposta Correcta: 1907. 1 Há evidência de que o aluno identifica correctamente o valor de cada um dos símbolos, mas não escreve o ano",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "ba45brvwwe@1": {
+   "rev": "f3cf410452",
+   "prova": {
+    "disciplina": "Ciências do Ambiente",
+    "ano": "1998",
+    "fase": "1",
+    "codigo": "103",
+    "tipo": "exame",
+    "ficheiro": "12-ciencias-do-ambiente-1998-1-fase"
+   },
+   "item": {
+    "grupo": "II",
+    "numero": "2.2"
+   },
+   "proposedFrom": "42,54 MG/L",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 42.54,
+      "unit": "MG/L"
+     }
+    ],
+    "tolerance": {
+     "abs": 0.005
+    },
+    "units": {
+     "required": true,
+     "accepted": {
+      "MG/L": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («MG/L») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «mg/L» seria rejeitada; a tolerância de meia unidade do último algarismo aceitaria valores errados (a resposta é exata); o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "tolerancia_meia_unidade",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/1998/Ci%C3%AAncias%20do%20Ambiente%20-%20103%20(1%C2%AA%20Chamada)/1-f/ciencias_ambiente103_ccf1c1_98.pdf",
+    "pagina": null,
+    "excerto": "Resposta correcta (42,54 mg/L) : Determinação da quantidade de AgNO3 — Correspondência 1 mol AgNO3 ⇔ 1 mol Cl⁻ — Determinação da massa de Cl⁻",
+    "verificadoNoPdf": false,
+    "metodo": "pdf_digitalizado_nao_lido"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 42.54,
+      "unit": "mg/L"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "mg/L": 1,
+      "mg/l": 1
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "ba4jospzyk@1": {
+   "rev": "3866aa8a42",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2007",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2007"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "11.2"
+   },
+   "proposedFrom": "20",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 20
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_07.pdf",
+    "pagina": 21,
+    "excerto": "Resposta correcta : 20. 21 Utiliza uma estratégia apropriada e completa de resolução do problema e há evidência de ter chegado à resposta correcta. 11",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 20
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "ba4owgzydd@1": {
+   "rev": "d9c9ad793c",
+   "prova": {
+    "disciplina": "Inglês",
+    "ano": "2021",
+    "fase": "fase única",
+    "codigo": "5-ing",
+    "tipo": "afericao",
+    "ficheiro": "5-ingles-2021"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "5.3"
+   },
+   "proposedFrom": "3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "A chave oficial é uma palavra ou expressão (Chave : 5.3. – photographer), não um número: o gerador guardou o índice de opção (3). A regra rejeitaria a resposta certa do aluno e aceitaria o índice.",
+   "etiquetas": [
+    "chave_nao_numerica"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2021/Ingl%C3%AAs%20-%2051/2-ciclo/PA-Ing51-F1-2021-CC.pdf",
+    "pagina": null,
+    "excerto": "Chave : 5.3. – photographer",
+    "verificadoNoPdf": false,
+    "metodo": "sem_pdf"
+   },
+   "regraCorrigida": null,
+   "acaoSugerida": "retirar_proposta"
+  },
+  "ba53yp5san@1": {
+   "rev": "ef3a23778b",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2015",
+    "fase": "1",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2015-1-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "12.1"
+   },
+   "proposedFrom": "2",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 2 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2015/Matem%C3%A1tica%20-%2092/1-fase/PF-Mat92-F1-2015-CC.pdf",
+    "pagina": 11,
+    "excerto": "2",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "ba5gdu2wa6@1": {
+   "rev": "8d28f05bd9",
+   "prova": {
+    "disciplina": "Biologia",
+    "ano": "2001",
+    "fase": "2",
+    "codigo": "102",
+    "tipo": "exame",
+    "ficheiro": "12-biologia-2001-2-fase"
+   },
+   "item": {
+    "grupo": "III",
+    "numero": "1.3"
+   },
+   "proposedFrom": "3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 3 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado. Aviso: «figura 3» seria ilegível; só o número é lido.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/2001/Biologia%20-102/2-f/Biologia102_criterios_01_fase2.pdf",
+    "pagina": 3,
+    "excerto": "3",
+    "verificadoNoPdf": true,
+    "metodo": "visual"
+   }
+  },
+  "ba5jhflo6i@1": {
+   "rev": "90a4ec197d",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2011",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2011"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "16.2"
+   },
+   "proposedFrom": "52",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 52
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 52 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2011/Matem%C3%A1tica/2-ciclo/2011-Criterios-de-Correccao-2o-Ciclo.pdf",
+    "pagina": 14,
+    "excerto": "21 Responde correctamente: 52. 13 Desenha a Figura 6, mas não responde à questão, ou responde incorrectamente. 12 Revela compreensão da lei de formação da",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "ba5oujfcgn@1": {
+   "rev": "f45c836459",
+   "prova": {
+    "disciplina": "Português",
+    "ano": "2018",
+    "fase": "ee",
+    "codigo": "91",
+    "tipo": "final",
+    "ficheiro": "9-portugues-2018-epoca-especial"
+   },
+   "item": {
+    "grupo": "GRUPO II",
+    "numero": "4"
+   },
+   "proposedFrom": "3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "A chave oficial é uma palavra ou expressão (Chave : a audição e o tato. Nota – Os erros de transcrição n), não um número: o gerador guardou o índice de opção (3). A regra rejeitaria a resposta certa do aluno e aceitaria o índice.",
+   "etiquetas": [
+    "chave_nao_numerica"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2018/Portugu%C3%AAs%20-%2091/esp-prova/PF-Port91-EE-2018-CC.pdf",
+    "pagina": 5,
+    "excerto": "Chave : a audição e o tato. Nota – Os erros de transcrição não devem ser considerados.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": null,
+   "acaoSugerida": "retirar_proposta"
+  },
+  "ba5wpc7gvo@1": {
+   "rev": "681524972e",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2009",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2009"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "1.1"
+   },
+   "proposedFrom": "18",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 18
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 18 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2009/Matem%C3%A1tica%20(Final%20do%202%C2%BA%20Ciclo)/2-ciclo/ccafericaomat2ciclo2009.pdf",
+    "pagina": 4,
+    "excerto": "1 Resposta correcta : 18. / 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "ba67hkm7zx@1": {
+   "rev": "79b8efa05d",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "9"
+   },
+   "proposedFrom": "1150 CM2",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 1150,
+      "unit": "CM2"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM2": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («CM2») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «cm²» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória; o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2010-3.pdf",
+    "pagina": 11,
+    "excerto": "Resposta correcta : 1150 cm2. / 31 Apresenta uma estratégia apropriada e completa de resolução do problema e há evidência de ter chegado à resposta",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 1150,
+      "unit": "cm²"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "cm²": 1,
+      "cm2": 1
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "ba6sd3yqlp@1": {
+   "rev": "ad7922f76a",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2009",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2009"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "12"
+   },
+   "proposedFrom": "2,25",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 2.25
+     }
+    ],
+    "tolerance": {
+     "abs": 0.005
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a tolerância de meia unidade do último algarismo aceitaria valores errados (a resposta é exata).",
+   "etiquetas": [
+    "tolerancia_meia_unidade"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2009/Matem%C3%A1tica%20(Final%20do%202%C2%BA%20Ciclo)/2-ciclo/ccafericaomat2ciclo2009.pdf",
+    "pagina": 18,
+    "excerto": "21 Resposta correcta : 2,25. / 12 Identifica os três números que deve adicionar para obter o número mágico, mas calcula-o incorrectamente. / 11 Há",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 2.25
+     }
+    ]
+   }
+  },
+  "ba7asrrilv@1": {
+   "rev": "0880396368",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2004",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2004"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "12"
+   },
+   "proposedFrom": "7 CM",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 7,
+      "unit": "CM"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («CM») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «cm» seria rejeitada.",
+   "etiquetas": [
+    "unidade_maiusculas"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2004/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2004.pdf",
+    "pagina": 18,
+    "excerto": "2 Resposta correcta : 7 cm. 1 Responde 3 cm. Ou Responde 7 cm ou 3 cm. 0 Apresentaalém das mencionadas.",
+    "verificadoNoPdf": true,
+    "metodo": "visual"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 7,
+      "unit": "cm"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "cm": 1
+     }
+    }
+   }
+  },
+  "ba7h7tgnu2@1": {
+   "rev": "f0b41feef8",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2017",
+    "fase": "ee",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2017-epoca-especial"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "8"
+   },
+   "proposedFrom": "3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 3 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado. Aviso: «n = 3» seria ilegível; só «3» é lido.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2017/Matem%C3%A1tica%20-%2092/esp-prova/PF-Mat92-EE-2017-CC.pdf",
+    "pagina": 7,
+    "excerto": "A classificação é atribuída de acordo com os seguintes níveis de desempenho: Nível 2 : Identifica o valor de n. Nível 1 : Identifica, mas",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baa3ns6jyr@1": {
+   "rev": "117a8f6bcb",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "16"
+   },
+   "proposedFrom": "20",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 20
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_10-3.pdf",
+    "pagina": 19,
+    "excerto": "Resposta correcta : 20. / 32 Apresenta uma estratégia apropriada e completa de resolução do problema, e há evidência de ter chegado à resposta correcta.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 20
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "baa7cewnxd@1": {
+   "rev": "60420a6c08",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2009",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2009"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "8"
+   },
+   "proposedFrom": "394",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 394
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2009/Matem%C3%A1tica%20(Final%20de%201%C2%BA%20Ciclo)/1-ciclo/Criterios-B_Mat_PA_2009.pdf",
+    "pagina": 11,
+    "excerto": "Resposta correcta : 394. 21 Apresenta uma explicação adequada, e há evidência de ter chegado a uma resposta correcta. 13 Há evidência de que o",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 394
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "baagmzk77y@1": {
+   "rev": "d07985218b",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2008",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2008"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "9"
+   },
+   "proposedFrom": "6",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 6
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 6 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2008/Matem%C3%A1tica/1-ciclo/Criterios-A7_2008.pdf",
+    "pagina": 11,
+    "excerto": "Item 9 1 Resposta correcta : 6. 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baai7a4yuy@1": {
+   "rev": "2035d8989a",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2009",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2009"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "3"
+   },
+   "proposedFrom": "8",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 8
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2009/Matem%C3%A1tica%20(Final%20de%201%C2%BA%20Ciclo)/1-ciclo/Criterios-B_Mat_PA_2009.pdf",
+    "pagina": 5,
+    "excerto": "Resposta correcta : 8. 31 Apresenta uma estratégia apropriada e completa de resolução do problema, e responde correctamente. 22 Apresenta uma estratégia apropriada e completa",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 8
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "baapxxknyj@1": {
+   "rev": "24fd6f0d3f",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2005",
+    "fase": "1",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2005-1-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "4"
+   },
+   "proposedFrom": "1/3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": "1/3"
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "Pede fração irredutível; 4/12 e 0,(3) valem só um nível inferior no critério, mas a regra aceitaria 4/12 como certa.",
+   "etiquetas": [
+    "forma_ou_etapas"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2005/Matem%C3%A1tica%20-%2023/1-fase/matematica23_ccc1_2005.pdf",
+    "pagina": 8,
+    "excerto": "A cotação deverá ser atribuída de acordo com os seguintes níveis de desempenho do examinando: Responde correctamente (1/3) Indica correctamente a probabilidade pedida (por exemplo:",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bab2ofs5io@1": {
+   "rev": "059ead2850",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2011",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2011"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "9.2"
+   },
+   "proposedFrom": "1,17",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 1.17
+     }
+    ],
+    "tolerance": {
+     "abs": 0.005
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a tolerância de meia unidade do último algarismo aceitaria valores errados (a resposta é exata).",
+   "etiquetas": [
+    "tolerancia_meia_unidade"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2011/Matem%C3%A1tica/1-ciclo/4ano_Matematica_Criterios-42.pdf",
+    "pagina": 9,
+    "excerto": "Item 9.2 21 Responde correctamente: 1,17. 12 Responde 117 ou 117 cm. 11 Inicia uma estratégia apropriada de resolução da questão, mas não responde, ou",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 1.17
+     }
+    ]
+   }
+  },
+  "babqpapj6h@1": {
+   "rev": "12fd0b68b6",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2003",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2003"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "21"
+   },
+   "proposedFrom": "6",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 6
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 6 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2003/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2003.pdf",
+    "pagina": 36,
+    "excerto": "3 Resposta correcta : 6. 2 Indica correctamente o volume (ou o número de cubinhos) do sólido A e do sólido B. 1 Indica correctamente",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "babtwtbfic@1": {
+   "rev": "61a131d8f0",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2009",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2009"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "6.2"
+   },
+   "proposedFrom": "86",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 86
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2009/Matem%C3%A1tica%20(Final%20de%201%C2%BA%20Ciclo)/1-ciclo/Criterios-B_Mat_PA_2009.pdf",
+    "pagina": 8,
+    "excerto": "Resposta correcta : 86. 21 Apresenta os cálculos efectuados e chega à resposta correcta. 13 Identifica a adição como a operação a utilizar e os",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 86
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "babxmjfpga@1": {
+   "rev": "86a395afe1",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2013",
+    "fase": "2",
+    "codigo": "4-mat",
+    "tipo": "final",
+    "ficheiro": "4-matematica-2013-2-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "11.1"
+   },
+   "proposedFrom": "55",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 55
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "O critério oficial desta prova não consta do arquivo EduQA (provas finais do 1.º ciclo de 2013 ausentes); a resposta só foi lida na extração do site e não pôde ser confrontada.",
+   "etiquetas": [
+    "sem_pdf"
+   ],
+   "evidencia": {
+    "fonte": null,
+    "pagina": null,
+    "excerto": "55",
+    "verificadoNoPdf": false,
+    "metodo": "sem_pdf"
+   }
+  },
+  "bac4euuctk@1": {
+   "rev": "ed0bac5b90",
+   "prova": {
+    "disciplina": "Biologia",
+    "ano": "2000",
+    "fase": "2",
+    "codigo": "102",
+    "tipo": "exame",
+    "ficheiro": "12-biologia-2000-2-fase"
+   },
+   "item": {
+    "grupo": "I",
+    "numero": "3.2.1"
+   },
+   "proposedFrom": "19",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 19
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "Regra plausível (valor 19), mas o PDF é digitalizado e não foi aberto na página certa nem o critério pôde ser lido por texto; fica para confirmação humana.",
+   "etiquetas": [
+    "pdf_nao_aberto"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/2000/Biologia%20-%20102/2-f/biologia102_ccf2_2000.pdf",
+    "pagina": null,
+    "excerto": "19",
+    "verificadoNoPdf": false,
+    "metodo": "pdf_digitalizado_nao_lido"
+   }
+  },
+  "bac5vph7z6@1": {
+   "rev": "922ef46699",
+   "prova": {
+    "disciplina": "Geologia",
+    "ano": "2000",
+    "fase": "2",
+    "codigo": "120",
+    "tipo": "exame",
+    "ficheiro": "12-geologia-2000-2-fase"
+   },
+   "item": {
+    "grupo": "GRUPO I",
+    "numero": "3"
+   },
+   "proposedFrom": "25 M",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 25,
+      "unit": "M"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "M": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («M») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «m» seria rejeitada.",
+   "etiquetas": [
+    "unidade_maiusculas"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/2000/Geologia%20-%20120/2-f/geologia120_ccf2_00.pdf",
+    "pagina": 1,
+    "excerto": "25 m",
+    "verificadoNoPdf": true,
+    "metodo": "visual"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 25,
+      "unit": "m"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "m": 1
+     }
+    }
+   }
+  },
+  "bac67nseff@1": {
+   "rev": "c3d091912c",
+   "prova": {
+    "disciplina": "Matemática e Ciências Naturais",
+    "ano": "2017",
+    "fase": "fase única",
+    "codigo": "5-mcn",
+    "tipo": "afericao",
+    "ficheiro": "5-matematica-e-ciencias-naturais-2017"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "4.1"
+   },
+   "proposedFrom": "11",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 11
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 11 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2017/Matem%C3%A1tica%20e%20Ci%C3%AAncias%20Naturais%20-%2058/2-ciclo/PA-Mat58-F1-2017-CC.pdf",
+    "pagina": 5,
+    "excerto": "Responde 11.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bacbwkeqpn@1": {
+   "rev": "14e7f596a0",
+   "prova": {
+    "disciplina": "Francês",
+    "ano": "1999",
+    "fase": "1",
+    "codigo": "217",
+    "tipo": "exame",
+    "ficheiro": "12-frances-1999-1-fase-prova-217"
+   },
+   "item": {
+    "grupo": "II",
+    "numero": "2"
+   },
+   "proposedFrom": "6",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 6
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "A chave oficial é uma palavra ou expressão (por cada palavra correctamente inserida: 2,5 pontos (6 × 2,5), não um número: o gerador guardou o índice de opção (6). A regra rejeitaria a resposta certa do aluno e aceitaria o índice.",
+   "etiquetas": [
+    "chave_nao_numerica"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/1999/Franc%C3%AAs%20-%20217%20-%201%C2%AA%20Chamada/1-f/frances217_ccf1c1_99.pdf",
+    "pagina": null,
+    "excerto": "por cada palavra correctamente inserida: 2,5 pontos (6 × 2,5 pontos). As palavras adequadas são: criminellement, répression, répressif, jugement, juger, crime.",
+    "verificadoNoPdf": false,
+    "metodo": "pdf_digitalizado_nao_lido"
+   },
+   "regraCorrigida": null,
+   "acaoSugerida": "retirar_proposta"
+  },
+  "baciunqpwb@1": {
+   "rev": "16ab34f379",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "19.2"
+   },
+   "proposedFrom": "48",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 48
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 48 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_10-3.pdf",
+    "pagina": 22,
+    "excerto": "1 Responde correctamente: 48. / 0 Apresenta uma",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bacuko77pf@1": {
+   "rev": "c47be16303",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2016",
+    "fase": "1",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2016-1-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "8.2"
+   },
+   "proposedFrom": "5/12",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": "5/12"
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2016/Matem%C3%A1tica%20-%2092/1-fase/PF-Mat92-F1-2016-CC-VD.pdf",
+    "pagina": 8,
+    "excerto": "Este item pode ser resolvido por, pelo menos, três processos. A classificação é atribuída de acordo com as etapas apresentadas. 1.º Processo: Apresentar uma tabela",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": "5/12"
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "bacy7bdkjb@1": {
+   "rev": "a97f2371d3",
+   "prova": {
+    "disciplina": "Inglês",
+    "ano": "2014",
+    "fase": "1",
+    "codigo": "550",
+    "tipo": "exame",
+    "ficheiro": "11-ingles-2014-1-fase"
+   },
+   "item": {
+    "grupo": "ACTIVITY B",
+    "numero": "2"
+   },
+   "proposedFrom": "3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 3 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/2014/Ingl%C3%AAs%20-%20550/1-f/EX-Ing550-F1-2014-CC.pdf",
+    "pagina": 4,
+    "excerto": "N1 : Identifica o parágrafo correto. Chave : 3.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bacyc4vvre@1": {
+   "rev": "c0ff7569a4",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2011",
+    "fase": "1",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2011-1-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "1"
+   },
+   "proposedFrom": "5/13",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": "5/13"
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 5/13 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2011/Matem%C3%A1tica%20-%2023/1-fase/MAT23_CC1_2011.pdf",
+    "pagina": 8,
+    "excerto": "A classificação deve ser atribuída de acordo com os seguintes níveis de desempenho: Responder correctamente (5/13); Dar como resposta uma fracção própria de numerador 5,",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bad4me7jqb@1": {
+   "rev": "51e6a319c4",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "3"
+   },
+   "proposedFrom": "10",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 10
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 10 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2010-3.pdf",
+    "pagina": 5,
+    "excerto": "1 Responde correctamente: 10. / 0 Responde incorrectamente.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baekb2xtjb@1": {
+   "rev": "4ef1a1f169",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2008",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2008"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "4.1"
+   },
+   "proposedFrom": "4",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 4
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "Regra plausível (valor 4), mas o PDF é digitalizado e não foi aberto na página certa nem o critério pôde ser lido por texto; fica para confirmação humana.",
+   "etiquetas": [
+    "pdf_nao_aberto"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2008/Matem%C3%A1tica/2-ciclo/ccafericaolp2ciclo2008.pdf",
+    "pagina": null,
+    "excerto": "1 Resposta correcta : 4. / 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": false,
+    "metodo": "sem_pdf"
+   }
+  },
+  "baelpkxbhy@1": {
+   "rev": "bf5896e355",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2011",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2011"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "11"
+   },
+   "proposedFrom": "25,35",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 25.35
+     }
+    ],
+    "tolerance": {
+     "abs": 0.005
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a tolerância de meia unidade do último algarismo aceitaria valores errados (a resposta é exata); o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "tolerancia_meia_unidade",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2011/Matem%C3%A1tica/2-ciclo/2011-Criterios-de-Correccao-2o-Ciclo.pdf",
+    "pagina": 10,
+    "excerto": "Resposta correcta : 25,35 (ou designação equivalente a 25,35 m2). 32 Apresenta uma estratégia apropriada e completa de resolução do problema, e há evidência de",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 25.35
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "baerqlyplx@1": {
+   "rev": "76497c0538",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2007",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2007"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "2.3"
+   },
+   "proposedFrom": "5",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 5
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 5 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2007.pdf",
+    "pagina": 7,
+    "excerto": "1 Resposta correcta : 5. 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baexkbz6nt@1": {
+   "rev": "d5db49247d",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2009",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2009"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "16"
+   },
+   "proposedFrom": "9",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 9
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2009/Matem%C3%A1tica%20(Final%20do%202%C2%BA%20Ciclo)/2-ciclo/ccafericaomat2ciclo2009.pdf",
+    "pagina": 21,
+    "excerto": "Resposta correcta : 9. / 22 Apresenta uma estratégia completa de resolução da questão e responde correctamente. / 21 Apresenta uma estratégia completa de resolução",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 9
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "baf4ejtl3v@1": {
+   "rev": "46b9cfba72",
+   "prova": {
+    "disciplina": "Francês",
+    "ano": "2009",
+    "fase": "2",
+    "codigo": "517",
+    "tipo": "exame",
+    "ficheiro": "11-frances-2009-2-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "1.3"
+   },
+   "proposedFrom": "2",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ]
+   },
+   "classificacao": "ambigua",
+   "motivo": "A chave é o número de um documento. O critério aceita a indicação do documento; a regra só lê um número no início do texto e rejeitaria «Document 2» (não foi possível ler o número).",
+   "etiquetas": [
+    "formato_resposta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/2009/Franc%C3%AAs%20-%20517/2-f/frances517_ccf2_09.pdf",
+    "pagina": 4,
+    "excerto": "Nível 1 : Indica o documento que apresenta uma forma de comunicar e de aprender onde todos os intervenientes estão no mesmo lugar. Chave :",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baf4vtidhx@1": {
+   "rev": "cc869c06b0",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2008",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2008"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "2"
+   },
+   "proposedFrom": "20",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 20
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 20 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2008/Matem%C3%A1tica/1-ciclo/Criterios-A7_2008.pdf",
+    "pagina": 5,
+    "excerto": "Item 2 1 Resposta correcta : 20. 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bafc4n3xuo@1": {
+   "rev": "5196c7da3a",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2016",
+    "fase": "ee",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2016-epoca-especial"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "8.1"
+   },
+   "proposedFrom": "1/3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": "1/3"
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "Regra plausível (valor 1/3), mas o PDF é digitalizado e não foi aberto na página certa nem o critério pôde ser lido por texto; fica para confirmação humana.",
+   "etiquetas": [
+    "pdf_nao_aberto"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2016/Matem%C3%A1tica%20-%2092/esp-prova/PF-Mat92-EE-2016-CC.pdf",
+    "pagina": null,
+    "excerto": "1/3",
+    "verificadoNoPdf": false,
+    "metodo": "sem_pdf"
+   }
+  },
+  "bafcnbi4ex@1": {
+   "rev": "2551165ae9",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2007",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2007"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "10"
+   },
+   "proposedFrom": "27 KG",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 27,
+      "unit": "KG"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "KG": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («KG») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «kg» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_07.pdf",
+    "pagina": 19,
+    "excerto": "1 Resposta correcta : 27 kg. 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 27,
+      "unit": "kg"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "kg": 1,
+      "g": 0.001
+     }
+    }
+   }
+  },
+  "bafeqsyzxr@1": {
+   "rev": "affd610984",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2005",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2005"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "15.1"
+   },
+   "proposedFrom": "540 M",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 540,
+      "unit": "M"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "M": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («M») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «m» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2005/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_05.pdf",
+    "pagina": 25,
+    "excerto": "2 Resposta correcta : 540 m. 1 Apresenta uma estratégia apropriada de resolução da questão, mas não responde ou responde incorrectamente. Ou Há algum trabalho,",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 540,
+      "unit": "m"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "m": 1
+     }
+    }
+   }
+  },
+  "bafgn3oufd@1": {
+   "rev": "432ac7520a",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2009",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2009"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "6.1"
+   },
+   "proposedFrom": "84",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 84
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 84 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2009/Matem%C3%A1tica%20(Final%20de%201%C2%BA%20Ciclo)/1-ciclo/Criterios-B_Mat_PA_2009.pdf",
+    "pagina": 8,
+    "excerto": "1 Resposta correcta : 84. 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bafxurezqd@1": {
+   "rev": "a194bb85bc",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2014",
+    "fase": "2",
+    "codigo": "4-mat",
+    "tipo": "final",
+    "ficheiro": "4-matematica-2014-2-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "1.1"
+   },
+   "proposedFrom": "80",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 80
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 80 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2014/Matem%C3%A1tica%20-%2042/2-fase/mat_42_1C_2F_2014_cc.pdf",
+    "pagina": 4,
+    "excerto": "80",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bag2cnhecr@1": {
+   "rev": "3f2cf26b7e",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2004",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2004"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "9"
+   },
+   "proposedFrom": "600",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 600
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 600 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2004/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_04.pdf",
+    "pagina": 16,
+    "excerto": "1 Resposta correcta : 2500 - 600 = 1900. 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bag4n7hzoo@1": {
+   "rev": "7c46990c53",
+   "prova": {
+    "disciplina": "Ciências Naturais e Físico-Química",
+    "ano": "2017",
+    "fase": "fase única",
+    "codigo": "8-cnfq",
+    "tipo": "afericao",
+    "ficheiro": "8-ciencias-naturais-e-fisico-quimica-2017"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "8.1"
+   },
+   "proposedFrom": "1,52 UA",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 1.52,
+      "unit": "UA"
+     }
+    ],
+    "tolerance": {
+     "abs": 0.005
+    },
+    "units": {
+     "required": true,
+     "accepted": {
+      "UA": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («UA») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «ua» seria rejeitada; a tolerância de meia unidade do último algarismo aceitaria valores errados (a resposta é exata); o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "tolerancia_meia_unidade",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": null,
+    "pagina": null,
+    "excerto": "— Identifica o valor da unidade astronómica (150 milhões de km), e efetua corretamente a conversão de unidades. Obtém o valor 1,52 ua. Nota: Não",
+    "verificadoNoPdf": false,
+    "metodo": "sem_pdf"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 1.52,
+      "unit": "ua"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "ua": 1
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "bagfi2pgxn@1": {
+   "rev": "724f09ce1c",
+   "prova": {
+    "disciplina": "Matemática e Estudo do Meio",
+    "ano": "2017",
+    "fase": "fase única",
+    "codigo": "2-mem",
+    "tipo": "afericao",
+    "ficheiro": "2-matematica-e-estudo-do-meio-2017"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "15.1"
+   },
+   "proposedFrom": "6",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 6
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 6 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2017/Matem%C3%A1tica%20e%20Estudo%20do%20Meio%20-%2026/1-ciclo/PA-Mat26-F1-2017-CC.pdf",
+    "pagina": 12,
+    "excerto": "DESCRITOR DE DESEMPENHO / CÓDIGO — Escreve 6. 10; Escreve 3. 01;00;99",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baggifvbbo@1": {
+   "rev": "813725494c",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2002",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2002"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "2"
+   },
+   "proposedFrom": "4 DIAS",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 4,
+      "unit": "DIAS"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "DIAS": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "«DIAS» não é unidade: a palavra vem do enunciado; o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2002/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2002.pdf",
+    "pagina": null,
+    "excerto": "Item 2 Resposta correcta : 4 dias. 4 Apresenta uma estratégia apropriada e completa de resolução do problema e há evidência de ter chegado à",
+    "verificadoNoPdf": false,
+    "metodo": "pdf_digitalizado_nao_lido"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 4
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "baghgj4ggz@1": {
+   "rev": "e4ac94220e",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2011",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2011"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "20"
+   },
+   "proposedFrom": "50 CM",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 50,
+      "unit": "CM"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («CM») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «cm» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória; o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2011/Matem%C3%A1tica/2-ciclo/2011-Criterios-de-Correccao-2o-Ciclo.pdf",
+    "pagina": 18,
+    "excerto": "Resposta correcta : 50 cm ou designação equivalente. 31 Apresenta uma estratégia apropriada e completa de resolução do problema, e responde correctamente. 21 Apresenta uma",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 50,
+      "unit": "cm"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "cm": 1
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "bagipaqkqt@1": {
+   "rev": "8e6ac1fbaf",
+   "prova": {
+    "disciplina": "Matemática e Estudo do Meio",
+    "ano": "2021",
+    "fase": "fase única",
+    "codigo": "2-mem",
+    "tipo": "afericao",
+    "ficheiro": "2-matematica-e-estudo-do-meio-2021"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "17.1"
+   },
+   "proposedFrom": "17",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 17
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2021/Matem%C3%A1tica%20e%20Estudo%20do%20Meio%20-%2026%20(prova%20de%20aferi%C3%A7%C3%A3o%20amostral)/1-ciclo/PA-Mat26-F1-2021-CC.pdf",
+    "pagina": 10,
+    "excerto": "Adiciona 8 a 6 e a 3 e responde 17. 20 | Adiciona 8 a 6 e a 3, mas comete um ou mais erros",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 17
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "bagkw6ns27@1": {
+   "rev": "131ae6e4ed",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2007",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2007"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "8.2"
+   },
+   "proposedFrom": "12 M",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 12,
+      "unit": "M"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "M": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («M») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «m» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_07.pdf",
+    "pagina": 17,
+    "excerto": "1 Resposta correcta : 12 m. 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 12,
+      "unit": "m"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "m": 1
+     }
+    }
+   }
+  },
+  "baglkfembv@1": {
+   "rev": "19d93c288f",
+   "prova": {
+    "disciplina": "Português",
+    "ano": "2009",
+    "fase": "fase única",
+    "codigo": "4-por",
+    "tipo": "afericao",
+    "ficheiro": "4-portugues-2009"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "12"
+   },
+   "proposedFrom": "3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 3 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2009/L%C3%ADngua%20Portuguesa%20(Final%20de%201%C2%BA%20Ciclo)/1-ciclo/cc_pa_lpo_1ciclo_09.pdf",
+    "pagina": 5,
+    "excerto": "Seleccionar informações relevantes na execução de uma actividade. Completa, correctamente, a afirmação. É muito simples fazer um marcador com uma cegonha, basta mudar as instruções",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bags2e2mbg@1": {
+   "rev": "10084b6aed",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2005",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2005"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "16"
+   },
+   "proposedFrom": "2 KG",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 2,
+      "unit": "KG"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "KG": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («KG») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «kg» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória; o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2005/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_05.pdf",
+    "pagina": 27,
+    "excerto": "Resposta correcta : 2 kg. 2 Apresenta uma estratégia apropriada de resolução do problema e há evidência de ter chegado à resposta correcta. 1 Apresenta",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 2,
+      "unit": "kg"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "kg": 1,
+      "g": 0.001
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "baguzr72wc@1": {
+   "rev": "7cd522ba51",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "17.2"
+   },
+   "proposedFrom": "300",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 300
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 300 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_10-3.pdf",
+    "pagina": 21,
+    "excerto": "21 Responde correctamente: 300. / 12 Indica correctamente a adição a efectuar, mas comete erros de cálculo ou não efectua a adição. / 11 Há",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bah3mjfznq@1": {
+   "rev": "24826ad26e",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2003",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2003"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "2"
+   },
+   "proposedFrom": "245",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 245
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 245 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2003/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2003.pdf",
+    "pagina": 4,
+    "excerto": "3 Resposta correcta : 245. 2 Indica um ou mais números que obedecem a três das condições do item. 1 Indica um ou mais números",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bahgduqnl4@1": {
+   "rev": "9a1061714e",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2008",
+    "fase": "2",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2008-2-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "4.2"
+   },
+   "proposedFrom": "1/3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": "1/3"
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "Pede fração irredutível; uma fração equivalente não irredutível vale um nível inferior, mas seria aceite como certa.",
+   "etiquetas": [
+    "forma_ou_etapas"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2008/Matem%C3%A1tica%20-%2023/2-fase/matematica23_ccf1c2_2008.pdf",
+    "pagina": 9,
+    "excerto": "Responde correctamente (1/3) Responde uma fracção equivalente a 1/3, não irredutível Identifica correctamente os casos possíveis, mas não os favoráveis, ou identifica correctamente os casos",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bahkzoaz6m@1": {
+   "rev": "8c841b983f",
+   "prova": {
+    "disciplina": "Geologia",
+    "ano": "1997",
+    "fase": "2",
+    "codigo": "120",
+    "tipo": "exame",
+    "ficheiro": "12-geologia-1997-2-fase"
+   },
+   "item": {
+    "grupo": "I",
+    "numero": "1.1.2"
+   },
+   "proposedFrom": "1",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 1
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 1 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/1997/Geologia%20-%20120/2-f/geologia120_ccf2_97.pdf",
+    "pagina": 1,
+    "excerto": "1.",
+    "verificadoNoPdf": true,
+    "metodo": "visual"
+   }
+  },
+  "bahxwktibi@1": {
+   "rev": "6dd6bb3fe4",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2016",
+    "fase": "1",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2016-1-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "10"
+   },
+   "proposedFrom": "6400",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 6400
+     }
+    ]
+   },
+   "classificacao": "ambigua",
+   "motivo": "O critério aceita a forma potência («80²») além do valor; a regra numérica só lê números e fração, e rejeitaria essa forma aceite.",
+   "etiquetas": [
+    "formato_resposta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2016/Matem%C3%A1tica%20-%2092/1-fase/PF-Mat92-F1-2016-CC-VD.pdf",
+    "pagina": 7,
+    "excerto": "A classificação é atribuída de acordo com os seguintes níveis de desempenho: Nível 3 : Responde «802» ou «6400» (ver nota). 4; Nível 2 :",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bai2gsgogd@1": {
+   "rev": "1d6db429e0",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "10"
+   },
+   "proposedFrom": "1400",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 1400
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 1400 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_10-3.pdf",
+    "pagina": 12,
+    "excerto": "1 Responde correctamente: 1400. / 0 Apresenta uma",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baia2qvmml@1": {
+   "rev": "2346ba6e05",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2014",
+    "fase": "1",
+    "codigo": "6-mat",
+    "tipo": "final",
+    "ficheiro": "6-matematica-2014-1-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "8"
+   },
+   "proposedFrom": "2,5",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 2.5
+     }
+    ],
+    "tolerance": {
+     "abs": 0.05
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a tolerância de meia unidade do último algarismo aceitaria valores errados (a resposta é exata).",
+   "etiquetas": [
+    "tolerancia_meia_unidade"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2014/Matem%C3%A1tica%20-%2062/1-fase/62_mat_1F_2014_cc.pdf",
+    "pagina": 14,
+    "excerto": "2,5",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 2.5
+     }
+    ]
+   }
+  },
+  "baid6pun5l@1": {
+   "rev": "d697467582",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "4.1"
+   },
+   "proposedFrom": "15",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 15
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 15 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2010-3.pdf",
+    "pagina": 5,
+    "excerto": "1 Responde correctamente: 15 ou designação equivalente. / 0 Responde incorrectamente.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baimtj3jco@1": {
+   "rev": "33acec83fb",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2011",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2011"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "9.2"
+   },
+   "proposedFrom": "575",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 575
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2011/Matem%C3%A1tica/2-ciclo/2011-Criterios-de-Correccao-2o-Ciclo.pdf",
+    "pagina": 8,
+    "excerto": "Resposta correcta : 575. 22 Responde correctamente e mostra como chegou à resposta. 21 Apresenta uma estratégia adequada para determinar o valor da média, mas",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 575
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "bairrzoyvx@1": {
+   "rev": "acd4cbd2c4",
+   "prova": {
+    "disciplina": "Biologia",
+    "ano": "2000",
+    "fase": "2",
+    "codigo": "102",
+    "tipo": "exame",
+    "ficheiro": "12-biologia-2000-2-fase"
+   },
+   "item": {
+    "grupo": "II",
+    "numero": "1.4"
+   },
+   "proposedFrom": "2",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "Regra plausível (valor 2), mas o PDF é digitalizado e não foi aberto na página certa nem o critério pôde ser lido por texto; fica para confirmação humana.",
+   "etiquetas": [
+    "pdf_nao_aberto"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/2000/Biologia%20-%20102/2-f/biologia102_ccf2_2000.pdf",
+    "pagina": null,
+    "excerto": "2",
+    "verificadoNoPdf": false,
+    "metodo": "pdf_digitalizado_nao_lido"
+   }
+  },
+  "baiymqbwxj@1": {
+   "rev": "ef1a735f9c",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2009",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2009"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "19"
+   },
+   "proposedFrom": "35",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 35
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 35 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2009/Matem%C3%A1tica%20(Final%20do%202%C2%BA%20Ciclo)/2-ciclo/ccafericaomat2ciclo2009.pdf",
+    "pagina": 27,
+    "excerto": "22 Resposta correcta : 35. / 21 Desenha a 5ª figura, mas não responde à pergunta, ou responde incorrectamente. / 12 O trabalho revela que",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baj6tytvrq@1": {
+   "rev": "7fd60a30f7",
+   "prova": {
+    "disciplina": "Inglês",
+    "ano": "2015",
+    "fase": "1",
+    "codigo": "550",
+    "tipo": "exame",
+    "ficheiro": "11-ingles-2015-1-fase"
+   },
+   "item": {
+    "grupo": "ACTIVITY B",
+    "numero": "3"
+   },
+   "proposedFrom": "5",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 5
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 5 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/2015/Ingl%C3%AAs%20-%20550/1-f/EX-Ing550-F1-2015-CC.pdf",
+    "pagina": 4,
+    "excerto": "Identifica o parágrafo correto. Chave : 5",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bajfl7x3ut@1": {
+   "rev": "8cc810ba74",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2007",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2007"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "1.1"
+   },
+   "proposedFrom": "400 M",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 400,
+      "unit": "M"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "M": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": ".",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_07.pdf",
+    "pagina": 5,
+    "excerto": "1 Resposta correcta : 400 m. 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 400
+     }
+    ]
+   }
+  },
+  "bajg5vkmdw@1": {
+   "rev": "0694dbc94a",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2005",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2005"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "8.1"
+   },
+   "proposedFrom": "1/2",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": "1/2"
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "1/2 é a resposta certa; 0,5 e 50% valem só um nível inferior, mas a regra aceitaria 0,5 como certa.",
+   "etiquetas": [
+    "forma_ou_etapas"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2005/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2005.pdf",
+    "pagina": 11,
+    "excerto": "2 Resposta correcta : 1/2. 1 Responde 0,5 ou 50%. Ou Responde 1/4. 0 Apresentaalém das mencionadas.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bajgu3zixe@1": {
+   "rev": "3c2fe41f3a",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2007",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2007"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "5.3"
+   },
+   "proposedFrom": "40",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 40
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_07.pdf",
+    "pagina": 12,
+    "excerto": "Resposta correcta : gráfico de barras com Inglês = 40. 31 Apresenta uma estratégia apropriada para determinar o número de alunos, podendo, ou não, cometer",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 40
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "bajwscsqhp@1": {
+   "rev": "e5cdc8023a",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2013",
+    "fase": "1",
+    "codigo": "4-mat",
+    "tipo": "final",
+    "ficheiro": "4-matematica-2013-1-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "3.1"
+   },
+   "proposedFrom": "20",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 20
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "O critério oficial desta prova não consta do arquivo EduQA (provas finais do 1.º ciclo de 2013 ausentes); a resposta só foi lida na extração do site e não pôde ser confrontada.",
+   "etiquetas": [
+    "sem_pdf"
+   ],
+   "evidencia": {
+    "fonte": null,
+    "pagina": null,
+    "excerto": "20",
+    "verificadoNoPdf": false,
+    "metodo": "sem_pdf"
+   }
+  },
+  "bajybuv2au@1": {
+   "rev": "09ec13e296",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "21"
+   },
+   "proposedFrom": "7415",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 7415
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 7415 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_10-3.pdf",
+    "pagina": 23,
+    "excerto": "21 Responde correctamente: 7415. / 12 Escreve um número múltiplo de 5 diferente de 7415, utilizando os quatro algarismos apenas uma vez. / 11 Responde:",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bak2t47qx6@1": {
+   "rev": "039577e887",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "8.2"
+   },
+   "proposedFrom": "25 CM2",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 25,
+      "unit": "CM2"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM2": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («CM2») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «cm²» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória; o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_10-3.pdf",
+    "pagina": 9,
+    "excerto": "Resposta correcta : 25 cm2 (a). / 22 Responde correctamente e apresenta os cálculos efectuados. / 21 Responde correctamente, sem apresentar os cálculos efectuados. /",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 25,
+      "unit": "cm²"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "cm²": 1,
+      "cm2": 1
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "bak43wus4q@1": {
+   "rev": "6536303358",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2018",
+    "fase": "1",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2018-1-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "7.1"
+   },
+   "proposedFrom": "1/6",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": "1/6"
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "Regra plausível (valor 1/6), mas o PDF é digitalizado e não foi aberto na página certa nem o critério pôde ser lido por texto; fica para confirmação humana.",
+   "etiquetas": [
+    "pdf_nao_aberto"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2018/Matem%C3%A1tica%20-%2092/1-fase/PF-Mat92-F1-2018-CC-VD_net.pdf",
+    "pagina": null,
+    "excerto": "1/6",
+    "verificadoNoPdf": false,
+    "metodo": "sem_pdf"
+   }
+  },
+  "bakhnewxkx@1": {
+   "rev": "19341811be",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2007",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2007"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "2.1"
+   },
+   "proposedFrom": "5",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 5
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 5 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2007.pdf",
+    "pagina": 7,
+    "excerto": "1 Resposta correcta : 5. 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bakyqibyfa@1": {
+   "rev": "f086bf8f6f",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2008",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2008"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "16"
+   },
+   "proposedFrom": "35",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 35
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2008/Matem%C3%A1tica/1-ciclo/Criterios-A7_2008.pdf",
+    "pagina": 17,
+    "excerto": "Item 16 Resposta correcta : 35. 21 Há evidência de que o aluno interpreta correctamente toda a informação apresentada, tendo chegado à resposta correcta. 13",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 35
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "balj2zbvii@1": {
+   "rev": "d64edc65b5",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2017",
+    "fase": "2",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2017-2-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "8"
+   },
+   "proposedFrom": "3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 3 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2017/Matem%C3%A1tica%20-%2092/2-fase/PF-Mat92-F2-2017-CC-VD.pdf",
+    "pagina": 6,
+    "excerto": "3",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "balpwbsfye@1": {
+   "rev": "e5abfb652c",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2004",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2004"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "16"
+   },
+   "proposedFrom": "2",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2004/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2004.pdf",
+    "pagina": 23,
+    "excerto": "Resposta correcta : 2 ou fracção equivalente a 2. 3 Calcula correctamente o valor da expressão e apresenta os cálculos. 2 Não respeita a prioridade",
+    "verificadoNoPdf": true,
+    "metodo": "visual"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "balqjfz6wx@1": {
+   "rev": "8426123b19",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "11"
+   },
+   "proposedFrom": "14",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 14
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2010-3.pdf",
+    "pagina": 13,
+    "excerto": "Resposta correcta : 14. / 32 Apresenta uma estratégia apropriada e completa de resolução do problema e há evidência de ter chegado à resposta correcta.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 14
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "balv7rlqad@1": {
+   "rev": "81523c3f9e",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2009",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2009"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "6"
+   },
+   "proposedFrom": "3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 3 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2009/Matem%C3%A1tica%20(Final%20do%202%C2%BA%20Ciclo)/2-ciclo/ccafericaomat2ciclo2009.pdf",
+    "pagina": 14,
+    "excerto": "1 Resposta correcta : 3. / 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bam47e64sm@1": {
+   "rev": "cb629e670e",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2009",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2009"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "10"
+   },
+   "proposedFrom": "100 CM2",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 100,
+      "unit": "CM2"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM2": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («CM2») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «cm²» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória; o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2009/Matem%C3%A1tica%20(Final%20de%201%C2%BA%20Ciclo)/1-ciclo/Criterios-B_Mat_PA_2009.pdf",
+    "pagina": 13,
+    "excerto": "Resposta correcta : 100 cm2. 31 Apresenta uma estratégia apropriada e completa de resolução do problema, e há evidência de ter chegado à resposta correcta.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 100,
+      "unit": "cm²"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "cm²": 1,
+      "cm2": 1
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "bam6fows5y@1": {
+   "rev": "2198b4f723",
+   "prova": {
+    "disciplina": "Inglês",
+    "ano": "2021",
+    "fase": "fase única",
+    "codigo": "5-ing",
+    "tipo": "afericao",
+    "ficheiro": "5-ingles-2021"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "5.4"
+   },
+   "proposedFrom": "4",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 4
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "A chave oficial é uma palavra ou expressão (Chave : 5.4. – waiter), não um número: o gerador guardou o índice de opção (4). A regra rejeitaria a resposta certa do aluno e aceitaria o índice.",
+   "etiquetas": [
+    "chave_nao_numerica"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2021/Ingl%C3%AAs%20-%2051/2-ciclo/PA-Ing51-F1-2021-CC.pdf",
+    "pagina": null,
+    "excerto": "Chave : 5.4. – waiter",
+    "verificadoNoPdf": false,
+    "metodo": "sem_pdf"
+   },
+   "regraCorrigida": null,
+   "acaoSugerida": "retirar_proposta"
+  },
+  "bamcuhgkmu@1": {
+   "rev": "852c95120b",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2005",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2005"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "16"
+   },
+   "proposedFrom": "9000 CM3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 9000,
+      "unit": "CM3"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM3": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («CM3») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «cm³» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória; o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2005/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2005.pdf",
+    "pagina": 22,
+    "excerto": "Resposta correcta : 9000 cm3. 2 Determina correctamente o volume da areia, apresenta todos os cálculos efectuados, podendo cometer pequenos erros de cálculo (a), e",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 9000,
+      "unit": "cm³"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "cm³": 1,
+      "cm3": 1
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "bamedhfter@1": {
+   "rev": "a32d5f5815",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2016",
+    "fase": "1",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2016-1-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "8.1"
+   },
+   "proposedFrom": "1/6",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": "1/6"
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 1/6 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2016/Matem%C3%A1tica%20-%2092/1-fase/PF-Mat92-F1-2016-CC-VD.pdf",
+    "pagina": 7,
+    "excerto": "A classificação é atribuída de acordo com os seguintes níveis de desempenho: Nível 4 : Responde «1/6» (ou equivalente). 4; Nível 3 : Apresenta um",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bamfblgpha@1": {
+   "rev": "abadda720f",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "9"
+   },
+   "proposedFrom": "147",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 147
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_10-3.pdf",
+    "pagina": 11,
+    "excerto": "Resposta correcta : 147. / 21 Apresenta os cálculos efectuados e chega à resposta correcta. / 12 Identifica a adição (25 + 4 + 101",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 147
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "bamglyjzza@1": {
+   "rev": "fc5597c9e0",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2009",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2009"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "15.2"
+   },
+   "proposedFrom": "9",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 9
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2009/Matem%C3%A1tica%20(Final%20de%201%C2%BA%20Ciclo)/1-ciclo/Criterios-B_Mat_PA_2009.pdf",
+    "pagina": 16,
+    "excerto": "Resposta correcta : 9. 31 Apresenta os cálculos efectuados e chega à resposta correcta. 21 Há evidência de que reconhece o cálculo a utilizar, mas",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 9
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "bamhrklag7@1": {
+   "rev": "5e03594c4e",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2013",
+    "fase": "2",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2013-2-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "10.1"
+   },
+   "proposedFrom": "36",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 36
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 36 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2013/Matem%C3%A1tica%20-%2092/2-fase/PF_Mat92_Ch2_2013_CC.pdf",
+    "pagina": 7,
+    "excerto": "Responder corretamente (36 ou 36º, ou equivalente)",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bamlwlc5pq@1": {
+   "rev": "30f3463097",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2007",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2007"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "2.2"
+   },
+   "proposedFrom": "8",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 8
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 8 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2007.pdf",
+    "pagina": 7,
+    "excerto": "1 Resposta correcta : 8. 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bamv6iu265@1": {
+   "rev": "9ae9e01a6e",
+   "prova": {
+    "disciplina": "Matemática e Estudo do Meio",
+    "ano": "2022",
+    "fase": "fase única",
+    "codigo": "2-mem",
+    "tipo": "afericao",
+    "ficheiro": "2-matematica-e-estudo-do-meio-2022"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "1.1"
+   },
+   "proposedFrom": "28",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 28
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 28 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2022/Matem%C3%A1tica%20e%20Estudo%20do%20Meio%20-%2026/1-ciclo/PA-Mat26-2022-CC_net.pdf",
+    "pagina": 2,
+    "excerto": "Responde 28. (código 10);",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "ban7pz7ybt@1": {
+   "rev": "1163fb96e8",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2016",
+    "fase": "1",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2016-1-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "6"
+   },
+   "proposedFrom": "785",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 785
+     }
+    ]
+   },
+   "classificacao": "ambigua",
+   "motivo": "O critério aceita a forma potência («28²+1») além do valor; a regra numérica só lê números e fração, e rejeitaria essa forma aceite.",
+   "etiquetas": [
+    "formato_resposta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2016/Matem%C3%A1tica%20-%2092/1-fase/PF-Mat92-F1-2016-CC-VD.pdf",
+    "pagina": 6,
+    "excerto": "A classificação é atribuída de acordo com os seguintes níveis de desempenho: Nível 2 : Responde «785» ou responde «282 + 1». 4; Nível 1",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bao7vslyuy@1": {
+   "rev": "15b7ff7ea3",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2009",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2009"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "15.1"
+   },
+   "proposedFrom": "28",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 28
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2009/Matem%C3%A1tica%20(Final%20de%201%C2%BA%20Ciclo)/1-ciclo/Criterios-B_Mat_PA_2009.pdf",
+    "pagina": 15,
+    "excerto": "Resposta correcta : 28. 21 Apresenta os cálculos efectuados e chega à resposta correcta. 12 Há evidência de que reconhece o cálculo a utilizar, mas",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 28
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "baobkpqqzy@1": {
+   "rev": "6dce799af6",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "18"
+   },
+   "proposedFrom": "3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 3 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2010-3.pdf",
+    "pagina": 20,
+    "excerto": "1 Responde correctamente: 3. / 0 Responde incorrectamente.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bap5mx6gah@1": {
+   "rev": "0148cf55ae",
+   "prova": {
+    "disciplina": "Português",
+    "ano": "2018",
+    "fase": "fase única",
+    "codigo": "5-por",
+    "tipo": "afericao",
+    "ficheiro": "5-portugues-2018"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "13"
+   },
+   "proposedFrom": "4",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 4
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "A chave oficial é uma palavra ou expressão (Completa a frase com a expressão: a audição. → 10.→ 00.→ 99.), não um número: o gerador guardou o índice de opção (4). A regra rejeitaria a resposta certa do aluno e aceitaria o índice.",
+   "etiquetas": [
+    "chave_nao_numerica"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2018/Portugu%C3%AAs%20-%2055/2-ciclo/PA-Port55-CC-2018_net.pdf",
+    "pagina": 7,
+    "excerto": "Completa a frase com a expressão: a audição. → 10.→ 00.→ 99. Nota – desde que a resposta integre a expressão apresentada, os erros de",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": null,
+   "acaoSugerida": "retirar_proposta"
+  },
+  "bapn6o2ixn@1": {
+   "rev": "deba00882d",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2003",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2003"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "3"
+   },
+   "proposedFrom": "94 CM",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 94,
+      "unit": "CM"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («CM») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «cm» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória; o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2003/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2003.pdf",
+    "pagina": 5,
+    "excerto": "Resposta correcta : 94 cm. 3 Apresenta os cálculos efectuados, e há evidência de ter chegado à resposta correcta. Ou Apresenta uma estratégia apropriada de",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 94,
+      "unit": "cm"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "cm": 1
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "bapo65aabj@1": {
+   "rev": "84fff26e71",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "15"
+   },
+   "proposedFrom": "3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 3 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_10-3.pdf",
+    "pagina": 18,
+    "excerto": "2 Responde correctamente: 3. / 1 O aluno faz um esquema correcto, na planta, do percurso seguido pelo João, mas não responde ou responde incorrectamente.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bapx2vzzi4@1": {
+   "rev": "e290c3ddee",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2007",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2007"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "9"
+   },
+   "proposedFrom": "750",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 750
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_07.pdf",
+    "pagina": 18,
+    "excerto": "Resposta correcta : 750. 21 Apresenta uma explicação adequada e há evidência de ter chegado a uma resposta correcta. 11 Responde correctamente à pergunta, sem",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 750
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "baq4jhq4mf@1": {
+   "rev": "fb54f4604f",
+   "prova": {
+    "disciplina": "Matemática e Estudo do Meio",
+    "ano": "2022",
+    "fase": "fase única",
+    "codigo": "2-mem",
+    "tipo": "afericao",
+    "ficheiro": "2-matematica-e-estudo-do-meio-2022"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "5"
+   },
+   "proposedFrom": "3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 3 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2022/Matem%C3%A1tica%20e%20Estudo%20do%20Meio%20-%2026/1-ciclo/PA-Mat26-2022-CC_net.pdf",
+    "pagina": 5,
+    "excerto": "Escreve 3.;",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baqd3jsrzu@1": {
+   "rev": "687d682115",
+   "prova": {
+    "disciplina": "Francês",
+    "ano": "2009",
+    "fase": "1",
+    "codigo": "517",
+    "tipo": "exame",
+    "ficheiro": "11-frances-2009-1-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "1.3"
+   },
+   "proposedFrom": "2",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ]
+   },
+   "classificacao": "ambigua",
+   "motivo": "A chave é o número de um documento. O critério aceita a indicação do documento; a regra só lê um número no início do texto e rejeitaria «Document 2» (não foi possível ler o número).",
+   "etiquetas": [
+    "formato_resposta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/2009/Franc%C3%AAs%20-%20517/1-f/frances517_ccf1_09.pdf",
+    "pagina": 4,
+    "excerto": "Nível 1 : Indica o documento que mostra que a violência invade as ruas da cidade. Chave : 2.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baqiivrmng@1": {
+   "rev": "4ee8ac44b8",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2011",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2011"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "7"
+   },
+   "proposedFrom": "114",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 114
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 114 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2011/Matem%C3%A1tica/1-ciclo/4ano_Matematica_Criterios-42.pdf",
+    "pagina": 8,
+    "excerto": "Item 7 1 Responde correctamente: 114. 0 Responde incorrectamente.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baqucpjrrg@1": {
+   "rev": "4fa7403467",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2004",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2004"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "12.1"
+   },
+   "proposedFrom": "10",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 10
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 10 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2004/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_04.pdf",
+    "pagina": 19,
+    "excerto": "1 Resposta correcta : 10. 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bar5zjhpij@1": {
+   "rev": "a48ee89b45",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2007",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2007"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "15.1"
+   },
+   "proposedFrom": "12 M2",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 12,
+      "unit": "M2"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "M2": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («M2») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «m²» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_07.pdf",
+    "pagina": 27,
+    "excerto": "21 Resposta correcta : 12 m2. 11 Utiliza o procedimento correcto para determinar a área do quarto, em m2, mas não responde, ou responde incorrectamente.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 12,
+      "unit": "m²"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "m²": 1,
+      "m2": 1
+     }
+    }
+   }
+  },
+  "baregsfnig@1": {
+   "rev": "736b1b8f37",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2006",
+    "fase": "1",
+    "codigo": "435",
+    "tipo": "exame",
+    "ficheiro": "12-matematica-2006-1-fase"
+   },
+   "item": {
+    "grupo": "GRUPO II",
+    "numero": "2.2"
+   },
+   "proposedFrom": "1/11",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": "1/11"
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "A cotação distribui-se por etapas (expressão da probabilidade e forma irredutível); decisão pedagógica sobre a pontuação parcial.",
+   "etiquetas": [
+    "forma_ou_etapas"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/2006/Matem%C3%A1tica%20-%20435/1-f/matematica435_ccf1_06.pdf",
+    "pagina": null,
+    "excerto": "Expressão que dá a probabilidade (ver notas 1 e 2) — 9; Resultado na forma de fracção irredutível (ver nota 3) Notas: 1.º caso: fracções",
+    "verificadoNoPdf": false,
+    "metodo": "pdf_digitalizado_nao_lido"
+   }
+  },
+  "barj5l6bqb@1": {
+   "rev": "b76edefb9d",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2008",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2008"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "3.2"
+   },
+   "proposedFrom": "6",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 6
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "Regra plausível (valor 6), mas o PDF é digitalizado e não foi aberto na página certa nem o critério pôde ser lido por texto; fica para confirmação humana.",
+   "etiquetas": [
+    "pdf_nao_aberto"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2008/Matem%C3%A1tica/2-ciclo/ccafericaolp2ciclo2008.pdf",
+    "pagina": null,
+    "excerto": "1 Resposta correcta : 6. / 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": false,
+    "metodo": "sem_pdf"
+   }
+  },
+  "barodwzguq@1": {
+   "rev": "93a091d18e",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2013",
+    "fase": "1",
+    "codigo": "6-mat",
+    "tipo": "final",
+    "ficheiro": "6-matematica-2013-1-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "16.1"
+   },
+   "proposedFrom": "-50",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": -50
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor -50 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2013/Matem%C3%A1tica%20-%2062/1-fase/62_mat_1F_2013_cc.pdf",
+    "pagina": 8,
+    "excerto": "−50",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bart363reb@1": {
+   "rev": "e5d07c5165",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2006",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2006"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "12"
+   },
+   "proposedFrom": "6",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 6
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 6 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2006/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_06.pdf",
+    "pagina": 26,
+    "excerto": "2 Resposta correcta : 6. 1 5 quadrados. 0 Apresentaalém das mencionadas.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baruewd3fx@1": {
+   "rev": "e6811ca775",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2004",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2004"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "13.3"
+   },
+   "proposedFrom": "116999",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 116999
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 116999 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2004/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_04.pdf",
+    "pagina": 21,
+    "excerto": "1 Resposta correcta : 116999. 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "barwaect7h@1": {
+   "rev": "2d4ca3cce8",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2007",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2007"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "20.1"
+   },
+   "proposedFrom": "12",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 12
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 12 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2007.pdf",
+    "pagina": 32,
+    "excerto": "2 Resposta correcta : 12. 1 Há algum trabalho, revelando o conhecimento da lei de formação da sequência de figuras apresentada. 0 Apresentaalém das mencionadas.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "basbqwodlm@1": {
+   "rev": "635a683be2",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2011",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2011"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "6"
+   },
+   "proposedFrom": "150",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 150
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 150 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2011/Matem%C3%A1tica/1-ciclo/4ano_Matematica_Criterios-42.pdf",
+    "pagina": 8,
+    "excerto": "Item 6 1 Responde correctamente: 150. 0 Responde incorrectamente.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "basfckmipg@1": {
+   "rev": "bd88acf2a7",
+   "prova": {
+    "disciplina": "Matemática e Estudo do Meio",
+    "ano": "2021",
+    "fase": "fase única",
+    "codigo": "2-mem",
+    "tipo": "afericao",
+    "ficheiro": "2-matematica-e-estudo-do-meio-2021"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "13"
+   },
+   "proposedFrom": "28",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 28
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 28 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2021/Matem%C3%A1tica%20e%20Estudo%20do%20Meio%20-%2026%20(prova%20de%20aferi%C3%A7%C3%A3o%20amostral)/1-ciclo/PA-Mat26-F1-2021-CC.pdf",
+    "pagina": 9,
+    "excerto": "Escreve 28. 10 | Escreve 90. 01 |00 |99",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "basgb33bxd@1": {
+   "rev": "2161ce5ed8",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2013",
+    "fase": "1",
+    "codigo": "4-mat",
+    "tipo": "final",
+    "ficheiro": "4-matematica-2013-1-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "1.1"
+   },
+   "proposedFrom": "30",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 30
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "O critério oficial desta prova não consta do arquivo EduQA (provas finais do 1.º ciclo de 2013 ausentes); a resposta só foi lida na extração do site e não pôde ser confrontada.",
+   "etiquetas": [
+    "sem_pdf"
+   ],
+   "evidencia": {
+    "fonte": null,
+    "pagina": null,
+    "excerto": "30",
+    "verificadoNoPdf": false,
+    "metodo": "sem_pdf"
+   }
+  },
+  "baslwbt7aa@1": {
+   "rev": "b6834e9d23",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2002",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2002"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "21.1"
+   },
+   "proposedFrom": "35%",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 35,
+      "unit": "%"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "%": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «%» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória; o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2002/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2002.pdf",
+    "pagina": null,
+    "excerto": "Item 21.1 Resposta correcta : 35%. 3 Há evidência de ter chegado à resposta correcta e apresenta os cálculos efectuados. 2 Utiliza uma estratégia apropriada",
+    "verificadoNoPdf": false,
+    "metodo": "pdf_digitalizado_nao_lido"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 35,
+      "unit": "%"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "%": 1
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "basws26bdc@1": {
+   "rev": "7a5bcc8639",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "5"
+   },
+   "proposedFrom": "47",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 47
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 47 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_10-3.pdf",
+    "pagina": 6,
+    "excerto": "1 Responde correctamente: 47. / 0 Apresenta uma",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baszilic4g@1": {
+   "rev": "b2ecff49c7",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2008",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2008"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "20"
+   },
+   "proposedFrom": "108",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 108
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2008/Matem%C3%A1tica/1-ciclo/Criterios-A7_2008.pdf",
+    "pagina": 21,
+    "excerto": "Item 20 Resposta correcta : 108. 31 Apresenta uma estratégia apropriada e completa de resolução da questão, e há evidência de ter chegado à resposta",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 108
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "bat5endrte@1": {
+   "rev": "8c81ea0565",
+   "prova": {
+    "disciplina": "Matemática e Ciências Naturais",
+    "ano": "2017",
+    "fase": "fase única",
+    "codigo": "5-mcn",
+    "tipo": "afericao",
+    "ficheiro": "5-matematica-e-ciencias-naturais-2017"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "4.3"
+   },
+   "proposedFrom": "17",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 17
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 17 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2017/Matem%C3%A1tica%20e%20Ci%C3%AAncias%20Naturais%20-%2058/2-ciclo/PA-Mat58-F1-2017-CC.pdf",
+    "pagina": 5,
+    "excerto": "Responde 17.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "batckvzxsd@1": {
+   "rev": "15fe4910ae",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2005",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2005"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "13"
+   },
+   "proposedFrom": "28 CM2",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 28,
+      "unit": "CM2"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM2": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («CM2») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «cm²» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2005/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_05.pdf",
+    "pagina": 23,
+    "excerto": "1 Resposta Correcta: 28 cm2. 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 28,
+      "unit": "cm²"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "cm²": 1,
+      "cm2": 1
+     }
+    }
+   }
+  },
+  "batczuzq4y@1": {
+   "rev": "371f9565b0",
+   "prova": {
+    "disciplina": "Inglês",
+    "ano": "2021",
+    "fase": "fase única",
+    "codigo": "5-ing",
+    "tipo": "afericao",
+    "ficheiro": "5-ingles-2021"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "5.2"
+   },
+   "proposedFrom": "5",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 5
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "A chave oficial é uma palavra ou expressão (Chave : 5.2. – actor), não um número: o gerador guardou o índice de opção (5). A regra rejeitaria a resposta certa do aluno e aceitaria o índice.",
+   "etiquetas": [
+    "chave_nao_numerica"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2021/Ingl%C3%AAs%20-%2051/2-ciclo/PA-Ing51-F1-2021-CC.pdf",
+    "pagina": null,
+    "excerto": "Chave : 5.2. – actor",
+    "verificadoNoPdf": false,
+    "metodo": "sem_pdf"
+   },
+   "regraCorrigida": null,
+   "acaoSugerida": "retirar_proposta"
+  },
+  "bateua57bc@1": {
+   "rev": "9d24b6088a",
+   "prova": {
+    "disciplina": "Matemática e Estudo do Meio",
+    "ano": "2017",
+    "fase": "fase única",
+    "codigo": "2-mem",
+    "tipo": "afericao",
+    "ficheiro": "2-matematica-e-estudo-do-meio-2017"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "16.1"
+   },
+   "proposedFrom": "15",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 15
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 15 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2017/Matem%C3%A1tica%20e%20Estudo%20do%20Meio%20-%2026/1-ciclo/PA-Mat26-F1-2017-CC.pdf",
+    "pagina": 13,
+    "excerto": "DESCRITOR DE DESEMPENHO / CÓDIGO — Escreve 15. 10; Escreve 1. 01; Escreve 8 ou 22. 02;00;99",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bathlc6suf@1": {
+   "rev": "bee9dcb36d",
+   "prova": {
+    "disciplina": "Ciências do Ambiente",
+    "ano": "1998",
+    "fase": "1c2",
+    "codigo": "103",
+    "tipo": "exame",
+    "ficheiro": "12-ciencias-do-ambiente-1998-1-fase-2-chamada"
+   },
+   "item": {
+    "grupo": "III",
+    "numero": "2.2"
+   },
+   "proposedFrom": "17.5 DM3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 17.5,
+      "unit": "DM3"
+     }
+    ],
+    "tolerance": {
+     "abs": 0.05
+    },
+    "units": {
+     "required": true,
+     "accepted": {
+      "DM3": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («DM3») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «dm³» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória; o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true; a tolerância de 0,05 fica por decisão humana (resultado arredondado de um cálculo).",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida",
+    "demonstracao_em_falta",
+    "tolerancia_a_confirmar"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/1998/Ci%C3%AAncias%20do%20Ambiente%20-%20103%20(2%C2%AA%20Chamada)/1-f/ciencias_ambiente103_ccf1c2_98.pdf",
+    "pagina": null,
+    "excerto": "Resposta correcta (17 . 5 dm3). Cálculo da massa de enxofre; Cálculo da quantidade de S; Correspondência 1 mol S ⇔ 1 mol SO2; Cálculo",
+    "verificadoNoPdf": false,
+    "metodo": "pdf_digitalizado_nao_lido"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 17.5,
+      "unit": "dm³"
+     }
+    ],
+    "tolerance": {
+     "abs": 0.05
+    },
+    "units": {
+     "required": false,
+     "accepted": {
+      "dm³": 1,
+      "dm3": 1
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "batpat6d4i@1": {
+   "rev": "8906a57f04",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2004",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2004"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "19"
+   },
+   "proposedFrom": "2160 CM³",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 2160,
+      "unit": "CM³"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM³": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («CM³») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «cm³» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória; o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2004/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2004.pdf",
+    "pagina": 26,
+    "excerto": "Resposta correcta : 2160 cm³. 3 Apresenta uma estratégia apropriada e completa de resolução do problema, e há evidência de ter chegado à resposta correcta,",
+    "verificadoNoPdf": true,
+    "metodo": "visual"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 2160,
+      "unit": "cm³"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "cm³": 1,
+      "cm3": 1
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "batqxlc62p@1": {
+   "rev": "7dc62cd897",
+   "prova": {
+    "disciplina": "Matemática e Estudo do Meio",
+    "ano": "2022",
+    "fase": "fase única",
+    "codigo": "2-mem",
+    "tipo": "afericao",
+    "ficheiro": "2-matematica-e-estudo-do-meio-2022"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "8"
+   },
+   "proposedFrom": "432",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 432
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2022/Matem%C3%A1tica%20e%20Estudo%20do%20Meio%20-%2026/1-ciclo/PA-Mat26-2022-CC_net.pdf",
+    "pagina": 6,
+    "excerto": "Apresenta uma explicação adequada e completa, e responde corretamente (432), ou não escreve a resposta, mas esta está implícita na explicação.; Apresenta uma explicação adequada",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 432
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "batvofcas6@1": {
+   "rev": "3220924d6d",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2016",
+    "fase": "2",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2016-2-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "6.1"
+   },
+   "proposedFrom": "1/3",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": "1/3"
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "Regra plausível (valor 1/3), mas o PDF é digitalizado e não foi aberto na página certa nem o critério pôde ser lido por texto; fica para confirmação humana.",
+   "etiquetas": [
+    "pdf_nao_aberto"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2016/Matem%C3%A1tica%20-%2092/2-fase/PF-Mat92-F2-2016-CC-VD.pdf",
+    "pagina": null,
+    "excerto": "1/3",
+    "verificadoNoPdf": false,
+    "metodo": "sem_pdf"
+   }
+  },
+  "batzhmo6qs@1": {
+   "rev": "0ee8a8ca48",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2005",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2005"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "21"
+   },
+   "proposedFrom": "4 KG",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 4,
+      "unit": "KG"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "KG": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («KG») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «kg» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória; o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2005/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2005.pdf",
+    "pagina": 27,
+    "excerto": "Resposta correcta : 4 kg. 2 Apresenta uma estratégia apropriada e completa de resolução do problema e há evidência de ter chegado à resposta correcta.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 4,
+      "unit": "kg"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "kg": 1,
+      "g": 0.001
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "bau5qq5maa@1": {
+   "rev": "71f962aee1",
+   "prova": {
+    "disciplina": "Matemática e Estudo do Meio",
+    "ano": "2016",
+    "fase": "fase única",
+    "codigo": "2-mem",
+    "tipo": "afericao",
+    "ficheiro": "2-matematica-e-estudo-do-meio-2016"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "14.1"
+   },
+   "proposedFrom": "23",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 23
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 23 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2016/Matem%C3%A1tica%20e%20Estudo%20do%20Meio%20-26/1-ciclo/PA-Mat2-CC-2016.pdf",
+    "pagina": 9,
+    "excerto": "Responde 23.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baubj3pd4g@1": {
+   "rev": "1fc7bcabda",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2008",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2008"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "17.2"
+   },
+   "proposedFrom": "20",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 20
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "Regra plausível (valor 20), mas o PDF é digitalizado e não foi aberto na página certa nem o critério pôde ser lido por texto; fica para confirmação humana.",
+   "etiquetas": [
+    "pdf_nao_aberto"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2008/Matem%C3%A1tica/2-ciclo/ccafericaolp2ciclo2008.pdf",
+    "pagina": null,
+    "excerto": "1 Resposta correcta : 20. / 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": false,
+    "metodo": "sem_pdf"
+   }
+  },
+  "baudyek423@1": {
+   "rev": "7ab5aca27e",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2014",
+    "fase": "1",
+    "codigo": "6-mat",
+    "tipo": "final",
+    "ficheiro": "6-matematica-2014-1-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "11"
+   },
+   "proposedFrom": "5/6",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": "5/6"
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "Os níveis de desempenho dependem das operações efetuadas e da forma irredutível; só o resultado não os distingue.",
+   "etiquetas": [
+    "forma_ou_etapas"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2014/Matem%C3%A1tica%20-%2062/1-fase/62_mat_1F_2014_cc.pdf",
+    "pagina": 15,
+    "excerto": "5/6 A classificação deve ser atribuída de acordo com os seguintes níveis de desempenho: Nível 4 : Efetua corretamente todas as operações e apresenta a",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bauhnacypa@1": {
+   "rev": "dab81d86f7",
+   "prova": {
+    "disciplina": "Matemática e Estudo do Meio",
+    "ano": "2021",
+    "fase": "fase única",
+    "codigo": "2-mem",
+    "tipo": "afericao",
+    "ficheiro": "2-matematica-e-estudo-do-meio-2021"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "8.1"
+   },
+   "proposedFrom": "16",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 16
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 16 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2021/Matem%C3%A1tica%20e%20Estudo%20do%20Meio%20-%2026%20(prova%20de%20aferi%C3%A7%C3%A3o%20amostral)/1-ciclo/PA-Mat26-F1-2021-CC.pdf",
+    "pagina": 6,
+    "excerto": "Escreve 16. 10 |00 |99",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baul3bc3wv@1": {
+   "rev": "3cfc8dfedd",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2015",
+    "fase": "ee",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2015-epoca-especial"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "16"
+   },
+   "proposedFrom": "2",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 2 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2015/Matem%C3%A1tica%20-%2092/esp-prova/PF-Mat92-EE-2015-CC.pdf",
+    "pagina": 10,
+    "excerto": "2",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baungotks2@1": {
+   "rev": "1b90af474b",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2004",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2004"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "22"
+   },
+   "proposedFrom": "9",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 9
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2004/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2004.pdf",
+    "pagina": 28,
+    "excerto": "Resposta correcta : 9. 2 Apresenta uma estratégia adequada de resolução do problema e há evidência de ter chegado à resposta correcta. 1 Responde correctamente,",
+    "verificadoNoPdf": true,
+    "metodo": "visual"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 9
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "bauoz552bx@1": {
+   "rev": "3573cb13d3",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2009",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2009"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "20"
+   },
+   "proposedFrom": "0,15 KG",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 0.15,
+      "unit": "KG"
+     }
+    ],
+    "tolerance": {
+     "abs": 0.005
+    },
+    "units": {
+     "required": true,
+     "accepted": {
+      "KG": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («KG») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «kg» seria rejeitada; a tolerância de meia unidade do último algarismo aceitaria valores errados (a resposta é exata); o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "tolerancia_meia_unidade",
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2009/Matem%C3%A1tica%20(Final%20de%201%C2%BA%20Ciclo)/1-ciclo/Criterios-B_Mat_PA_2009.pdf",
+    "pagina": 25,
+    "excerto": "Resposta correcta : 0,15 kg (ou designação equivalente). 32 Apresenta uma estratégia apropriada e completa de resolução do problema, e há evidência de ter chegado",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 0.15,
+      "unit": "kg"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "kg": 1,
+      "g": 0.001
+     }
+    },
+    "demonstration": true
+   }
+  },
+  "bauyjftrng@1": {
+   "rev": "6320daa505",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "15"
+   },
+   "proposedFrom": "20,41 M",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 20.41,
+      "unit": "M"
+     }
+    ],
+    "tolerance": {
+     "abs": 0.005
+    },
+    "units": {
+     "required": true,
+     "accepted": {
+      "M": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («M») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «m» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória; a tolerância de meia unidade do último algarismo aceitaria valores errados (a resposta é exata).",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida",
+    "tolerancia_meia_unidade"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2010-3.pdf",
+    "pagina": 18,
+    "excerto": "2 Responde correctamente: 20,41 m. / 1 Há evidência de que conhece o procedimento para o cálculo do perímetro do círculo, aplicando-o à situação, mas",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 20.41,
+      "unit": "m"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "m": 1
+     }
+    }
+   }
+  },
+  "bav44z2dqp@1": {
+   "rev": "c8d3d9cf02",
+   "prova": {
+    "disciplina": "Alemão",
+    "ano": "2002",
+    "fase": "2",
+    "codigo": "101",
+    "tipo": "exame",
+    "ficheiro": "12-alemao-2002-2-fase"
+   },
+   "item": {
+    "grupo": "I",
+    "numero": "2.3"
+   },
+   "proposedFrom": "2",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "A chave oficial é uma palavra ou expressão ((8) doof. (Certo / Errado; Chave)), não um número: o gerador guardou o índice de opção (2). A regra rejeitaria a resposta certa do aluno e aceitaria o índice.",
+   "etiquetas": [
+    "chave_nao_numerica"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/2002/Alem%C3%A3o%20-%20101/2-f/alemao101_ccf2_2002.pdf",
+    "pagina": null,
+    "excerto": "(8) doof. (Certo / Errado; Chave)",
+    "verificadoNoPdf": false,
+    "metodo": "pdf_digitalizado_nao_lido"
+   },
+   "regraCorrigida": null,
+   "acaoSugerida": "retirar_proposta"
+  },
+  "bav4qayj3l@1": {
+   "rev": "bb4f0d08a8",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2008",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2008"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "11"
+   },
+   "proposedFrom": "10000",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 10000
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "Regra plausível (valor 10000), mas o PDF é digitalizado e não foi aberto na página certa nem o critério pôde ser lido por texto; fica para confirmação humana.",
+   "etiquetas": [
+    "pdf_nao_aberto"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2008/Matem%C3%A1tica/2-ciclo/ccafericaolp2ciclo2008.pdf",
+    "pagina": null,
+    "excerto": "2 Resposta correcta : 10 000. / 1 Há evidência de que o aluno tem a noção de potência, mas responde incorrectamente. / 0 Apresentaalém",
+    "verificadoNoPdf": false,
+    "metodo": "sem_pdf"
+   }
+  },
+  "bavc5oubgx@1": {
+   "rev": "b543ddd57a",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2015",
+    "fase": "ee",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2015-epoca-especial"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "6.2"
+   },
+   "proposedFrom": "8",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 8
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 8 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2015/Matem%C3%A1tica%20-%2092/esp-prova/PF-Mat92-EE-2015-CC.pdf",
+    "pagina": 5,
+    "excerto": "8",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bavcrha26z@1": {
+   "rev": "e478b49a72",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "19.1"
+   },
+   "proposedFrom": "312",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 312
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 312 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_10-3.pdf",
+    "pagina": 22,
+    "excerto": "1 Responde correctamente: 312. / 0 Apresenta uma",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bavg4nokeu@1": {
+   "rev": "6a97ab2956",
+   "prova": {
+    "disciplina": "Geologia",
+    "ano": "1997",
+    "fase": "2",
+    "codigo": "120",
+    "tipo": "exame",
+    "ficheiro": "12-geologia-1997-2-fase"
+   },
+   "item": {
+    "grupo": "I",
+    "numero": "1.1.1"
+   },
+   "proposedFrom": "4",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 4
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 4 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/1997/Geologia%20-%20120/2-f/geologia120_ccf2_97.pdf",
+    "pagina": 1,
+    "excerto": "4.",
+    "verificadoNoPdf": true,
+    "metodo": "visual"
+   }
+  },
+  "bavgzcmnpv@1": {
+   "rev": "13c06cec3a",
+   "prova": {
+    "disciplina": "Geologia",
+    "ano": "1998",
+    "fase": "2",
+    "codigo": "120",
+    "tipo": "exame",
+    "ficheiro": "12-geologia-1998-2-fase"
+   },
+   "item": {
+    "grupo": "GRUPO I",
+    "numero": "3"
+   },
+   "proposedFrom": "100 M",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 100,
+      "unit": "M"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "M": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («M») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «m» seria rejeitada.",
+   "etiquetas": [
+    "unidade_maiusculas"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/1998/Geologia%20-%20120/2-f/geologia120_ccf2_98.pdf",
+    "pagina": null,
+    "excerto": "100 m.",
+    "verificadoNoPdf": false,
+    "metodo": "pdf_digitalizado_nao_lido"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 100,
+      "unit": "m"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "m": 1
+     }
+    }
+   }
+  },
+  "bavldgbtyd@1": {
+   "rev": "b39736f78d",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2007",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2007"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "13"
+   },
+   "proposedFrom": "800",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 800
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 800 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_07.pdf",
+    "pagina": 25,
+    "excerto": "1 Resposta correcta : 800. 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bavt6w4ha3@1": {
+   "rev": "224998a138",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2011",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2011"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "4.2"
+   },
+   "proposedFrom": "24",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 24
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2011/Matem%C3%A1tica/1-ciclo/4ano_Matematica_Criterios-42.pdf",
+    "pagina": 5,
+    "excerto": "Item 4.2 Resposta correcta : 24 31 Apresenta uma estratégia apropriada e completa de resolução do problema, e responde correctamente. 22 Apresenta uma estratégia apropriada",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 24
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "bawkf7p4i7@1": {
+   "rev": "833a46b31b",
+   "prova": {
+    "disciplina": "Inglês",
+    "ano": "2021",
+    "fase": "fase única",
+    "codigo": "5-ing",
+    "tipo": "afericao",
+    "ficheiro": "5-ingles-2021"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "5.5"
+   },
+   "proposedFrom": "6",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 6
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "A chave oficial é uma palavra ou expressão (Chave : 5.5. – architect), não um número: o gerador guardou o índice de opção (6). A regra rejeitaria a resposta certa do aluno e aceitaria o índice.",
+   "etiquetas": [
+    "chave_nao_numerica"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2021/Ingl%C3%AAs%20-%2051/2-ciclo/PA-Ing51-F1-2021-CC.pdf",
+    "pagina": null,
+    "excerto": "Chave : 5.5. – architect",
+    "verificadoNoPdf": false,
+    "metodo": "sem_pdf"
+   },
+   "regraCorrigida": null,
+   "acaoSugerida": "retirar_proposta"
+  },
+  "bawkxnrf6e@1": {
+   "rev": "620cabb865",
+   "prova": {
+    "disciplina": "Geologia",
+    "ano": "2003",
+    "fase": "1",
+    "codigo": "120",
+    "tipo": "exame",
+    "ficheiro": "12-geologia-2003-1-fase"
+   },
+   "item": {
+    "grupo": "GRUPO IV",
+    "numero": "3"
+   },
+   "proposedFrom": "2",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "Regra plausível (valor 2), mas o PDF é digitalizado e não foi aberto na página certa nem o critério pôde ser lido por texto; fica para confirmação humana.",
+   "etiquetas": [
+    "pdf_nao_aberto"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/2003/Geologia%20-%20120%20-%201.%C2%AA%20Chamada/1-f/geologia120_ccf1c1_03.pdf",
+    "pagina": null,
+    "excerto": "Número 2.",
+    "verificadoNoPdf": false,
+    "metodo": "pdf_digitalizado_nao_lido"
+   }
+  },
+  "bawnh53hlw@1": {
+   "rev": "9da9bda0eb",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2011",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2011"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "12"
+   },
+   "proposedFrom": "15",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 15
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 15 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2011/Matem%C3%A1tica/1-ciclo/4ano_Matematica_Criterios-42.pdf",
+    "pagina": 10,
+    "excerto": "Item 12 Resposta correcta : 15. 2 Responde correctamente ou há evidência de que chega à resposta correcta. 1 Apresenta uma estratégia apropriada e completa",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bawojvh46n@1": {
+   "rev": "bd8c01f93c",
+   "prova": {
+    "disciplina": "Geologia",
+    "ano": "1997",
+    "fase": "1c2",
+    "codigo": "120",
+    "tipo": "exame",
+    "ficheiro": "12-geologia-1997-1-fase-2-chamada"
+   },
+   "item": {
+    "grupo": "GRUPO III",
+    "numero": "3"
+   },
+   "proposedFrom": "6 / 8",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": "6/8"
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "«6 / 8» foi lido como a fração 6/8 (0,75). O critério pede «um número do quadro» e dá 6 ou 8 como respostas válidas.",
+   "etiquetas": [
+    "varias_respostas"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/1997/Geologia%20-%20120%20-%202%C2%AA%20Chamada/1-f/geologia120_ccf1c2_97.pdf",
+    "pagina": null,
+    "excerto": "6 / 8.",
+    "verificadoNoPdf": false,
+    "metodo": "pdf_digitalizado_nao_lido"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 6
+     },
+     {
+      "value": 8
+     }
+    ]
+   }
+  },
+  "bawq4xvxs4@1": {
+   "rev": "0bfa6de3f9",
+   "prova": {
+    "disciplina": "Biologia",
+    "ano": "2000",
+    "fase": "1",
+    "codigo": "102",
+    "tipo": "exame",
+    "ficheiro": "12-biologia-2000-1-fase"
+   },
+   "item": {
+    "grupo": "GRUPO II",
+    "numero": "2"
+   },
+   "proposedFrom": "4",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 4
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "Regra plausível (valor 4), mas o PDF é digitalizado e não foi aberto na página certa nem o critério pôde ser lido por texto; fica para confirmação humana.",
+   "etiquetas": [
+    "pdf_nao_aberto"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Secund%C3%A1rio/2000/Biologia%20-%20102%20-%201.%C2%AA%20Chamada/1-f/biologia102_ccf1c1_2000.pdf",
+    "pagina": null,
+    "excerto": "4",
+    "verificadoNoPdf": false,
+    "metodo": "pdf_digitalizado_nao_lido"
+   }
+  },
+  "bax3eptpsv@1": {
+   "rev": "01db52877a",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2007",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2007"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "8.1"
+   },
+   "proposedFrom": "8",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 8
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 8 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_07.pdf",
+    "pagina": 17,
+    "excerto": "1 Resposta correcta : 8. 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bax5vlmgvu@1": {
+   "rev": "62dd97991a",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2013",
+    "fase": "2",
+    "codigo": "4-mat",
+    "tipo": "final",
+    "ficheiro": "4-matematica-2013-2-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "4.1"
+   },
+   "proposedFrom": "16",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 16
+     }
+    ]
+   },
+   "classificacao": "revisao_humana",
+   "motivo": "O critério oficial desta prova não consta do arquivo EduQA (provas finais do 1.º ciclo de 2013 ausentes); a resposta só foi lida na extração do site e não pôde ser confrontada.",
+   "etiquetas": [
+    "sem_pdf"
+   ],
+   "evidencia": {
+    "fonte": null,
+    "pagina": null,
+    "excerto": "16",
+    "verificadoNoPdf": false,
+    "metodo": "sem_pdf"
+   }
+  },
+  "baxaivvdbk@1": {
+   "rev": "ff0c621e11",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2007",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2007"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "11.1"
+   },
+   "proposedFrom": "30",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 30
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 30 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_07.pdf",
+    "pagina": 20,
+    "excerto": "2 Resposta correcta : 30. 1 Responde 3. 0 Apresentaalém da mencionada.",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "baxeg56nxm@1": {
+   "rev": "978427d398",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2011",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2011"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "21"
+   },
+   "proposedFrom": "6/5",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": "6/5"
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "o enunciado/critério pontua a estratégia ou a explicação (níveis de desempenho), por isso é preciso demonstration:true.",
+   "etiquetas": [
+    "demonstracao_em_falta"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2011/Matem%C3%A1tica/2-ciclo/2011-Criterios-de-Correccao-2o-Ciclo.pdf",
+    "pagina": 19,
+    "excerto": "Resposta correcta : 6/5. 22 Apresenta os cálculos e responde correctamente. 21 Resolve correctamente a expressão e apresenta os cálculos, mas não dá a resposta",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": "6/5"
+     }
+    ],
+    "demonstration": true
+   }
+  },
+  "baxeliplwc@1": {
+   "rev": "567f2fe2de",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2007",
+    "fase": "fase única",
+    "codigo": "6-mat",
+    "tipo": "afericao",
+    "ficheiro": "6-matematica-2007"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "13"
+   },
+   "proposedFrom": "12,4",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 12.4
+     }
+    ],
+    "tolerance": {
+     "abs": 0.05
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a tolerância de meia unidade do último algarismo aceitaria valores errados (a resposta é exata).",
+   "etiquetas": [
+    "tolerancia_meia_unidade"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2007.pdf",
+    "pagina": 23,
+    "excerto": "21 Resposta correcta : 12,4. 11 Há evidência de que o aluno sabe que a divisão é a operação inversa da multiplicação, mas não responde,",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 12.4
+     }
+    ]
+   }
+  },
+  "baxvygh632@1": {
+   "rev": "d2b13e5cd5",
+   "prova": {
+    "disciplina": "Inglês",
+    "ano": "2021",
+    "fase": "fase única",
+    "codigo": "5-ing",
+    "tipo": "afericao",
+    "ficheiro": "5-ingles-2021"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "5.1"
+   },
+   "proposedFrom": "8",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 8
+     }
+    ]
+   },
+   "classificacao": "incorreta",
+   "motivo": "A chave oficial é uma palavra ou expressão (ASSOCIAÇÃO SIMPLES — Associa corretamente as cinco profissõe), não um número: o gerador guardou o índice de opção (8). A regra rejeitaria a resposta certa do aluno e aceitaria o índice.",
+   "etiquetas": [
+    "chave_nao_numerica"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2021/Ingl%C3%AAs%20-%2051/2-ciclo/PA-Ing51-F1-2021-CC.pdf",
+    "pagina": 3,
+    "excerto": "ASSOCIAÇÃO SIMPLES — Associa corretamente as cinco profissões às respetivas atividades: 20; Associa corretamente três ou quatro profissões às respetivas atividades: 10;: 00;: 99. Chave",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": null,
+   "acaoSugerida": "retirar_proposta"
+  },
+  "bayfapyoql@1": {
+   "rev": "a69d6d8191",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2019",
+    "fase": "2",
+    "codigo": "92",
+    "tipo": "final",
+    "ficheiro": "9-matematica-2019-2-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "8.1"
+   },
+   "proposedFrom": "90 M",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 90,
+      "unit": "M"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "M": 1
+     }
+    }
+   },
+   "classificacao": "incorreta",
+   "motivo": "a unidade lida («M») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «m» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória.",
+   "etiquetas": [
+    "unidade_maiusculas",
+    "unidade_obrigatoria_indevida"
+   ],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2019/Matem%C3%A1tica%20-%2092/2-fase/PF-Mat92-F2-2019-CC-VD_net.pdf",
+    "pagina": 6,
+    "excerto": "90 m",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   },
+   "regraCorrigida": {
+    "answers": [
+     {
+      "value": 90,
+      "unit": "m"
+     }
+    ],
+    "units": {
+     "required": false,
+     "accepted": {
+      "m": 1
+     }
+    }
+   }
+  },
+  "bayyqckt7i@1": {
+   "rev": "af7bf3c18d",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2010",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2010"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "3"
+   },
+   "proposedFrom": "25",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 25
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 25 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_10-3.pdf",
+    "pagina": 5,
+    "excerto": "1 Responde correctamente: 25. / 0 Apresenta uma",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bazkfy7v4r@1": {
+   "rev": "27c72749f1",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2004",
+    "fase": "fase única",
+    "codigo": "4-mat",
+    "tipo": "afericao",
+    "ficheiro": "4-matematica-2004"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "7.3"
+   },
+   "proposedFrom": "100",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 100
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 100 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2004/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_04.pdf",
+    "pagina": 15,
+    "excerto": "1 Resposta correcta : 100. 0 Qualquer",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  },
+  "bazv4d7ty6@1": {
+   "rev": "f5728c24ea",
+   "prova": {
+    "disciplina": "Matemática",
+    "ano": "2014",
+    "fase": "1",
+    "codigo": "6-mat",
+    "tipo": "final",
+    "ficheiro": "6-matematica-2014-1-fase"
+   },
+   "item": {
+    "grupo": null,
+    "numero": "23"
+   },
+   "proposedFrom": "12",
+   "regraProposta": {
+    "answers": [
+     {
+      "value": 12
+     }
+    ]
+   },
+   "classificacao": "validada_tecnicamente",
+   "motivo": "Valor 12 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "etiquetas": [],
+   "evidencia": {
+    "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2014/Matem%C3%A1tica%20-%2062/1-fase/62_mat_1F_2014_cc.pdf",
+    "pagina": 17,
+    "excerto": "12",
+    "verificadoNoPdf": true,
+    "metodo": "texto"
+   }
+  }
+ }
+}

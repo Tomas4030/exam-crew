@@ -1,0 +1,53 @@
+# Bom Aluno · dependências externas
+
+Tudo o que o código não resolve sozinho: credenciais, decisões, aprovações e documentos que têm de vir de fora. O treino gratuito funciona sem nenhuma delas (visitante, correção por regras, revisão, progresso e plano no mesmo navegador). Cada linha diz o que fica indisponível enquanto faltar e onde se configura.
+
+Estado a 18-12-2026, ronda 5. Configuração em `<base>/_dados/config.php` (modelo em `_app/bomaluno/config.exemplo.php`); ver `CONFIGURACAO-PRODUCAO.md`.
+
+## Credenciais e serviços
+
+| Dependência | Quem fornece | Sem ela | Onde se configura |
+|---|---|---|---|
+| Base de dados MySQL/MariaDB no alojamento (motor, versão, quota, ligações simultâneas) | Responsável pelo alojamento | Funciona com SQLite em `_dados/`; sem ensaio de concorrência no servidor da empresa | `dsn`, `user`, `pass` |
+| Versão de PHP do alojamento (o código exige 7.4 ou mais, com pdo_sqlite ou pdo_mysql, openssl, zlib) | Alojamento | Não arranca | painel do alojamento |
+| Client id do Google (início de sessão com Google) | Responsável (consola Google) | Só conta com email e palavra-passe; botão Google escondido | `google_client_id` |
+| Envio de email (SMTP) para verificação e recuperação de palavra-passe | Responsável | Contas por email não se verificam (o adaptador `file` só escreve em `_dados`) | `mail_adapter`, `mail_from`, `mail_smtp` |
+| Endereço definitivo do formulário Da Vinci e parâmetros de campanha acordados | Outra equipa | Convite de inscrição desligado (`signup.enabled = false`) | `signup` |
+| Totais de formulários enviados e contactos qualificados por campanha | Outra equipa | Só se medem convite visto e clique (o resto não é visível a partir de /exercicios/) | relatório da outra equipa |
+| Fornecedor de anúncios para os espaços do treino (resultado, histórico, progresso) | Responsável | Espaços desligados; nada reservado | `ads` e o gancho `window.BA_AD_RENDER` |
+| Search Console e dados de campo (Core Web Vitals) | Responsável | Requisitos SEO-14 a SEO-16 sem medição real | fora do código |
+| Política de cópias de segurança do alojamento (prazo, cifragem, restauro) | Alojamento e responsável | Não se garante que o texto escrito desaparece das cópias aos 90 dias | `OPERACAO.md`, secção da retenção |
+| Tarefas agendadas (cron) no alojamento | Alojamento | `purge` corre no primeiro pedido de cada dia; `regrade` e `stats-rebuild` só à mão | ver `CONFIGURACAO-PRODUCAO.md` |
+
+## Decisões e aprovações humanas
+
+| Decisão | De quem | Estado | Efeito enquanto falta |
+|---|---|---|---|
+| Aprovar os programas de 2027 por prova (temas elegíveis e excluídos) | Responsável pedagógico | 25 propostas com evidência em `docs/bom-aluno/oficial/2027/`; nenhuma aprovada | Modo «Programa do exame de 2027» indisponível; estudo livre disponível |
+| Confirmar as exclusões por omissão (623: três temas fora da tabela; 735: «Matemática e Arte»; 639: Oralidade) e os tópicos «sem decisão» | Responsável pedagógico | Assinaladas nos ficheiros | Idem |
+| Taxonomia para os temas opcionais da 635 (inferência estatística, primitivas e integrais, matrizes) e para 138, 839, 848, 849 | Equipa de conteúdos | Não existe no catálogo | Não se pode verificar a cobertura das alternativas da 635 nem ligar perguntas |
+| Regras de correção numérica (163 revistas: 67 validadas tecnicamente, 72 incorretas, 20 para revisão humana, 4 ambíguas) | Responsável, uma a uma em `/bom-aluno/numerica` | Nenhuma aprovada | Essas perguntas continuam em autoavaliação |
+| Proteção de menores, fundamento legal, transparência e prazos (RGPD) antes de ativar contas, medição ou publicidade personalizada | Responsável e encarregado de proteção de dados | Por decidir | Contas e medição devem ficar desligadas em produção até haver decisão |
+| D5: o que era o «título histórico das provas unificadas» | Responsável | Não identificado no código | Títulos atuais mantêm-se (nome unificado, 301 do endereço antigo) |
+| H1 das disciplinas: manter o complemento só para leitores de ecrã ou torná-lo visível | Responsável | Complemento invisível com o ano | Nenhum (avisos resolvidos) |
+| Ligação «Calendário» do topo do site aponta para a página de 2026 | Outra equipa | Fora de /exercicios/ | Nenhum no treino |
+
+## Documentos oficiais ainda não publicados (consulta de 18-12-2026)
+
+| Documento | Necessário para |
+|---|---|
+| Número de respostas que contam («melhores N») por prova: o IP-Geral diz que será «a divulgar oportunamente» | Estrutura oficial de qualquer simulação |
+| Grupos, número de itens e cotações por item de cada prova de 2027 (normalmente nos critérios e nas provas) | Idem |
+| Critérios gerais de classificação e lista de material autorizado de 2027 | Simulação e indicação de materiais |
+| Despacho do calendário de 2027 (Diário da República) | Datas no plano de estudo (não usadas na V1) |
+
+Sem estes documentos a simulação de 2027 fica indisponível, com a explicação no ecrã. A descoberta anual (`/bom-aluno/programa` no ExamCrew) deteta-os quando forem publicados, incluindo alterações no mesmo endereço e retificações.
+
+## Não testável neste ambiente
+
+| Verificação | Motivo |
+|---|---|
+| Safari (macOS e iOS) | Não existe em Windows |
+| Leitor de ecrã real (NVDA, JAWS, VoiceOver) | Não instalado; só a árvore de acessibilidade do navegador |
+| Concorrência no servidor MySQL da empresa | Sem acesso; ensaio em MariaDB local |
+| Expiração real aos 90 dias | Só com relógio controlado nos testes |

@@ -6,9 +6,9 @@ Ambiente: site gerado com `scripts/bom-aluno/build-local.mjs` numa pasta tempor�
 de nomes externos bloqueada (só 127.0.0.1 responde). Sem pacotes extra (Node 24, WebSocket nativo).
 
 Comando: `node ui-tests/run.mjs [prefixo do cenário]` (os ficheiros app.js/app.css e a lib PHP têm de estar na pasta servida).
-Resultado da última execução completa (cenários 1 a 17): 136/136 verificações OK (65 dos cenários 1 a 9, as restantes dos 10 a 17, mais rede e consola).
+Resultado da última execução completa (cenários 1 a 23 e 19b, Chrome headless, 18-12-2026, código final): 224/224 verificações OK.
 Os cenários 10 a 17 usam dados sintéticos de ensaio (programas 2026/2027 de FQ A e História A, simulação de 1 min + 1 min de tolerância, 60 famílias com estatísticas, 2 regras numéricas) numa pasta de dados temporária; variável `BA_UI_OUTBOX` aponta para a pasta `outbox` (correio em ficheiro) para o cenário 14.
-A execução completa demora cerca de 8 minutos (a simulação espera o prazo real).
+A execução completa demora cerca de 25 minutos (a simulação espera o prazo real e o servidor `php -S` atende um pedido de cada vez).
 
 Cenários
 1. História A (623): início em 2 cliques, resposta, marcar para rever, em branco, painel «Falta 1 resposta», voltar, entregar,
@@ -34,10 +34,37 @@ Cenários
 16. Resposta numérica: campo com `inputmode=decimal`, unidades, ajuda de formato, «2,5 m/s» correta, «unidade em falta», «arredondamento pedido: 2 casas», resposta aceite na revisão.
 17. Página pública: `reviews` e contadores iguais antes e depois de a consultar e nenhum pedido à API do treino (anúncios bloqueados no teste).
 
+18. Rascunhos antigos (C16): data própria do registo; sem data, `dateUnknown` com 7 dias, limitado na primeira abertura por `lastActivity + 90 dias`; nunca migrado nem prolongado outra vez; abrir, consultar e sincronizar não mudam `savedAt`/`expiresAt`, só uma alteração real. Escrito primeiro e falhou 7 de 13 com o código antigo.
+19. Recuperação: falha de ligação a meio da sessão («Sem ligação: guardado neste dispositivo», resposta pendente, sincroniza ao voltar) e na entrega (resposta perdida: `state` antes de repetir, mesma `deliverKey`, mesmo resultado, uma só entrega).
+19b. Entrega pendente com uma alteração por enviar quando outro separador entrega primeiro: aviso «já foi entregue… noutro separador», sem resultado, texto local mantido, uma só entrega (`ownDelivery:false` na resposta do `deliver`). Escrito antes da correção e falhou 2 de 5.
+20. Inscrição Da Vinci: depois do resultado e da recomendação, mensagem adaptada (baixo, médio, bom), «Não mostrar mais» guardado no dispositivo, URL só com os parâmetros da configuração, pedido só com a origem, `inscricao_clique`.
+21. Publicidade: desligada por omissão; ligada com anúncio carregado, lento e ausente; altura reservada sem deslocar o conteúdo; nunca na sessão nem na revisão; omitida sem largura ou sem gancho `window.BA_AD_RENDER`.
+22. Retificações (respostas simuladas da API): aviso no resultado, na revisão (por pergunta, incluindo anulada) e no histórico, com data e mudança; `counts.void`; recomendação `continuar`.
+23. Plano de hoje (API real) e progresso por disciplina (API real sem dados e com um treino; contrato C17 completo simulado); sem plano e plano vazio.
+
+Corridas da ronda 5, por ordem:
+
+- 212/212 (entrega dos agentes);
+- 214/214 depois do convite visto, da publicidade e das 10 perguntas no cenário 1;
+- 214/214 em Edge (`BA_BROWSER` com o msedge.exe), com a interface anterior às correções da revisão;
+- 210/211 depois das correções da revisão: o cenário 19 encontrou um defeito real (com uma entrega pendente, uma gravação atrasada recebia 409 «entregue» e a sessão ficava bloqueada com «entregaste noutro separador»), corrigido em `app.js`;
+- 209/211 na corrida seguinte: o cenário 13 assumia que a pergunta 1 é de texto, o que falha quando a seleção aleatória põe uma numérica nessa posição (daí também o 400 na consola). O teste passou a usar a primeira pergunta de texto e deu 10/10 em três corridas;
+- 215/215 com as correções do cenário 19 e do cenário 13;
+- a revisão seguinte encontrou outro caso: uma entrega feita noutro separador era tratada como própria. Foi corrigido com `ownDelivery` e `deliveredBy` na resposta do `deliver` e com o cenário novo 19b, que deu 3/5 contra o código anterior e 23/23 com 19, 19b e a recarga;
+- 220/221: a única falha era uma verificação do 19b escrita antes de o servidor deixar de enviar o campo nas entregas próprias;
+- 214/216: o cenário 2 tinha a mesma fragilidade do 13 (as posições 1 e 2 podem sair numéricas no formato «escrita»). Passou a usar as duas primeiras perguntas com caixa de texto e deu 77/77 em três corridas (inclui os cenários 20 a 23);
+- corrida final: 224/224.
+
+Outros navegadores e ensaios (scripts em `scripts/bom-aluno/compat/`):
+
+- Firefox 162 (`firefox.mjs`, WebDriver BiDi): 16/16 (repetido com o código final), com sessão de 10 perguntas, entrega, revisão, progresso, MathJax real com o CDN, telemóvel 390×844 sem deslocação horizontal, nomes acessíveis e consola sem erros.
+- Teclado e árvore de acessibilidade (`teclado.mjs`, Chrome, teclas reais): 17/17 em quatro corridas, a última com o código final. Cobre o início com Tab e Enter, a navegação entre perguntas, a opção escolhida com Espaço, o foco visível, a entrega só com o teclado, as regiões `aria-live`, os controlos com nome, o cabeçalho do resultado e um só H1.
+- CLS de laboratório (Chrome, sem publicidade, 5 páginas públicas, computador e telemóvel): entre 0 e 0,032; nenhuma imagem sem `width`/`height`.
+
 Rede: o app só pede 127.0.0.1 (e o CDN do MathJax, bloqueado de propósito). Os pedidos a googletagmanager e
 googlesyndication vêm do `head.php` do site, não da aplicação.
 Consola: sem erros da aplicação; ignorados os 404 de favicon/manifest (ficheiros da raiz do site, fora da pasta de teste),
 o erro do CDN e os 409/400/503 provocados de propósito.
 
-Não testado: composição de fórmulas com MathJax (CDN bloqueado); caminho `enough:false` (não ocorreu); recuperação de palavra-passe/
-importação/exportação/apagar conta pelo browser (registo, confirmação, login e logout reais estão no cenário 14); Google Identity Services; Safari/Firefox; leitor de ecrã; `signup` ligado; expiração real aos 90 dias (simulada por edição do registo local); dados de programa, regras numéricas e estatísticas são sintéticos.
+Não testado: caminho `enough:false` (não ocorreu); recuperação de palavra-passe/
+importação/exportação/apagar conta pelo browser (registo, confirmação, login e logout reais estão no cenário 14); Google Identity Services; Safari (não existe em Windows); leitor de ecrã real (NVDA, JAWS, VoiceOver), só a árvore de acessibilidade; `signup` ligado só com URL de teste (davinci.invalid); publicidade só com gancho simulado, sem colocação lateral; expiração real aos 90 dias (simulada por edição do registo local); dados de programa, regras numéricas e estatísticas são sintéticos.

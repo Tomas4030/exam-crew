@@ -1,6 +1,6 @@
 <?php
 // Retenção: texto escrito apagado 90 dias depois da entrega; rascunhos nunca entregues 90 dias depois da última atividade;
-// resultados, ba_item_first/ba_item_stats e agregados ficam.
+// resultados, ba_first_answers/ba_family_stats e agregados ficam.
 
 const BA_TR_DAY = 86400;
 
@@ -74,33 +74,33 @@ ba_test('retenção · resultados, respostas não textuais e agregados de dificu
     // 50 participantes numa família (agregado) + tentativas antigas com texto
     for ($i = 0; $i < 50; $i++) {
         ba_stats_record_delivery(array('id' => 'ag' . $i, 'owner_id' => 'alu' . $i, 'subject' => '12-matematica-a', 'delivered_at' => $now - 200 * BA_TR_DAY + $i),
-            array(array('item_id' => 'famRet', 'verdict' => $i < 30 ? 'correct' : 'wrong', 'eval' => 'choice')));
+            array(array('item_id' => 'baFX0001', 'v' => 1, 'verdict' => $i < 30 ? 'correct' : 'wrong', 'eval' => 'choice')));
     }
     ba_tr_attempt('velha', 'delivered', $now - 150 * BA_TR_DAY, $now - 150 * BA_TR_DAY);
     ba_tr_attempt('rasc', 'in_progress', null, $now - 150 * BA_TR_DAY);
     ba_exec("INSERT INTO ba_answers (attempt_id, pos, kind, data, flagged, seq, updated_at) VALUES ('velha', 2, 'numeric', '{\"text\":\"2,5\"}', 0, 2, ?)", array($now - 150 * BA_TR_DAY));
     $snap = function () {
         return array(
-            'first' => ba_rows('SELECT * FROM ba_item_first ORDER BY owner_id, family'),
-            'stats' => ba_rows('SELECT * FROM ba_item_stats ORDER BY family'),
+            'first' => ba_rows('SELECT * FROM ba_first_answers ORDER BY owner_id, family'),
+            'stats' => ba_rows('SELECT * FROM ba_family_stats ORDER BY family, key_version'),
             'items' => ba_rows('SELECT * FROM ba_attempt_items ORDER BY attempt_id, pos'),
             'answers' => ba_rows('SELECT * FROM ba_answers ORDER BY attempt_id, pos'),
             'result' => ba_val("SELECT result_json FROM ba_attempts WHERE id = 'velha'"),
         );
     };
     $before = $snap();
-    ba_eq(ba_difficulty_of(array('famRet'))['famRet']['participants'], 50);
+    ba_eq(ba_difficulty_of(array('baFX0001'))['baFX0001']['participants'], 50);
     $r = ba_purge($now);
     ba_eq($r['text_rows'], 2);
     ba_assert(!ba_tr_has_text('velha') && !ba_tr_has_text('rasc'));
     ba_eq($snap(), $before, 'nada, exceto o texto, mudou (o estado do rascunho muda para expirado, mas não os itens/respostas)');
-    $d = ba_difficulty_of(array('famRet'));
-    ba_eq($d['famRet']['participants'], 50);
-    ba_eq($d['famRet']['level'], 'intermedia', '30/50 = 0,6');
+    $d = ba_difficulty_of(array('baFX0001'));
+    ba_eq($d['baFX0001']['participants'], 50);
+    ba_eq($d['baFX0001']['level'], 'intermedia', '30/50 = 0,6');
     ba_eq(ba_val("SELECT result_json FROM ba_attempts WHERE id = 'velha'"), '{"score":1}', 'resultado preservado');
     ba_eq(ba_val("SELECT COUNT(*) FROM ba_answers WHERE kind = 'numeric'"), 1, 'a resposta numérica não é texto escrito: não vai no purge');
     ba_eq(ba_purge($now + 1)['text_rows'], 0, 'segundo purge: nada a fazer (idempotente)');
-});
+}, array('config' => array('stats_qualify' => array('visitor_distinct_days' => 1, 'min_seconds_per_item' => 0))));
 
 ba_test('retenção · retention_days nunca passa de 90 e é configurável abaixo disso', function ($t) {
     ba_eq(ba_retention_seconds(), 90 * BA_TR_DAY, 'valor acima de 90 é limitado');

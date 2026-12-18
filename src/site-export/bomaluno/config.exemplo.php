@@ -86,6 +86,15 @@ return array(
     // 'stats_min_participants' => 50,        // participantes mínimos para classificar/mostrar a dificuldade de uma família
     // 'difficulty_thresholds' => array('facil' => 0.75, 'intermedia' => 0.50, 'dificil' => 0.25), // fração de acertos à primeira; abaixo de 'dificil' = muito_dificil
     // Reconstruir os agregados a partir das tentativas entregues: php lib/cli.php stats-rebuild
+    // Estatísticas por versão da correção e contra visitantes artificiais (C15):
+    // 'difficulty_smoothing' => 10,          // m da taxa suavizada (média da disciplina); 0 = taxa bruta
+    // 'difficulty_suspect' => array('low' => 0.05, 'high' => 0.98), // taxa bruta extrema = suspeita (php lib/cli.php stats-suspects)
+    // 'stats_qualify' => array('visitor_distinct_days' => 2, 'min_seconds_per_item' => 3), // quem conta como participante
+    // Retificar tentativas quando a correção muda no catálogo: php lib/cli.php regrade [--dry-run] [--json]
+    // Publicidade discreta (desligada por omissão): só no resultado, no histórico e no progresso, nunca na sessão nem na revisão.
+    // A página tem de definir window.BA_AD_RENDER(el, slot); a altura (90–600 px) fica reservada antes de carregar.
+    // 'ads' => array('enabled' => false, 'slots' => array('resultado' => array('height' => 250), 'historico' => array('height' => 250),
+    //     'progresso' => array('height' => 250))),
     // 'report_limits' => array('owner' => array(20, 3600), 'ip' => array(120, 3600)),
     // ATENÇÃO: os comentários dos relatos (ba_reports.comment e a exportação) são TEXTO EM BRUTO, não HTML. Quem os mostrar
     // (painel, email, ExamCrew) tem de os escapar (htmlspecialchars ou equivalente); nunca os inserir como HTML.

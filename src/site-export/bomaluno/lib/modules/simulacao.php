@@ -677,7 +677,10 @@ function ba_simulation_recompute($att, $rulesRow)
     foreach (ba_rows('SELECT * FROM ba_selfassess WHERE attempt_id = ?', array($att['id'])) as $s) {
         $self[(int)$s['pos']] = $s['score'] === null ? null : (float)$s['score'];
     }
-    $result = ba_simulation_apply_result($result, $rulesRow, $items, $self, (int)$rulesRow['auto_delivered'] === 1);
+    // posições anuladas por uma retificação (veredicto void) continuam fora da nota e do total
+    $result = function_exists('ba_regrade_apply_sim')
+        ? ba_regrade_apply_sim($result, $rulesRow, $items, $self, (int)$rulesRow['auto_delivered'] === 1)
+        : ba_simulation_apply_result($result, $rulesRow, $items, $self, (int)$rulesRow['auto_delivered'] === 1);
     ba_exec('UPDATE ba_attempts SET result_json = ? WHERE id = ?', array(ba_json_encode($result), $att['id']));
     return array('simulation' => $result['simulation'], 'final' => $result['final']);
 }

@@ -32,17 +32,43 @@ test("parseNumeric / proposeNumericRules: números com unidade, notação cient�
   assert.deepEqual(Object.keys(props).sort(), ["a@1", "b@1", "c@1", "d@1", "e@1"]);
   for (const p of Object.values(props)) { assert.equal(p.status, "proposta"); assert.equal(p.rev, "r1"); assert.deepEqual(validateNumRule(p.rule), []); }
   assert.deepEqual(props["a@1"].rule.answers, [{ value: 2.5, unit: "m/s" }]);
-  assert.equal(props["a@1"].rule.tolerance.abs, 0.05);
+  // sem pedido de aproximação no enunciado, um decimal é exato (ronda 5: meia unidade aceitava 2,54 para 2,5)
+  assert.equal(props["a@1"].rule.tolerance, undefined);
   assert.deepEqual(props["a@1"].rule.units, { required: true, accepted: { "m/s": 1 } });
   assert.equal(props["b@1"].rule.answers[0].value, -0.03);
   assert.equal(props["b@1"].rule.answers[0].unit, "mol");
-  assert.equal(props["b@1"].rule.tolerance.abs, 0.0005);
+  assert.equal(props["b@1"].rule.tolerance, undefined);
   assert.equal(props["c@1"].rule.answers[0].value, "1/2");
   assert.equal(props["c@1"].rule.units, undefined);
   assert.equal(props["d@1"].rule.tolerance, undefined);
   assert.equal(parseNumeric("2.5").value, 2.5);
   // escolhas e tipos não numéricos nunca se propõem
   assert.deepEqual(proposeNumericRules([{ id: "x", v: "1", rev: "r", type: "multiple_choice", isChoice: true, answer: "2" }, { id: "y", v: "1", rev: "r", type: "essay", answer: "3" }]), []);
+});
+
+test("gerador (ronda 5, revisão das 163): unidades, demonstração, aproximação, opções e frações com espaços", () => {
+  const P = (list) => Object.fromEntries(proposeNumericRules(list.map(([id, answer, statement, extra]) => ({ id, v: "1", rev: "r", type: "short_answer", answer, statement, ...(extra || {}) }))).map((p) => [p.key.replace(/@1$/, ""), p.entry.rule]));
+  const r = P([
+    ["m2", "4361 M2", "Determina a área do terreno."],
+    ["cm", "12 CM", "Qual é o comprimento?"],
+    ["xx", "12 QZ", "Qual é o valor?"],
+    ["dem", "13/20", "Qual é a probabilidade? Apresenta os cálculos que efetuares."],
+    ["fix", "35 kg", "Completa: a massa é ____ kg."],
+    ["fix2", "120 m", "Indica a distância (em m)."],
+    ["apx", "2,25", "Apresenta o resultado arredondado às centésimas."],
+    ["opt", "3", "Escolhe a palavra que completa a frase.", { hasOptions: true }],
+    ["alt", "6 / 8", "Indica um valor possível."],
+  ]);
+  assert.deepEqual(r.m2.answers, [{ value: 4361, unit: "m²" }]);
+  assert.deepEqual(r.m2.units, { required: true, accepted: { "m²": 1, m2: 1, "m^2": 1 } });
+  assert.deepEqual(r.cm.answers, [{ value: 12, unit: "cm" }]);
+  assert.equal(r.xx, undefined, "unidade em maiúsculas desconhecida: sem proposta");
+  assert.equal(r.dem.demonstration, true);
+  assert.equal(r.fix.units.required, false);
+  assert.equal(r.fix2.units.required, false);
+  assert.equal(r.apx.tolerance.abs, 0.005);
+  assert.equal(r.opt, undefined, "número que aponta para uma opção não é resposta numérica");
+  assert.equal(r.alt, undefined, "«6 / 8» com espaços são alternativas, não uma fração");
 });
 
 async function tmp() { return mkdtemp(path.join(os.tmpdir(), "ba-num-")); }

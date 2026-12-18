@@ -1,0 +1,524 @@
+{
+  "esquema": "bom-aluno/oficial/1",
+  "estado": "proposta_nao_aprovada",
+  "aviso": "Proposta com evidência dos documentos oficiais. Nada aqui está aprovado: só entra no ExamCrew como mapeamento_em_revisao (scripts/bom-aluno/oficial-importar.mjs) e a validação é decisão do responsável.",
+  "ano": 2027,
+  "codigo": "708",
+  "prova": {
+    "nome": "Geometria Descritiva A",
+    "anoEscolaridade": "11.º",
+    "taxonomiaDoCatalogo": "Geometria Descritiva A",
+    "codigoNoCatalogo": "708"
+  },
+  "fontes": [
+    {
+      "papel": "informacao_prova",
+      "url": "https://eduqa.pt/wp-content/uploads/2026/11/IP-EX-GDA708-2027.pdf",
+      "entidade": "EduQA",
+      "ano": 2027,
+      "codigo": "708",
+      "dataPublicacao": {
+        "texto": "Novembro de 2026",
+        "valor": "2026-11",
+        "pagina": 2,
+        "excerto": "Novembro de 2026",
+        "nota": "Mês indicado no rodapé do documento; o dia não consta. Não é a data de modificação do ficheiro no servidor."
+      },
+      "dataConsulta": "2026-12-18",
+      "sha256": "0c1cc7ef3223670f2a5f19092a814618d69d0fab8591a18186edb07f9b5e31f1",
+      "bytes": 200846,
+      "paginas": 2,
+      "cabecalhosHttp": {
+        "lastModified": "Fri, 06 Nov 2026 11:48:34 GMT",
+        "etag": "\"6aedbe92-3108e\""
+      }
+    },
+    {
+      "papel": "informacao_prova_geral",
+      "url": "https://eduqa.pt/wp-content/uploads/2026/12/IP-Geral-2027.pdf",
+      "entidade": "EduQA",
+      "ano": 2027,
+      "codigo": "geral",
+      "dataPublicacao": {
+        "texto": "Novembro de 2026",
+        "valor": "2026-11",
+        "pagina": 3,
+        "excerto": "Novembro de 2026",
+        "nota": "Mês indicado no rodapé; o ficheiro foi modificado no servidor mais tarde (ver cabeçalhos HTTP)."
+      },
+      "dataConsulta": "2026-12-18",
+      "sha256": "ba1ce7f81850d2bc4dd669d94a99b4752b67d159d36eaa9219e7d7777ab7bbf7",
+      "bytes": 202934,
+      "paginas": 3,
+      "cabecalhosHttp": {
+        "lastModified": "Wed, 09 Dec 2026 15:27:00 GMT",
+        "etag": "\"6b197344-318b6\""
+      }
+    }
+  ],
+  "documentoEncontrado": true,
+  "retificacoes": {
+    "estado": "nenhuma detetada em 2026-12-18",
+    "nota": "A descoberta real (EduQA: página inicial, sitemaps e anotações do IP-Geral) não encontrou ligações a retificações."
+  },
+  "elegibilidade": [
+    {
+      "tipo": "regra",
+      "texto": "A prova incide, nomeadamente, nos blocos seguintes.",
+      "pagina": 1,
+      "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+    },
+    {
+      "tipo": "bloco_elegivel",
+      "texto": "Representação Diédrica",
+      "pagina": 1,
+      "excerto": "Representação Diédrica"
+    },
+    {
+      "tipo": "bloco_elegivel",
+      "texto": "Representação Axonométrica",
+      "pagina": 1,
+      "excerto": "Representação Axonométrica"
+    }
+  ],
+  "correspondencia": {
+    "criterio": "Blocos nomeados no documento (Representação Diédrica e Axonométrica) ligados aos tópicos do catálogo; a Introdução fica sem decisão.",
+    "temasElegiveis": [
+      {
+        "id": "geometria-descritiva-a.10.representacao-diedrica.ponto",
+        "titulo": "Ponto",
+        "tema": "Representação Diédrica",
+        "anoCurricular": "10",
+        "porque": "Bloco «Representação Diédrica» do documento = tópico do bloco de Representação Diédrica do catálogo (10.º e 11.º anos).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Diédrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.10.representacao-diedrica.segmento-de-reta-e-reta",
+        "titulo": "Segmento de reta e reta",
+        "tema": "Representação Diédrica",
+        "anoCurricular": "10",
+        "porque": "Bloco «Representação Diédrica» do documento = tópico do bloco de Representação Diédrica do catálogo (10.º e 11.º anos).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Diédrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.10.representacao-diedrica.figuras-planas-i",
+        "titulo": "Figuras planas I",
+        "tema": "Representação Diédrica",
+        "anoCurricular": "10",
+        "porque": "Bloco «Representação Diédrica» do documento = tópico do bloco de Representação Diédrica do catálogo (10.º e 11.º anos).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Diédrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.10.representacao-diedrica.plano",
+        "titulo": "Plano",
+        "tema": "Representação Diédrica",
+        "anoCurricular": "10",
+        "porque": "Bloco «Representação Diédrica» do documento = tópico do bloco de Representação Diédrica do catálogo (10.º e 11.º anos).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Diédrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.10.representacao-diedrica.intersecoes",
+        "titulo": "Interseções",
+        "tema": "Representação Diédrica",
+        "anoCurricular": "10",
+        "porque": "Bloco «Representação Diédrica» do documento = tópico do bloco de Representação Diédrica do catálogo (10.º e 11.º anos).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Diédrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.10.representacao-diedrica.paralelismo-e-perpendicularidade-entre-retas-e-planos",
+        "titulo": "Paralelismo e perpendicularidade entre retas e planos",
+        "tema": "Representação Diédrica",
+        "anoCurricular": "10",
+        "porque": "Bloco «Representação Diédrica» do documento = tópico do bloco de Representação Diédrica do catálogo (10.º e 11.º anos).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Diédrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.10.representacao-diedrica.solidos-i",
+        "titulo": "Sólidos I",
+        "tema": "Representação Diédrica",
+        "anoCurricular": "10",
+        "porque": "Bloco «Representação Diédrica» do documento = tópico do bloco de Representação Diédrica do catálogo (10.º e 11.º anos).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Diédrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.10.representacao-diedrica.metodos-geometricos-auxiliares-i",
+        "titulo": "Métodos geométricos auxiliares I",
+        "tema": "Representação Diédrica",
+        "anoCurricular": "10",
+        "porque": "Bloco «Representação Diédrica» do documento = tópico do bloco de Representação Diédrica do catálogo (10.º e 11.º anos).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Diédrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.10.representacao-diedrica.figuras-planas-ii-e-solidos-ii",
+        "titulo": "Figuras planas II e Sólidos II",
+        "tema": "Representação Diédrica",
+        "anoCurricular": "10",
+        "porque": "Bloco «Representação Diédrica» do documento = tópico do bloco de Representação Diédrica do catálogo (10.º e 11.º anos).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Diédrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.11.bloco-2-representacao-diedrica-continuacao-do-10-ano.2-12-metodos-geometricos-auxiliares-ii-rebatimento-de-planos",
+        "titulo": "2.12. Métodos Geométricos Auxiliares II — Rebatimento de planos não-projetantes",
+        "tema": "Bloco 2 — Representação Diédrica (continuação do 10.º ano)",
+        "anoCurricular": "11",
+        "porque": "Bloco «Representação Diédrica» do documento = tópico do bloco de Representação Diédrica do catálogo (10.º e 11.º anos).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Diédrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.11.bloco-2-representacao-diedrica-continuacao-do-10-ano.2-13-figuras-planas-iii-poligonos-em-planos-nao-projetantes",
+        "titulo": "2.13. Figuras Planas III — Polígonos em planos não-projetantes",
+        "tema": "Bloco 2 — Representação Diédrica (continuação do 10.º ano)",
+        "anoCurricular": "11",
+        "porque": "Bloco «Representação Diédrica» do documento = tópico do bloco de Representação Diédrica do catálogo (10.º e 11.º anos).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Diédrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.11.bloco-2-representacao-diedrica-continuacao-do-10-ano.2-14-solidos-iii-solidos-em-planos-nao-projetantes",
+        "titulo": "2.14. Sólidos III — Sólidos em planos não-projetantes",
+        "tema": "Bloco 2 — Representação Diédrica (continuação do 10.º ano)",
+        "anoCurricular": "11",
+        "porque": "Bloco «Representação Diédrica» do documento = tópico do bloco de Representação Diédrica do catálogo (10.º e 11.º anos).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Diédrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.11.bloco-2-representacao-diedrica-continuacao-do-10-ano.2-15-sombras",
+        "titulo": "2.15. Sombras",
+        "tema": "Bloco 2 — Representação Diédrica (continuação do 10.º ano)",
+        "anoCurricular": "11",
+        "porque": "Bloco «Representação Diédrica» do documento = tópico do bloco de Representação Diédrica do catálogo (10.º e 11.º anos).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Diédrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.11.bloco-2-representacao-diedrica-continuacao-do-10-ano.2-16-seccoes",
+        "titulo": "2.16. Secções",
+        "tema": "Bloco 2 — Representação Diédrica (continuação do 10.º ano)",
+        "anoCurricular": "11",
+        "porque": "Bloco «Representação Diédrica» do documento = tópico do bloco de Representação Diédrica do catálogo (10.º e 11.º anos).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Diédrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.11.bloco-2-representacao-diedrica-continuacao-do-10-ano.2-17-intersecoes-de-retas-com-solidos-conteudo-novo-do-11-an",
+        "titulo": "2.17. Interseções de retas com sólidos (conteúdo novo do 11.º ano)",
+        "tema": "Bloco 2 — Representação Diédrica (continuação do 10.º ano)",
+        "anoCurricular": "11",
+        "porque": "Bloco «Representação Diédrica» do documento = tópico do bloco de Representação Diédrica do catálogo (10.º e 11.º anos).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Diédrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.11.bloco-3-representacao-axonometrica.3-1-introducao-a-representacao-axonometrica",
+        "titulo": "3.1. Introdução à Representação Axonométrica",
+        "tema": "Bloco 3 — Representação Axonométrica",
+        "anoCurricular": "11",
+        "porque": "Bloco «Representação Axonométrica» do documento = Bloco 3 do catálogo (11.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Axonométrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.11.bloco-3-representacao-axonometrica.3-2-axonometrias-obliquas-ou-clinogonais-cavaleira-e-planome",
+        "titulo": "3.2. Axonometrias Oblíquas ou Clinogonais: Cavaleira e Planométrica",
+        "tema": "Bloco 3 — Representação Axonométrica",
+        "anoCurricular": "11",
+        "porque": "Bloco «Representação Axonométrica» do documento = Bloco 3 do catálogo (11.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Axonométrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.11.bloco-3-representacao-axonometrica.3-3-axonometrias-ortogonais-trimetria-dimetria-e-isometria",
+        "titulo": "3.3. Axonometrias Ortogonais: Trimetria, Dimetria e Isometria",
+        "tema": "Bloco 3 — Representação Axonométrica",
+        "anoCurricular": "11",
+        "porque": "Bloco «Representação Axonométrica» do documento = Bloco 3 do catálogo (11.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Axonométrica"
+          }
+        ]
+      },
+      {
+        "id": "geometria-descritiva-a.11.bloco-3-representacao-axonometrica.3-4-representacao-axonometrica-de-formas-tridimensionais-con",
+        "titulo": "3.4. Representação Axonométrica de formas tridimensionais (conteúdo novo do 11.º ano)",
+        "tema": "Bloco 3 — Representação Axonométrica",
+        "anoCurricular": "11",
+        "porque": "Bloco «Representação Axonométrica» do documento = Bloco 3 do catálogo (11.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo, nomeadamente, sobre os blocos seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Representação Axonométrica"
+          }
+        ]
+      }
+    ],
+    "temasExcluidos": [],
+    "temasSemDecisao": [
+      {
+        "id": "geometria-descritiva-a.10.introducao-a-geometria-descritiva.geometria-descritiva-projecao-e-sistemas",
+        "titulo": "Geometria Descritiva, projeção e sistemas",
+        "tema": "Introdução à Geometria Descritiva",
+        "anoCurricular": "10",
+        "porque": "O documento diz «nomeadamente» sobre os blocos Representação Diédrica e Representação Axonométrica; a «Introdução à Geometria Descritiva» (10.º) não é nomeada. Decisão do responsável."
+      },
+      {
+        "id": "geometria-descritiva-a.10.introducao-a-geometria-descritiva.sistemas-diedrico-e-triedrico",
+        "titulo": "Sistemas diédrico e triédrico",
+        "tema": "Introdução à Geometria Descritiva",
+        "anoCurricular": "10",
+        "porque": "O documento diz «nomeadamente» sobre os blocos Representação Diédrica e Representação Axonométrica; a «Introdução à Geometria Descritiva» (10.º) não é nomeada. Decisão do responsável."
+      }
+    ],
+    "duvidas": [
+      "Prova de resolução exclusivamente gráfica: os itens de escolha automática serão raros ou inexistentes.",
+      "«Nomeadamente» deixa a lista aberta; a Introdução à Geometria Descritiva (10.º) fica sem decisão.",
+      "O documento descreve sub-blocos (sombras, secções, interseção de reta com sólido, axonometria clinogonal ou ortogonal) que no catálogo têm tópicos próprios no Bloco 2 e 3; a ligação é por bloco."
+    ]
+  },
+  "estrutura": {
+    "descricaoNoDocumento": [
+      {
+        "o_que": "Natureza dos itens",
+        "pagina": 2,
+        "excerto": "Os itens da prova consistem em problemas de representação descritiva de entidades geométricas"
+      },
+      {
+        "o_que": "Resolução",
+        "pagina": 2,
+        "excerto": "e são de resolução exclusivamente gráfica."
+      },
+      {
+        "o_que": "Sem legendas nem relatórios",
+        "pagina": 2,
+        "excerto": "Nos itens, não são solicitados nem considerados como forma de resposta quaisquer legendas ou"
+      }
+    ],
+    "gruposEItens": {
+      "estado": "em falta",
+      "motivo": "O documento não indica grupos, número de itens nem tipologia por item; só descreve os tipos de itens e a cotação total."
+    },
+    "cotacoesPorItem": {
+      "estado": "em falta",
+      "motivo": "O documento só dá a cotação total da prova. As cotações por item não constam (a regra geral só diz que a maior cotação é igual ou menor do que o dobro da menor: IP-Geral, p. 2)."
+    },
+    "escolhaDeAlternativas": null,
+    "melhoresN": {
+      "estado": "regra geral sem número",
+      "o_que_diz_a_regra_geral": "Em cada exame há itens de contabilização obrigatória e itens a que o aluno também responde, contando só os de melhor pontuação, num número por prova a divulgar.",
+      "referencia": [
+        {
+          "pagina": 3,
+          "excerto": "um conjunto de itens cuja resposta é obrigatoriamente contabilizada para a classificação final"
+        },
+        {
+          "pagina": 3,
+          "excerto": "num número a estabelecer de acordo com a especificidade de cada prova e a divulgar oportunamente"
+        }
+      ],
+      "numeroParaEstaProva": null
+    },
+    "cotacaoTotal": {
+      "pontos": 200,
+      "pagina": 2,
+      "excerto": "A prova é cotada para 200 pontos."
+    },
+    "registoDeRespostas": {
+      "estado": "não indicado no documento"
+    }
+  },
+  "duracao": {
+    "minutos": 150,
+    "toleranciaMinutos": 30,
+    "pagina": 2,
+    "excerto": "A prova tem a duração de 150 minutos, a que acresce a tolerância de 30 minutos."
+  },
+  "materiais": {
+    "incluidosNaProva": [],
+    "permitidosOuUsados": [],
+    "acessibilidade": [],
+    "listaDeMaterial": {
+      "estado": "por publicar",
+      "motivo": "O documento diz que a lista de material a utilizar será publicada antes da prova, com as instruções de realização.",
+      "pagina": 1,
+      "excerto": "serão publicados antes da realização da prova, em simultâneo com as instruções de realização e a lista de material a utilizar",
+      "geral": {
+        "pagina": 1,
+        "excerto": "a lista de materiais requeridos para as diferentes provas de avaliação externa serão divulgadas posteriormente na página de Internet do EduQA"
+      }
+    }
+  },
+  "simulation": null,
+  "simulacao": {
+    "estado": "sem estrutura",
+    "motivo": "Não há estrutura proposta: SimStructure exige grupos, posições com cotação por item e a regra de contagem (melhores N), e o documento só dá a cotação total, a duração e a tolerância. Inventá-las seria falsificar a prova."
+  },
+  "emFalta": [
+    "Número de itens e agrupamento por grupo.",
+    "Cotação de cada item (só a cotação total de 200 pontos consta).",
+    "Número de itens a contar na regra dos melhores N (a divulgar oportunamente, IP-Geral).",
+    "Lista de material a utilizar (a publicar antes da prova).",
+    "Critérios gerais de classificação (a publicar antes da prova)."
+  ],
+  "importar": {
+    "duration": 150,
+    "tolerance": 30,
+    "materials": [],
+    "notas": "Geometria Descritiva A 708, 2027. Resolução exclusivamente gráfica. Fonte: Informação-Prova de 2027 (EduQA, novembro de 2026) e Informação-Prova Geral. Cotação total 200 pontos; grupos, número de itens, cotações por item e número de itens dos melhores N não constam (a divulgar). Lista de material e critérios gerais por publicar."
+  }
+}

@@ -1,0 +1,759 @@
+{
+  "esquema": "bom-aluno/oficial/1",
+  "estado": "proposta_nao_aprovada",
+  "aviso": "Proposta com evidência dos documentos oficiais. Nada aqui está aprovado: só entra no ExamCrew como mapeamento_em_revisao (scripts/bom-aluno/oficial-importar.mjs) e a validação é decisão do responsável.",
+  "ano": 2027,
+  "codigo": "735",
+  "prova": {
+    "nome": "Matemática B",
+    "anoEscolaridade": "11.º",
+    "taxonomiaDoCatalogo": "Matemática B",
+    "codigoNoCatalogo": "735"
+  },
+  "fontes": [
+    {
+      "papel": "informacao_prova",
+      "url": "https://eduqa.pt/wp-content/uploads/2026/11/IP-EX-MatB735-2027.pdf",
+      "entidade": "EduQA",
+      "ano": 2027,
+      "codigo": "735",
+      "dataPublicacao": {
+        "texto": "Novembro de 2026",
+        "valor": "2026-11",
+        "pagina": 2,
+        "excerto": "Novembro de 2026",
+        "nota": "Mês indicado no rodapé do documento; o dia não consta. Não é a data de modificação do ficheiro no servidor."
+      },
+      "dataConsulta": "2026-12-18",
+      "sha256": "4da602f1c72a9187bc4436dca69b69e23c0518581563471ea3c2bf85fd2ad2e3",
+      "bytes": 200874,
+      "paginas": 2,
+      "cabecalhosHttp": {
+        "lastModified": "Fri, 06 Nov 2026 11:56:37 GMT",
+        "etag": "\"6aedc075-310aa\""
+      }
+    },
+    {
+      "papel": "informacao_prova_geral",
+      "url": "https://eduqa.pt/wp-content/uploads/2026/12/IP-Geral-2027.pdf",
+      "entidade": "EduQA",
+      "ano": 2027,
+      "codigo": "geral",
+      "dataPublicacao": {
+        "texto": "Novembro de 2026",
+        "valor": "2026-11",
+        "pagina": 3,
+        "excerto": "Novembro de 2026",
+        "nota": "Mês indicado no rodapé; o ficheiro foi modificado no servidor mais tarde (ver cabeçalhos HTTP)."
+      },
+      "dataConsulta": "2026-12-18",
+      "sha256": "ba1ce7f81850d2bc4dd669d94a99b4752b67d159d36eaa9219e7d7777ab7bbf7",
+      "bytes": 202934,
+      "paginas": 3,
+      "cabecalhosHttp": {
+        "lastModified": "Wed, 09 Dec 2026 15:27:00 GMT",
+        "etag": "\"6b197344-318b6\""
+      }
+    }
+  ],
+  "documentoEncontrado": true,
+  "retificacoes": {
+    "estado": "nenhuma detetada em 2026-12-18",
+    "nota": "A descoberta real (EduQA: página inicial, sitemaps e anotações do IP-Geral) não encontrou ligações a retificações."
+  },
+  "elegibilidade": [
+    {
+      "tipo": "regra",
+      "texto": "A prova incide sobre os temas seguintes (lista do documento).",
+      "pagina": 1,
+      "excerto": "incidindo sobre os temas seguintes:"
+    },
+    {
+      "tipo": "tema_elegivel",
+      "texto": "Modelos matemáticos para a cidadania",
+      "pagina": 1,
+      "excerto": "Modelos matemáticos para a cidadania"
+    },
+    {
+      "tipo": "tema_elegivel",
+      "texto": "Estatística",
+      "pagina": 1,
+      "excerto": "Estatística"
+    },
+    {
+      "tipo": "tema_elegivel",
+      "texto": "Geometria analítica no plano e no espaço",
+      "pagina": 1,
+      "excerto": "Geometria analítica no plano e no espaço"
+    },
+    {
+      "tipo": "tema_elegivel",
+      "texto": "Funções",
+      "pagina": 1,
+      "excerto": "Funções"
+    },
+    {
+      "tipo": "tema_elegivel",
+      "texto": "Padrões geométricos",
+      "pagina": 1,
+      "excerto": "Padrões geométricos"
+    },
+    {
+      "tipo": "tema_elegivel",
+      "texto": "Taxa de variação e otimização",
+      "pagina": 1,
+      "excerto": "Taxa de variação e otimização"
+    },
+    {
+      "tipo": "tema_elegivel",
+      "texto": "Probabilidade",
+      "pagina": 1,
+      "excerto": "Probabilidade"
+    },
+    {
+      "tipo": "tema_elegivel",
+      "texto": "Geometria sintética",
+      "pagina": 1,
+      "excerto": "Geometria sintética"
+    },
+    {
+      "tipo": "tema_elegivel",
+      "texto": "Distâncias inacessíveis",
+      "pagina": 1,
+      "excerto": "Distâncias inacessíveis"
+    },
+    {
+      "tipo": "referencia",
+      "texto": "AE de Matemática B (Matemática Aplicada às Artes Visuais), 10.º e 11.º anos, revistas em 31/08/2026.",
+      "pagina": 1,
+      "excerto": "n.º 702/2023, de 13 de janeiro, revistas em 31/08/2026"
+    }
+  ],
+  "correspondencia": {
+    "criterio": "Referencial próprio da Matemática B (10.º e 11.º anos): mapeamento pelo nome dos nove temas do documento com os temas do catálogo de Matemática B. Nada herdado da 635.",
+    "temasElegiveis": [
+      {
+        "id": "matematica-b.10.modelos-matematicos-para-a-cidadania.modelos-matematicos-nas-eleicoes",
+        "titulo": "Modelos matemáticos nas eleições",
+        "tema": "Modelos Matemáticos para a Cidadania",
+        "anoCurricular": "10",
+        "porque": "Tema «Modelos matemáticos para a cidadania» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Modelos matemáticos para a cidadania"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.10.modelos-matematicos-para-a-cidadania.modelos-matematicos-na-partilha",
+        "titulo": "Modelos matemáticos na partilha",
+        "tema": "Modelos Matemáticos para a Cidadania",
+        "anoCurricular": "10",
+        "porque": "Tema «Modelos matemáticos para a cidadania» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Modelos matemáticos para a cidadania"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.10.modelos-matematicos-para-a-cidadania.modelos-matematicos-em-financas",
+        "titulo": "Modelos matemáticos em finanças",
+        "tema": "Modelos Matemáticos para a Cidadania",
+        "anoCurricular": "10",
+        "porque": "Tema «Modelos matemáticos para a cidadania» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Modelos matemáticos para a cidadania"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.10.estatistica.problema-estatistico-variabilidade-populacao-amostra-e-varia",
+        "titulo": "Problema estatístico, variabilidade, população, amostra e variável",
+        "tema": "Estatística",
+        "anoCurricular": "10",
+        "porque": "Tema «Estatística» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Estatística"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.10.estatistica.dados-univariados-organizacao-e-medidas",
+        "titulo": "Dados univariados — organização e medidas",
+        "tema": "Estatística",
+        "anoCurricular": "10",
+        "porque": "Tema «Estatística» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Estatística"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.10.estatistica.dados-bivariados-e-trabalho-de-projeto",
+        "titulo": "Dados bivariados e trabalho de projeto",
+        "tema": "Estatística",
+        "anoCurricular": "10",
+        "porque": "Tema «Estatística» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Estatística"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.10.geometria-analitica.geometria-analitica-no-plano",
+        "titulo": "Geometria analítica no plano",
+        "tema": "Geometria Analítica",
+        "anoCurricular": "10",
+        "porque": "Tema «Geometria analítica no plano e no espaço» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Geometria analítica no plano e no espaço"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.10.geometria-analitica.geometria-analitica-no-espaco",
+        "titulo": "Geometria analítica no espaço",
+        "tema": "Geometria Analítica",
+        "anoCurricular": "10",
+        "porque": "Tema «Geometria analítica no plano e no espaço» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Geometria analítica no plano e no espaço"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.10.funcoes.generalidades-acerca-de-funcoes",
+        "titulo": "Generalidades acerca de funções",
+        "tema": "Funções",
+        "anoCurricular": "10",
+        "porque": "Tema «Funções» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Funções"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.10.funcoes.funcoes-polinomiais-de-grau-nao-superior-a-3",
+        "titulo": "Funções polinomiais de grau não superior a 3",
+        "tema": "Funções",
+        "anoCurricular": "10",
+        "porque": "Tema «Funções» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Funções"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.10.funcoes.funcoes-inversas-e-modelacao",
+        "titulo": "Funções inversas e modelação",
+        "tema": "Funções",
+        "anoCurricular": "10",
+        "porque": "Tema «Funções» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Funções"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.10.padroes-geometricos.a-matematica-no-patrimonio",
+        "titulo": "A Matemática no património",
+        "tema": "Padrões Geométricos",
+        "anoCurricular": "10",
+        "porque": "Tema «Padrões geométricos» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Padrões geométricos"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.10.padroes-geometricos.pavimentacoes-e-padroes",
+        "titulo": "Pavimentações e padrões",
+        "tema": "Padrões Geométricos",
+        "anoCurricular": "10",
+        "porque": "Tema «Padrões geométricos» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Padrões geométricos"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.10.padroes-geometricos.isometrias-frisos-e-rosaceas",
+        "titulo": "Isometrias, frisos e rosáceas",
+        "tema": "Padrões Geométricos",
+        "anoCurricular": "10",
+        "porque": "Tema «Padrões geométricos» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Padrões geométricos"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.11.taxa-de-variacao-e-otimizacao.taxa-de-variacao-calculo-e-interpretacao",
+        "titulo": "Taxa de variação — cálculo e interpretação",
+        "tema": "Taxa de Variação e Otimização",
+        "anoCurricular": "11",
+        "porque": "Tema «Taxa de variação e otimização» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Taxa de variação e otimização"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.11.taxa-de-variacao-e-otimizacao.otimizacao-resolucao-de-problemas",
+        "titulo": "Otimização — resolução de problemas",
+        "tema": "Taxa de Variação e Otimização",
+        "anoCurricular": "11",
+        "porque": "Tema «Taxa de variação e otimização» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Taxa de variação e otimização"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.11.probabilidade.fenomeno-aleatorio-e-modelo-de-probabilidade",
+        "titulo": "Fenómeno aleatório e modelo de probabilidade",
+        "tema": "Probabilidade",
+        "anoCurricular": "11",
+        "porque": "Tema «Probabilidade» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Probabilidade"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.11.probabilidade.probabilidade-e-regra-de-laplace",
+        "titulo": "Probabilidade e regra de Laplace",
+        "tema": "Probabilidade",
+        "anoCurricular": "11",
+        "porque": "Tema «Probabilidade» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Probabilidade"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.11.probabilidade.probabilidade-condicionada-e-acontecimentos-independentes",
+        "titulo": "Probabilidade condicionada e acontecimentos independentes",
+        "tema": "Probabilidade",
+        "anoCurricular": "11",
+        "porque": "Tema «Probabilidade» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Probabilidade"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.11.geometria-sintetica.geometria-no-plano-semelhanca",
+        "titulo": "Geometria no plano — semelhança",
+        "tema": "Geometria Sintética",
+        "anoCurricular": "11",
+        "porque": "Tema «Geometria sintética» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Geometria sintética"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.11.geometria-sintetica.geometria-no-espaco-volumes-areas-e-empacotamento",
+        "titulo": "Geometria no espaço — volumes, áreas e empacotamento",
+        "tema": "Geometria Sintética",
+        "anoCurricular": "11",
+        "porque": "Tema «Geometria sintética» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Geometria sintética"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.11.distancias-inacessiveis.resolucao-de-triangulos-retangulos",
+        "titulo": "Resolução de triângulos retângulos",
+        "tema": "Distâncias Inacessíveis",
+        "anoCurricular": "11",
+        "porque": "Tema «Distâncias inacessíveis» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Distâncias inacessíveis"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.11.distancias-inacessiveis.resolucao-de-triangulos-obliquangulos",
+        "titulo": "Resolução de triângulos obliquângulos",
+        "tema": "Distâncias Inacessíveis",
+        "anoCurricular": "11",
+        "porque": "Tema «Distâncias inacessíveis» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Distâncias inacessíveis"
+          }
+        ]
+      },
+      {
+        "id": "matematica-b.11.distancias-inacessiveis.determinacao-de-distancias-inacessiveis-e-trabalho-de-projet",
+        "titulo": "Determinação de distâncias inacessíveis e trabalho de projeto",
+        "tema": "Distâncias Inacessíveis",
+        "anoCurricular": "11",
+        "porque": "Tema «Distâncias inacessíveis» da lista do documento = tema do catálogo de Matemática B com o nome equivalente (referencial próprio, não herdado da 635).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          },
+          {
+            "pagina": 1,
+            "excerto": "Distâncias inacessíveis"
+          }
+        ]
+      }
+    ],
+    "temasExcluidos": [
+      {
+        "id": "matematica-b.11.matematica-e-arte.atividades-investigativas-e-comunicacao-matematica",
+        "titulo": "Atividades investigativas e comunicação matemática",
+        "tema": "Matemática e Arte",
+        "anoCurricular": "11",
+        "porque": "Exclusão por omissão: o tema «Matemática e Arte» não consta da lista de temas do documento. Confirmar.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          }
+        ],
+        "motivo": "Exclusão por omissão: o tema «Matemática e Arte» não consta da lista de temas do documento. Confirmar."
+      },
+      {
+        "id": "matematica-b.11.matematica-e-arte.matematica-e-arte-no-renascimento-perspetiva-linear",
+        "titulo": "Matemática e Arte no Renascimento — perspetiva linear",
+        "tema": "Matemática e Arte",
+        "anoCurricular": "11",
+        "porque": "Exclusão por omissão: o tema «Matemática e Arte» não consta da lista de temas do documento. Confirmar.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          }
+        ],
+        "motivo": "Exclusão por omissão: o tema «Matemática e Arte» não consta da lista de temas do documento. Confirmar."
+      },
+      {
+        "id": "matematica-b.11.matematica-e-arte.matematica-e-arquitetura-poliedros",
+        "titulo": "Matemática e arquitetura — poliedros",
+        "tema": "Matemática e Arte",
+        "anoCurricular": "11",
+        "porque": "Exclusão por omissão: o tema «Matemática e Arte» não consta da lista de temas do documento. Confirmar.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          }
+        ],
+        "motivo": "Exclusão por omissão: o tema «Matemática e Arte» não consta da lista de temas do documento. Confirmar."
+      },
+      {
+        "id": "matematica-b.11.matematica-e-arte.le-corbusier-proporcoes-e-le-modulor",
+        "titulo": "Le Corbusier — proporções e Le Modulor",
+        "tema": "Matemática e Arte",
+        "anoCurricular": "11",
+        "porque": "Exclusão por omissão: o tema «Matemática e Arte» não consta da lista de temas do documento. Confirmar.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os temas seguintes:"
+          }
+        ],
+        "motivo": "Exclusão por omissão: o tema «Matemática e Arte» não consta da lista de temas do documento. Confirmar."
+      }
+    ],
+    "temasSemDecisao": [
+      {
+        "id": "matematica-b.p2001.modelos-discretos.sucessoes",
+        "titulo": "Sucessões e progressões",
+        "tema": "Modelos discretos e contínuos não lineares (programa de 2001)",
+        "anoCurricular": "11",
+        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
+      },
+      {
+        "id": "matematica-b.p2001.modelos-discretos.exponenciais",
+        "titulo": "Funções exponenciais, logarítmicas e crescimento logístico",
+        "tema": "Modelos discretos e contínuos não lineares (programa de 2001)",
+        "anoCurricular": "11",
+        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
+      },
+      {
+        "id": "matematica-b.p2001.otimizacao.programacao-linear",
+        "titulo": "Programação linear",
+        "tema": "Problemas de otimização (programa de 2001)",
+        "anoCurricular": "11",
+        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
+      },
+      {
+        "id": "matematica-b.p2001.movimentos.periodicos",
+        "titulo": "Movimentos periódicos e funções trigonométricas",
+        "tema": "Movimentos periódicos (programa de 2001)",
+        "anoCurricular": "11",
+        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
+      },
+      {
+        "id": "matematica-b.p2001.funcoes.polinomios",
+        "titulo": "Polinómios e regressão polinomial",
+        "tema": "Funções e gráficos: polinómios e movimentos não lineares (programa de 2001)",
+        "anoCurricular": "11",
+        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
+      },
+      {
+        "id": "matematica-b.p2001.funcoes.racionais",
+        "titulo": "Funções racionais e assíntotas",
+        "tema": "Funções e gráficos: polinómios e movimentos não lineares (programa de 2001)",
+        "anoCurricular": "11",
+        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
+      },
+      {
+        "id": "matematica-b.p2001.probabilidades.distribuicoes",
+        "titulo": "Contagem, variáveis aleatórias e distribuição normal",
+        "tema": "Modelos de probabilidades (programa de 2001)",
+        "anoCurricular": "11",
+        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
+      }
+    ],
+    "duvidas": [
+      "O tema «Matemática e Arte» (11.º ano do catálogo, 4 tópicos) não está na lista do documento; fica excluído por omissão. Rever.",
+      "O 10.º ano do catálogo de Matemática B traz «Geometria Analítica» (plano e espaço) e o documento «Geometria analítica no plano e no espaço»: assumida a equivalência.",
+      "Os temas do documento têm nomes semelhantes aos da Matemática A, mas o referencial é outro: nenhum tema ou id da 635 foi usado.",
+      "A prova não inclui formulário; a resolução pode envolver calculadora gráfica com regressões (linear, quadrática, cúbica). A lista de material só sai antes da prova."
+    ]
+  },
+  "estrutura": {
+    "descricaoNoDocumento": [
+      {
+        "o_que": "Tipos de item",
+        "pagina": 2,
+        "excerto": "A prova inclui itens de seleção (por exemplo, escolha múltipla) e itens de construção (por exemplo, resposta restrita)."
+      },
+      {
+        "o_que": "Suportes",
+        "pagina": 2,
+        "excerto": "Os itens podem ter como suporte um ou mais documentos, como textos, tabelas, figuras e gráficos."
+      },
+      {
+        "o_que": "Sem formulário",
+        "pagina": 2,
+        "excerto": "A prova não inclui formulário."
+      }
+    ],
+    "gruposEItens": {
+      "estado": "em falta",
+      "motivo": "O documento não indica grupos, número de itens nem tipologia por item; só descreve os tipos de itens e a cotação total."
+    },
+    "cotacoesPorItem": {
+      "estado": "em falta",
+      "motivo": "O documento só dá a cotação total da prova. As cotações por item não constam (a regra geral só diz que a maior cotação é igual ou menor do que o dobro da menor: IP-Geral, p. 2)."
+    },
+    "escolhaDeAlternativas": null,
+    "melhoresN": {
+      "estado": "regra geral sem número",
+      "o_que_diz_a_regra_geral": "Em cada exame há itens de contabilização obrigatória e itens a que o aluno também responde, contando só os de melhor pontuação, num número por prova a divulgar.",
+      "referencia": [
+        {
+          "pagina": 3,
+          "excerto": "um conjunto de itens cuja resposta é obrigatoriamente contabilizada para a classificação final"
+        },
+        {
+          "pagina": 3,
+          "excerto": "num número a estabelecer de acordo com a especificidade de cada prova e a divulgar oportunamente"
+        }
+      ],
+      "numeroParaEstaProva": null
+    },
+    "cotacaoTotal": {
+      "pontos": 200,
+      "pagina": 2,
+      "excerto": "A prova é cotada para 200 pontos."
+    },
+    "registoDeRespostas": {
+      "pagina": 2,
+      "excerto": "As respostas são registadas num caderno de respostas."
+    }
+  },
+  "duracao": {
+    "minutos": 150,
+    "toleranciaMinutos": 30,
+    "pagina": 2,
+    "excerto": "A prova tem a duração de 150 minutos, a que acresce a tolerância de 30 minutos."
+  },
+  "materiais": {
+    "incluidosNaProva": [],
+    "permitidosOuUsados": [
+      {
+        "o_que": "Calculadora com potencialidades gráficas e de cálculo estatístico (regressões linear, quadrática ou cúbica)",
+        "pagina": 2,
+        "excerto": "utilização de calculadora com potencialidades gráficas e de cálculo estatístico"
+      }
+    ],
+    "acessibilidade": [],
+    "listaDeMaterial": {
+      "estado": "por publicar",
+      "motivo": "O documento diz que a lista de material a utilizar será publicada antes da prova, com as instruções de realização.",
+      "pagina": 1,
+      "excerto": "serão publicados antes da realização da prova, em simultâneo com as instruções de realização e a lista de material a utilizar",
+      "geral": {
+        "pagina": 1,
+        "excerto": "a lista de materiais requeridos para as diferentes provas de avaliação externa serão divulgadas posteriormente na página de Internet do EduQA"
+      }
+    }
+  },
+  "simulation": null,
+  "simulacao": {
+    "estado": "sem estrutura",
+    "motivo": "Não há estrutura proposta: SimStructure exige grupos, posições com cotação por item e a regra de contagem (melhores N), e o documento só dá a cotação total, a duração e a tolerância. Inventá-las seria falsificar a prova."
+  },
+  "emFalta": [
+    "Número de itens e agrupamento por grupo.",
+    "Cotação de cada item (só a cotação total de 200 pontos consta).",
+    "Número de itens a contar na regra dos melhores N (a divulgar oportunamente, IP-Geral).",
+    "Lista de material a utilizar (a publicar antes da prova).",
+    "Critérios gerais de classificação (a publicar antes da prova)."
+  ],
+  "importar": {
+    "duration": 150,
+    "tolerance": 30,
+    "materials": [
+      "calculadora gráfica (a confirmar na lista de material)"
+    ],
+    "notas": "Matemática B 735, 2027. Referencial próprio (10.º e 11.º). Sem formulário. Fonte: Informação-Prova de 2027 (EduQA, novembro de 2026) e Informação-Prova Geral. Cotação total 200 pontos; grupos, número de itens, cotações por item e número de itens dos melhores N não constam (a divulgar). Lista de material e critérios gerais por publicar."
+  }
+}

@@ -1,0 +1,450 @@
+{
+  "esquema": "bom-aluno/oficial/1",
+  "estado": "proposta_nao_aprovada",
+  "aviso": "Proposta com evidência dos documentos oficiais. Nada aqui está aprovado: só entra no ExamCrew como mapeamento_em_revisao (scripts/bom-aluno/oficial-importar.mjs) e a validação é decisão do responsável.",
+  "ano": 2027,
+  "codigo": "712",
+  "prova": {
+    "nome": "Economia A",
+    "anoEscolaridade": "11.º",
+    "taxonomiaDoCatalogo": "Economia A",
+    "codigoNoCatalogo": "712"
+  },
+  "fontes": [
+    {
+      "papel": "informacao_prova",
+      "url": "https://eduqa.pt/wp-content/uploads/2026/11/IP-EX-EconA712-2027.pdf",
+      "entidade": "EduQA",
+      "ano": 2027,
+      "codigo": "712",
+      "dataPublicacao": {
+        "texto": "Novembro de 2026",
+        "valor": "2026-11",
+        "pagina": 1,
+        "excerto": "Novembro de 2026",
+        "nota": "Mês indicado no rodapé do documento; o dia não consta. Não é a data de modificação do ficheiro no servidor."
+      },
+      "dataConsulta": "2026-12-18",
+      "sha256": "bd4d791757cb9d77a89fecf52e0973ac0e3c6c80ec4d6ac2950a25af3c529296",
+      "bytes": 178328,
+      "paginas": 1,
+      "cabecalhosHttp": {
+        "lastModified": "Fri, 06 Nov 2026 11:46:55 GMT",
+        "etag": "\"6aedbe2f-2b898\""
+      }
+    },
+    {
+      "papel": "informacao_prova_geral",
+      "url": "https://eduqa.pt/wp-content/uploads/2026/12/IP-Geral-2027.pdf",
+      "entidade": "EduQA",
+      "ano": 2027,
+      "codigo": "geral",
+      "dataPublicacao": {
+        "texto": "Novembro de 2026",
+        "valor": "2026-11",
+        "pagina": 3,
+        "excerto": "Novembro de 2026",
+        "nota": "Mês indicado no rodapé; o ficheiro foi modificado no servidor mais tarde (ver cabeçalhos HTTP)."
+      },
+      "dataConsulta": "2026-12-18",
+      "sha256": "ba1ce7f81850d2bc4dd669d94a99b4752b67d159d36eaa9219e7d7777ab7bbf7",
+      "bytes": 202934,
+      "paginas": 3,
+      "cabecalhosHttp": {
+        "lastModified": "Wed, 09 Dec 2026 15:27:00 GMT",
+        "etag": "\"6b197344-318b6\""
+      }
+    }
+  ],
+  "documentoEncontrado": true,
+  "retificacoes": {
+    "estado": "nenhuma detetada em 2026-12-18",
+    "nota": "A descoberta real (EduQA: página inicial, sitemaps e anotações do IP-Geral) não encontrou ligações a retificações."
+  },
+  "elegibilidade": [
+    {
+      "tipo": "referencia",
+      "texto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos",
+      "pagina": 1,
+      "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+    }
+  ],
+  "correspondencia": {
+    "criterio": "O documento não enumera domínios nem exclusões: refere as AE de Economia A do 10.º e 11.º anos. Propõem-se os tópicos do catálogo desses anos, menos o trabalho prático.",
+    "temasElegiveis": [
+      {
+        "id": "economia-a.10.a-atividade-economica-e-a-ciencia-economica.objeto-de-estudo-problema-economico-e-agentes-economicos",
+        "titulo": "Objeto de estudo, problema económico e agentes económicos",
+        "tema": "A Atividade Económica e a Ciência Económica",
+        "anoCurricular": "10",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.10.necessidades-e-consumo.necessidades-consumo-e-fatores-de-influencia",
+        "titulo": "Necessidades, consumo e fatores de influência",
+        "tema": "Necessidades e Consumo",
+        "anoCurricular": "10",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.10.a-producao-de-bens-e-de-servicos.bens-fatores-produtivos-e-desenvolvimento-tecnologico",
+        "titulo": "Bens, fatores produtivos e desenvolvimento tecnológico",
+        "tema": "A Produção de Bens e de Serviços",
+        "anoCurricular": "10",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.10.a-producao-de-bens-e-de-servicos.combinacao-dos-fatores-produtivos",
+        "titulo": "Combinação dos fatores produtivos",
+        "tema": "A Produção de Bens e de Serviços",
+        "anoCurricular": "10",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.10.precos-e-mercados.procura-oferta-e-equilibrio-de-mercado",
+        "titulo": "Procura, oferta e equilíbrio de mercado",
+        "tema": "Preços e Mercados",
+        "anoCurricular": "10",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.10.precos-e-mercados.estruturas-de-mercado",
+        "titulo": "Estruturas de mercado",
+        "tema": "Preços e Mercados",
+        "anoCurricular": "10",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.10.moeda-e-inflacao.evolucao-e-funcoes-da-moeda",
+        "titulo": "Evolução e funções da moeda",
+        "tema": "Moeda e Inflação",
+        "anoCurricular": "10",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.10.moeda-e-inflacao.formacao-dos-precos-e-inflacao",
+        "titulo": "Formação dos preços e inflação",
+        "tema": "Moeda e Inflação",
+        "anoCurricular": "10",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.10.rendimentos-e-distribuicao-dos-rendimentos.distribuicao-e-desigualdade-dos-rendimentos",
+        "titulo": "Distribuição e desigualdade dos rendimentos",
+        "tema": "Rendimentos e Distribuição dos Rendimentos",
+        "anoCurricular": "10",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.10.rendimentos-e-distribuicao-dos-rendimentos.redistribuicao-e-rendimento-disponivel",
+        "titulo": "Redistribuição e Rendimento Disponível",
+        "tema": "Rendimentos e Distribuição dos Rendimentos",
+        "anoCurricular": "10",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.10.utilizacao-dos-rendimentos.consumo-poupanca-e-formacao-de-capital",
+        "titulo": "Consumo, poupança e formação de capital",
+        "tema": "Utilização dos Rendimentos",
+        "anoCurricular": "10",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.10.utilizacao-dos-rendimentos.investimento-e-financiamento",
+        "titulo": "Investimento e financiamento",
+        "tema": "Utilização dos Rendimentos",
+        "anoCurricular": "10",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.11.os-agentes-economicos-e-o-circuito-economico.fluxos-economicos",
+        "titulo": "Fluxos económicos",
+        "tema": "Os Agentes Económicos e o Circuito Económico",
+        "anoCurricular": "11",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.11.a-contabilidade-nacional.conceitos-fundamentais-e-calculo-do-produto",
+        "titulo": "Conceitos fundamentais e cálculo do Produto",
+        "tema": "A Contabilidade Nacional",
+        "anoCurricular": "11",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.11.a-contabilidade-nacional.pib-nas-tres-oticas-e-rendimento-nacional",
+        "titulo": "PIB nas três óticas e Rendimento Nacional",
+        "tema": "A Contabilidade Nacional",
+        "anoCurricular": "11",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.11.as-relacoes-economicas-com-o-resto-do-mundo.balanca-de-pagamentos",
+        "titulo": "Balança de Pagamentos",
+        "tema": "As Relações Económicas com o Resto do Mundo",
+        "anoCurricular": "11",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.11.as-relacoes-economicas-com-o-resto-do-mundo.cambios-e-politicas-comerciais",
+        "titulo": "Câmbios e políticas comerciais",
+        "tema": "As Relações Económicas com o Resto do Mundo",
+        "anoCurricular": "11",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.11.a-intervencao-do-estado-na-economia.setor-publico-e-orcamento-do-estado",
+        "titulo": "Setor público e Orçamento do Estado",
+        "tema": "A Intervenção do Estado na Economia",
+        "anoCurricular": "11",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.11.a-intervencao-do-estado-na-economia.politicas-economicas-e-sociais",
+        "titulo": "Políticas económicas e sociais",
+        "tema": "A Intervenção do Estado na Economia",
+        "anoCurricular": "11",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.11.a-economia-portuguesa-no-contexto-da-uniao-europeia.integracao-economica-e-historia-da-ue",
+        "titulo": "Integração económica e história da UE",
+        "tema": "A Economia Portuguesa no Contexto da União Europeia",
+        "anoCurricular": "11",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      },
+      {
+        "id": "economia-a.11.a-economia-portuguesa-no-contexto-da-uniao-europeia.orcamento-politicas-comunitarias-e-desafios-atuais",
+        "titulo": "Orçamento, políticas comunitárias e desafios atuais",
+        "tema": "A Economia Portuguesa no Contexto da União Europeia",
+        "anoCurricular": "11",
+        "porque": "Tópico das Aprendizagens Essenciais de Economia A do 10.º/11.º ano; o documento refere as AE sem enumerar domínios nem excluir nenhum.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "bem como as Aprendizagens Essenciais de Economia A para os 10.º e 11.º anos"
+          }
+        ]
+      }
+    ],
+    "temasExcluidos": [],
+    "temasSemDecisao": [
+      {
+        "id": "economia-a.11.trabalho-pratico.trabalho-de-aplicacao-sobre-a-economia-portuguesa",
+        "titulo": "Trabalho de aplicação sobre a economia portuguesa",
+        "tema": "Trabalho Prático",
+        "anoCurricular": "11",
+        "porque": "O «Trabalho Prático» do 11.º ano é um trabalho de aplicação e não um domínio de conteúdo; o documento não o menciona. Decisão do responsável."
+      }
+    ],
+    "duvidas": [
+      "O documento é o mais curto: não diz que domínios entram. A lista vem do catálogo.",
+      "Os itens baseiam-se, de modo geral, em situações extraídas da realidade (dados, gráficos, mapas)."
+    ]
+  },
+  "estrutura": {
+    "descricaoNoDocumento": [
+      {
+        "o_que": "Tipos de item",
+        "pagina": 1,
+        "excerto": "A prova inclui itens de seleção (por exemplo, escolha múltipla) e itens de construção (por exemplo, resposta restrita)."
+      },
+      {
+        "o_que": "Suportes",
+        "pagina": 1,
+        "excerto": "baseando-se, de modo geral, em situações extraídas da realidade."
+      }
+    ],
+    "gruposEItens": {
+      "estado": "em falta",
+      "motivo": "O documento não indica grupos, número de itens nem tipologia por item; só descreve os tipos de itens e a cotação total."
+    },
+    "cotacoesPorItem": {
+      "estado": "em falta",
+      "motivo": "O documento só dá a cotação total da prova. As cotações por item não constam (a regra geral só diz que a maior cotação é igual ou menor do que o dobro da menor: IP-Geral, p. 2)."
+    },
+    "escolhaDeAlternativas": null,
+    "melhoresN": {
+      "estado": "regra geral sem número",
+      "o_que_diz_a_regra_geral": "Em cada exame há itens de contabilização obrigatória e itens a que o aluno também responde, contando só os de melhor pontuação, num número por prova a divulgar.",
+      "referencia": [
+        {
+          "pagina": 3,
+          "excerto": "um conjunto de itens cuja resposta é obrigatoriamente contabilizada para a classificação final"
+        },
+        {
+          "pagina": 3,
+          "excerto": "num número a estabelecer de acordo com a especificidade de cada prova e a divulgar oportunamente"
+        }
+      ],
+      "numeroParaEstaProva": null
+    },
+    "cotacaoTotal": {
+      "pontos": 200,
+      "pagina": 1,
+      "excerto": "A prova é cotada para 200 pontos."
+    },
+    "registoDeRespostas": {
+      "pagina": 1,
+      "excerto": "As respostas são registadas num caderno de respostas."
+    }
+  },
+  "duracao": {
+    "minutos": 120,
+    "toleranciaMinutos": 30,
+    "pagina": 1,
+    "excerto": "A prova tem a duração de 120 minutos, a que acresce a tolerância de 30 minutos."
+  },
+  "materiais": {
+    "incluidosNaProva": [],
+    "permitidosOuUsados": [],
+    "acessibilidade": [],
+    "listaDeMaterial": {
+      "estado": "por publicar",
+      "motivo": "O documento diz que a lista de material a utilizar será publicada antes da prova, com as instruções de realização.",
+      "pagina": 1,
+      "excerto": "serão publicados antes da realização da prova, em simultâneo com as instruções de realização e a lista de material a utilizar",
+      "geral": {
+        "pagina": 1,
+        "excerto": "a lista de materiais requeridos para as diferentes provas de avaliação externa serão divulgadas posteriormente na página de Internet do EduQA"
+      }
+    }
+  },
+  "simulation": null,
+  "simulacao": {
+    "estado": "sem estrutura",
+    "motivo": "Não há estrutura proposta: SimStructure exige grupos, posições com cotação por item e a regra de contagem (melhores N), e o documento só dá a cotação total, a duração e a tolerância. Inventá-las seria falsificar a prova."
+  },
+  "emFalta": [
+    "Número de itens e agrupamento por grupo.",
+    "Cotação de cada item (só a cotação total de 200 pontos consta).",
+    "Número de itens a contar na regra dos melhores N (a divulgar oportunamente, IP-Geral).",
+    "Lista de material a utilizar (a publicar antes da prova).",
+    "Critérios gerais de classificação (a publicar antes da prova)."
+  ],
+  "importar": {
+    "duration": 120,
+    "tolerance": 30,
+    "materials": [],
+    "notas": "Economia A 712, 2027. Fonte: Informação-Prova de 2027 (EduQA, novembro de 2026) e Informação-Prova Geral. Cotação total 200 pontos; grupos, número de itens, cotações por item e número de itens dos melhores N não constam (a divulgar). Lista de material e critérios gerais por publicar."
+  }
+}

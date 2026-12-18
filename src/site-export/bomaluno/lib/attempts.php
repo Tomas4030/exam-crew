@@ -585,6 +585,7 @@ function ba_act_state($ctx)
         'mode' => $att['mode'],
         'createdAt' => (int)$att['created_at'],
         'lastSeq' => (int)$att['last_seq'],
+        'lastActivity' => (int)$att['last_activity'], // última atividade conhecida no servidor (a interface limita os rascunhos locais com ela)
         'items' => ba_attempt_public_items($att['id']),
         'answers' => array_values(ba_answers_by_pos($att, $now)),
     );
@@ -603,6 +604,7 @@ function ba_act_state($ctx)
 function ba_build_result($att, $items)
 {
     $counts = array('correct' => 0, 'wrong' => 0, 'blank' => 0, 'pending' => 0, 'paper' => 0);
+    $voided = 0; // «void» (anulada por retificação): sai do numerador e do denominador; só aparece em counts se existir
     $auto = 0.0;
     $autoMax = 0.0;
     $pendMax = 0.0;
@@ -610,8 +612,17 @@ function ba_build_result($att, $items)
     $list = array();
     foreach ($items as $it) {
         $v = $it['verdict'];
-        $counts[$v]++;
         $p = (float)$it['points'];
+        if ($v === 'void') {
+            $voided++;
+            $e = array('pos' => (int)$it['pos'], 'verdict' => $v);
+            if ($it['detail'] !== null && $it['detail'] !== '') {
+                $e['detail'] = $it['detail'];
+            }
+            $list[] = $e;
+            continue;
+        }
+        $counts[$v]++;
         if ($it['eval'] === 'self') {
             if ($v === 'pending' || $v === 'paper') {
                 $pendMax += $p;
@@ -631,6 +642,9 @@ function ba_build_result($att, $items)
         $list[] = $e;
     }
     $complete = ($counts['pending'] + $counts['paper']) === 0;
+    if ($voided > 0) {
+        $counts['void'] = $voided;
+    }
     return array(
         'attempt' => $att['id'],
         'status' => 'delivered',
@@ -678,11 +692,11 @@ function ba_act_deliver($ctx)
     $att = ba_load_attempt(isset($in['attempt']) ? $in['attempt'] : null, $ctx['owner']);
     $key = ba_in_token($in, 'deliverKey');
     if ($att['status'] === 'delivered') {
-        return json_decode($att['result_json'], true); // idempotente: mesmo resultado, sem recalcular
+        return ba_deliver_ownership(json_decode($att['result_json'], true), $att['id'], $key); // idempotente: mesmo resultado, sem recalcular
     }
     $att = ba_time_guard($att, $now, false);
     if ($att['status'] === 'delivered') {
-        return json_decode($att['result_json'], true); // entregue automaticamente ao fim do tempo
+        return ba_deliver_ownership(json_decode($att['result_json'], true), $att['id'], $key); // entregue automaticamente ao fim do tempo
     }
     ba_assert_open($att, $now);
     // entrega automática pedida pelo cliente no fim do tempo: só conta como automática se o relógio do servidor já passou ends_at
@@ -691,7 +705,28 @@ function ba_act_deliver($ctx)
         $r = ba_attempt_rules_row($att['id']);
         $auto = $r && $r['kind'] === 'simulacao' && $r['ends_at'] !== null && $now >= (int)$r['ends_at'];
     }
-    return ba_deliver_attempt($att, $key, $now, $auto);
+    return ba_deliver_ownership(ba_deliver_attempt($att, $key, $now, $auto), $att['id'], $key);
+}
+
+/**
+ * Acrescenta ownDelivery: false quando a tentativa foi entregue com outra deliverKey (outro separador) ou pelo servidor no fim
+ * do tempo. Uma entrega com esta chave (ou a sua repetição) fica com a resposta de sempre, sem o campo. Nunca devolve a chave.
+ * O cliente usa-o para não confundir a entrega de outro separador com a sua quando tinha alterações por enviar.
+ */
+function ba_deliver_ownership($result, $attemptId, $key)
+{
+    if (!is_array($result)) {
+        return $result;
+    }
+    $r = ba_row('SELECT deliver_key FROM ba_attempts WHERE id = ?', array($attemptId));
+    $dk = $r ? $r['deliver_key'] : null;
+    if (!($dk !== null && $dk !== '' && hash_equals((string)$dk, (string)$key))) {
+        $result['ownDelivery'] = false;
+        if (strpos((string)$dk, 'auto-') === 0) {
+            $result['deliveredBy'] = 'tempo'; // entregue pelo servidor no fim do tempo (ba_time_guard), não por outro separador
+        }
+    }
+    return $result;
 }
 
 /** Entrega (normal ou automática) à hora $at. Idempotente sob concorrência. */
@@ -724,6 +759,10 @@ function ba_deliver_attempt($att, $key, $at, $auto)
             $items[$i]['detail'] = $g[1];
             ba_exec('UPDATE ba_attempt_items SET verdict = ?, detail = ?, graded_rev = ? WHERE attempt_id = ? AND pos = ?',
                 array($g[0], $g[1], isset($full['rev']) ? (string)$full['rev'] : $it['rev'], $att['id'], $it['pos']));
+            // versão da correção (C14): serve às retificações e às estatísticas por versão; nunca vai ao navegador
+            $kv = ba_item_key_version($full);
+            $items[$i]['key_version'] = $kv;
+            ba_exec('INSERT INTO ba_item_keys (attempt_id, pos, key_version, graded_at) VALUES (?,?,?,?)', array($att['id'], $it['pos'], $kv, $at));
         }
         $delivered = array_merge($att, array('status' => 'delivered', 'delivered_at' => $at,
             'duration' => max(0, $at - (int)$att['created_at'])));
@@ -768,6 +807,7 @@ function ba_act_review($ctx)
         $fam[$r0['item_id']] = true;
     }
     $diff = function_exists('ba_difficulty_of') ? ba_difficulty_of(array_keys($fam)) : array();
+    $retif = function_exists('ba_retification_detail') ? ba_retification_detail($att) : null;
     $self = array();
     foreach (ba_rows('SELECT * FROM ba_selfassess WHERE attempt_id = ?', array($att['id'])) as $s) {
         $self[(int)$s['pos']] = array('score' => $s['score'] === null ? null : ba_num($s['score']), 'cant' => (int)$s['cant'] === 1,
@@ -796,6 +836,9 @@ function ba_act_review($ctx)
         $e['criterionHtml'] = isset($full['criterionHtml']) ? $full['criterionHtml'] : '';
         $e['source'] = isset($full['source']) ? $full['source'] : null;
         $e['revChanged'] = isset($full['rev']) && (string)$full['rev'] !== (string)$it['graded_rev'];
+        if ($retif && isset($retif['byPos'][$pos])) {
+            $e['retified'] = $retif['byPos'][$pos]; // {at, from, to}
+        }
         $a = isset($answers[$pos]) ? $answers[$pos] : array('answer' => array('kind' => 'blank'), 'flagged' => false);
         $e['answer'] = $a['answer'];
         $e['flagged'] = $a['flagged'];
@@ -809,13 +852,17 @@ function ba_act_review($ctx)
         }
         $items[] = $e;
     }
-    return array_merge(array(
+    $out = array_merge(array(
         'attempt' => $att['id'],
         'result' => json_decode($att['result_json'], true),
         'items' => $items,
         // estimativa da autoavaliação, sempre separada da pontuação automática
         'selfEstimate' => ba_num($selfSum),
     ), ba_attempt_extras($att, $now));
+    if ($retif) {
+        $out['retification'] = $retif['retification']; // {at, items:[{pos,from,to}], before, after} (C15)
+    }
+    return $out;
 }
 
 function ba_act_selfassess($ctx)
@@ -879,6 +926,16 @@ function ba_act_history($ctx)
     }
     $rows = ba_rows('SELECT * FROM ba_attempts WHERE owner_id = ? ORDER BY created_at DESC, id DESC', array($ctx['owner']['id']));
     $rows = array_slice($rows, 0, 100);
+    $retif = array();
+    if (function_exists('ba_retification_summaries')) {
+        $ids = array();
+        foreach ($rows as $a) {
+            if ($a['status'] === 'delivered') {
+                $ids[] = $a['id'];
+            }
+        }
+        $retif = ba_retification_summaries($ids);
+    }
     $out = array();
     foreach ($rows as $a) {
         $status = ba_effective_status($a, $now);
@@ -892,6 +949,9 @@ function ba_act_history($ctx)
             $e['counts'] = $res['counts'];
             $e['points'] = $res['points'];
             $e['final'] = $res['final'];
+            if (isset($retif[$a['id']])) {
+                $e['retified'] = $retif[$a['id']]; // {at, changes}: a correção de perguntas desta tentativa foi retificada (C15)
+            }
         }
         $e = array_merge($e, ba_attempt_extras($a, $now));
         $hasText = (int)ba_val("SELECT COUNT(*) FROM ba_answers WHERE attempt_id = ? AND kind = 'text'", array($a['id']));

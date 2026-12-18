@@ -38,6 +38,24 @@ function ba_map_norm($m)
 }
 
 /**
+ * Versão da correção de um item do catálogo (C14): o `kh` (impressão de {eval, key}); sem `kh` (exportação antiga), o `rev`.
+ * Aceita uma entrada do índice ou um ItemFull. Nunca é enviada ao navegador antes da entrega.
+ */
+function ba_item_key_version($item)
+{
+    if (isset($item['kh']) && is_string($item['kh']) && $item['kh'] !== '') {
+        return $item['kh'];
+    }
+    return isset($item['rev']) ? (string)$item['rev'] : '';
+}
+
+/** Tipos de pergunta corrigidos automaticamente (os únicos que a retificação e as estatísticas tocam). */
+function ba_auto_evals()
+{
+    return array('choice', 'tf', 'pairs', 'order', 'numeric');
+}
+
+/**
  * @param array $item  ItemFull (eval, key)
  * @param array|null $ans  array('kind'=>..., 'sel'|'map'|'seq'|'text'...) ou null
  * @return array array(verdict, detail|null)

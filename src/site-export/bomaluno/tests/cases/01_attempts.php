@@ -67,6 +67,13 @@ ba_test('2 · pergunta 21 → 2: última alteração guardada, entrega idempoten
     $d1 = $t->ok($t->deliver($v, $att, 'chave-A-000001'), 'deliver 1');
     $d2 = $t->ok($t->deliver($v, $att, 'chave-A-000001'), 'deliver repetida (mesma chave)');
     $d3 = $t->ok($t->deliver($v, $att, 'chave-B-000002'), 'deliver repetida (outra chave)');
+    // ownDelivery:false diz ao cliente que a entrega não foi feita com a chave que enviou (outro separador); nunca revela a chave.
+    // Com outra chave o cliente avisa e não apaga o texto que não chegou a enviar. Com a mesma chave a resposta não muda.
+    ba_assert(!isset($d1['ownDelivery']) && !isset($d2['ownDelivery']), 'entrega própria e a sua repetição: resposta de sempre');
+    ba_assert(isset($d3['ownDelivery']) && $d3['ownDelivery'] === false, 'outra chave: ownDelivery false');
+    ba_assert(!isset($d3['deliveredBy']), 'outro separador não é «fim do tempo»');
+    ba_assert(strpos(json_encode($d3), 'chave-A') === false, 'a chave da entrega nunca é devolvida');
+    unset($d3['ownDelivery']);
     ba_eq($d2, $d1, 'mesma chave');
     ba_eq($d3, $d1, 'outra chave');
     ba_eq($d1['counts']['correct'], 2, 'só a 2 e a 21 respondidas, ambas certas');
@@ -86,6 +93,8 @@ ba_test('2 · pergunta 21 → 2: última alteração guardada, entrega idempoten
     ba_eq($rv['result'], $d1x, 'resultado da revisão = resultado da entrega');
     ba_eq(count($rv['items']), 21);
     $d4 = $t->ok($t->deliver($v, $att, 'chave-C-000003'), 'deliver depois do save recusado');
+    ba_assert(isset($d4['ownDelivery']) && $d4['ownDelivery'] === false, 'outra chave depois da entrega: ownDelivery false');
+    unset($d4['ownDelivery']);
     ba_eq($d4, $d1);
     if ($t->transport === 'inproc') {
         ba_eq($t->count('SELECT COUNT(*) FROM ba_attempts'), 1, 'uma só tentativa');

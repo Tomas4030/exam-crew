@@ -1,0 +1,470 @@
+{
+  "esquema": "bom-aluno/oficial/1",
+  "estado": "proposta_nao_aprovada",
+  "aviso": "Proposta com evidência dos documentos oficiais. Nada aqui está aprovado: só entra no ExamCrew como mapeamento_em_revisao (scripts/bom-aluno/oficial-importar.mjs) e a validação é decisão do responsável.",
+  "ano": 2027,
+  "codigo": "835",
+  "prova": {
+    "nome": "Matemática Aplicada às Ciências Sociais",
+    "anoEscolaridade": "11.º",
+    "taxonomiaDoCatalogo": "MACS",
+    "codigoNoCatalogo": "835"
+  },
+  "fontes": [
+    {
+      "papel": "informacao_prova",
+      "url": "https://eduqa.pt/wp-content/uploads/2026/11/IP-EX-MACS835-2027.pdf",
+      "entidade": "EduQA",
+      "ano": 2027,
+      "codigo": "835",
+      "dataPublicacao": {
+        "texto": "Novembro de 2026",
+        "valor": "2026-11",
+        "pagina": 2,
+        "excerto": "Novembro de 2026",
+        "nota": "Mês indicado no rodapé do documento; o dia não consta. Não é a data de modificação do ficheiro no servidor."
+      },
+      "dataConsulta": "2026-12-18",
+      "sha256": "7dda0152afee00b3f8cf5efc5f01179843c05868d823edea40d61abdd7d4395b",
+      "bytes": 341728,
+      "paginas": 4,
+      "cabecalhosHttp": {
+        "lastModified": "Fri, 06 Nov 2026 11:55:06 GMT",
+        "etag": "\"6aedc01a-536e0\""
+      }
+    },
+    {
+      "papel": "informacao_prova_geral",
+      "url": "https://eduqa.pt/wp-content/uploads/2026/12/IP-Geral-2027.pdf",
+      "entidade": "EduQA",
+      "ano": 2027,
+      "codigo": "geral",
+      "dataPublicacao": {
+        "texto": "Novembro de 2026",
+        "valor": "2026-11",
+        "pagina": 3,
+        "excerto": "Novembro de 2026",
+        "nota": "Mês indicado no rodapé; o ficheiro foi modificado no servidor mais tarde (ver cabeçalhos HTTP)."
+      },
+      "dataConsulta": "2026-12-18",
+      "sha256": "ba1ce7f81850d2bc4dd669d94a99b4752b67d159d36eaa9219e7d7777ab7bbf7",
+      "bytes": 202934,
+      "paginas": 3,
+      "cabecalhosHttp": {
+        "lastModified": "Wed, 09 Dec 2026 15:27:00 GMT",
+        "etag": "\"6b197344-318b6\""
+      }
+    }
+  ],
+  "documentoEncontrado": true,
+  "retificacoes": {
+    "estado": "nenhuma detetada em 2026-12-18",
+    "nota": "A descoberta real (EduQA: página inicial, sitemaps e anotações do IP-Geral) não encontrou ligações a retificações."
+  },
+  "elegibilidade": [
+    {
+      "tipo": "referencia",
+      "texto": "incidindo sobre todos os temas incluídos nos documentos curriculares.",
+      "pagina": 1,
+      "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+    }
+  ],
+  "correspondencia": {
+    "criterio": "O documento diz «todos os temas incluídos nos documentos curriculares»: todos os tópicos do catálogo de MACS.",
+    "temasElegiveis": [
+      {
+        "id": "macs.10.metodos-de-apoio-a-decisao-modelos-matematicos-para-a-cidada.modelos-matematicos-nas-eleicoes",
+        "titulo": "Modelos matemáticos nas eleições",
+        "tema": "Métodos de Apoio à Decisão — Modelos Matemáticos para a Cidadania",
+        "anoCurricular": "10",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.10.metodos-de-apoio-a-decisao-modelos-matematicos-para-a-cidada.modelos-matematicos-na-partilha",
+        "titulo": "Modelos matemáticos na partilha",
+        "tema": "Métodos de Apoio à Decisão — Modelos Matemáticos para a Cidadania",
+        "anoCurricular": "10",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.10.estatistica.problema-estatistico-variabilidade-populacao-amostra-e-varia",
+        "titulo": "Problema estatístico, variabilidade, população, amostra e variável",
+        "tema": "Estatística",
+        "anoCurricular": "10",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.10.estatistica.dados-univariados-organizacao-e-medidas",
+        "titulo": "Dados univariados — organização e medidas",
+        "tema": "Estatística",
+        "anoCurricular": "10",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.10.estatistica.dados-bivariados-e-trabalho-de-projeto",
+        "titulo": "Dados bivariados e trabalho de projeto",
+        "tema": "Estatística",
+        "anoCurricular": "10",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.10.modelos-matematicos-em-financas.modelos-financeiros",
+        "titulo": "Modelos financeiros",
+        "tema": "Modelos Matemáticos em Finanças",
+        "anoCurricular": "10",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.10.modelos-matematicos-em-financas.matematica-nos-salarios",
+        "titulo": "Matemática nos salários",
+        "tema": "Modelos Matemáticos em Finanças",
+        "anoCurricular": "10",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.10.modelos-matematicos-em-financas.matematica-na-poupanca-e-no-credito",
+        "titulo": "Matemática na poupança e no crédito",
+        "tema": "Modelos Matemáticos em Finanças",
+        "anoCurricular": "10",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.11.modelos-de-grafos-e-populacionais.introducao-aos-grafos",
+        "titulo": "Introdução aos grafos",
+        "tema": "Modelos de Grafos e Populacionais",
+        "anoCurricular": "11",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.11.modelos-de-grafos-e-populacionais.grafos-de-euler",
+        "titulo": "Grafos de Euler",
+        "tema": "Modelos de Grafos e Populacionais",
+        "anoCurricular": "11",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.11.modelos-de-grafos-e-populacionais.grafos-de-hamilton",
+        "titulo": "Grafos de Hamilton",
+        "tema": "Modelos de Grafos e Populacionais",
+        "anoCurricular": "11",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.11.modelos-de-grafos-e-populacionais.modelos-populacionais",
+        "titulo": "Modelos populacionais",
+        "tema": "Modelos de Grafos e Populacionais",
+        "anoCurricular": "11",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.11.modelos-de-grafos-e-populacionais.crescimentos-linear-exponencial-logaritmico-e-logistico",
+        "titulo": "Crescimentos linear, exponencial, logarítmico e logístico",
+        "tema": "Modelos de Grafos e Populacionais",
+        "anoCurricular": "11",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.11.modelos-de-grafos-e-populacionais.trabalho-de-projeto-grafos-ou-populacionais",
+        "titulo": "Trabalho de projeto (grafos ou populacionais)",
+        "tema": "Modelos de Grafos e Populacionais",
+        "anoCurricular": "11",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.11.probabilidade.fenomeno-aleatorio",
+        "titulo": "Fenómeno aleatório",
+        "tema": "Probabilidade",
+        "anoCurricular": "11",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.11.probabilidade.probabilidade",
+        "titulo": "Probabilidade",
+        "tema": "Probabilidade",
+        "anoCurricular": "11",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.11.probabilidade.probabilidade-condicionada",
+        "titulo": "Probabilidade condicionada",
+        "tema": "Probabilidade",
+        "anoCurricular": "11",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.11.probabilidade.modelos-de-probabilidade-em-espacos-finitos",
+        "titulo": "Modelos de probabilidade em espaços finitos",
+        "tema": "Probabilidade",
+        "anoCurricular": "11",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.11.probabilidade.modelo-normal",
+        "titulo": "Modelo Normal",
+        "tema": "Probabilidade",
+        "anoCurricular": "11",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.11.introducao-a-inferencia-estatistica.introducao-a-inferencia-estatistica",
+        "titulo": "Introdução à inferência estatística",
+        "tema": "Introdução à Inferência Estatística",
+        "anoCurricular": "11",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.11.introducao-a-inferencia-estatistica.distribuicao-de-amostragem-de-uma-estatistica",
+        "titulo": "Distribuição de amostragem de uma estatística",
+        "tema": "Introdução à Inferência Estatística",
+        "anoCurricular": "11",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      },
+      {
+        "id": "macs.11.introducao-a-inferencia-estatistica.intervalos-de-confianca",
+        "titulo": "Intervalos de confiança",
+        "tema": "Introdução à Inferência Estatística",
+        "anoCurricular": "11",
+        "porque": "O documento diz que a prova incide sobre todos os temas incluídos nos documentos curriculares de MACS (10.º e 11.º).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre todos os temas incluídos nos documentos curriculares."
+          }
+        ]
+      }
+    ],
+    "temasExcluidos": [],
+    "temasSemDecisao": [],
+    "duvidas": [
+      "Calculadora com regressões linear, exponencial, logarítmica e logística: lista de material por publicar.",
+      "O formulário anexo inclui grafos de Euler, Teorema da Probabilidade Total e Regra de Bayes, modelo normal e intervalos de confiança."
+    ]
+  },
+  "estrutura": {
+    "descricaoNoDocumento": [
+      {
+        "o_que": "Tipos de item",
+        "pagina": 2,
+        "excerto": "A prova inclui itens de seleção (por exemplo, escolha múltipla) e itens de construção (por exemplo, resposta restrita)."
+      },
+      {
+        "o_que": "Suportes",
+        "pagina": 2,
+        "excerto": "Os itens podem ter como suporte um ou mais documentos, como textos, tabelas, figuras e gráficos."
+      }
+    ],
+    "gruposEItens": {
+      "estado": "em falta",
+      "motivo": "O documento não indica grupos, número de itens nem tipologia por item; só descreve os tipos de itens e a cotação total."
+    },
+    "cotacoesPorItem": {
+      "estado": "em falta",
+      "motivo": "O documento só dá a cotação total da prova. As cotações por item não constam (a regra geral só diz que a maior cotação é igual ou menor do que o dobro da menor: IP-Geral, p. 2)."
+    },
+    "escolhaDeAlternativas": null,
+    "melhoresN": {
+      "estado": "regra geral sem número",
+      "o_que_diz_a_regra_geral": "Em cada exame há itens de contabilização obrigatória e itens a que o aluno também responde, contando só os de melhor pontuação, num número por prova a divulgar.",
+      "referencia": [
+        {
+          "pagina": 3,
+          "excerto": "um conjunto de itens cuja resposta é obrigatoriamente contabilizada para a classificação final"
+        },
+        {
+          "pagina": 3,
+          "excerto": "num número a estabelecer de acordo com a especificidade de cada prova e a divulgar oportunamente"
+        }
+      ],
+      "numeroParaEstaProva": null
+    },
+    "cotacaoTotal": {
+      "pontos": 200,
+      "pagina": 2,
+      "excerto": "A prova é cotada para 200 pontos."
+    },
+    "registoDeRespostas": {
+      "pagina": 2,
+      "excerto": "As respostas são registadas num caderno de respostas."
+    }
+  },
+  "duracao": {
+    "minutos": 150,
+    "toleranciaMinutos": 30,
+    "pagina": 2,
+    "excerto": "A prova tem a duração de 150 minutos, a que acresce a tolerância de 30 minutos."
+  },
+  "materiais": {
+    "incluidosNaProva": [
+      {
+        "o_que": "Formulário anexo ao documento",
+        "pagina": 2,
+        "excerto": "A prova inclui o formulário anexo a este documento."
+      }
+    ],
+    "permitidosOuUsados": [
+      {
+        "o_que": "Calculadora com potencialidades gráficas e de cálculo estatístico (regressões linear, exponencial, logarítmica e logística)",
+        "pagina": 1,
+        "excerto": "utilização de calculadora com potencialidades gráficas e de cálculo estatístico"
+      }
+    ],
+    "acessibilidade": [],
+    "listaDeMaterial": {
+      "estado": "por publicar",
+      "motivo": "O documento diz que a lista de material a utilizar será publicada antes da prova, com as instruções de realização.",
+      "pagina": 1,
+      "excerto": "serão publicados antes da realização da prova, em simultâneo com as instruções de realização e a lista de material a utilizar",
+      "geral": {
+        "pagina": 1,
+        "excerto": "a lista de materiais requeridos para as diferentes provas de avaliação externa serão divulgadas posteriormente na página de Internet do EduQA"
+      }
+    }
+  },
+  "simulation": null,
+  "simulacao": {
+    "estado": "sem estrutura",
+    "motivo": "Não há estrutura proposta: SimStructure exige grupos, posições com cotação por item e a regra de contagem (melhores N), e o documento só dá a cotação total, a duração e a tolerância. Inventá-las seria falsificar a prova."
+  },
+  "emFalta": [
+    "Número de itens e agrupamento por grupo.",
+    "Cotação de cada item (só a cotação total de 200 pontos consta).",
+    "Número de itens a contar na regra dos melhores N (a divulgar oportunamente, IP-Geral).",
+    "Lista de material a utilizar (a publicar antes da prova).",
+    "Critérios gerais de classificação (a publicar antes da prova)."
+  ],
+  "importar": {
+    "duration": 150,
+    "tolerance": 30,
+    "materials": [
+      "formulário",
+      "calculadora gráfica (a confirmar na lista de material)"
+    ],
+    "notas": "MACS 835, 2027. Todos os temas. Inclui formulário. Fonte: Informação-Prova de 2027 (EduQA, novembro de 2026) e Informação-Prova Geral. Cotação total 200 pontos; grupos, número de itens, cotações por item e número de itens dos melhores N não constam (a divulgar). Lista de material e critérios gerais por publicar."
+  }
+}

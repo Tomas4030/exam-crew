@@ -232,3 +232,93 @@ test("programa genérico por ano: catalogPrograms tem 2026 e 2027 (instantâneo)
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("descoberta segue as anotações de hiperligação de um PDF (IP-Geral) e não só páginas HTML e sitemaps", async () => {
+  const { extractCandidatesFromPdf } = await import("./programDiscovery.ts");
+  const GERAL = `${P}/2026/12/IP-Geral-2027.pdf`;
+  const LING = `${P}/2026/11/IP-EX-Linguas-estrangeiras-2027.pdf`;
+  const link = (u) => `<< /Type /Annot /Subtype /Link /A << /S /URI /URI (${u}) >> >>`;
+  // Uma ligação em claro, outra num fluxo comprimido (objeto de fluxo), uma de outro domínio e uma que não é Informação-Prova.
+  const geral = Buffer.concat([
+    Buffer.from(`%PDF-1.7\n1 0 obj\n${link(U623)}\nendobj\n2 0 obj\n${link("https://example.org/IP-EX-Evil999-2027.pdf")}\nendobj\n3 0 obj\n${link(`${P}/2026/11/EDUQA_AvExterna_CartaSolicitacao2027.pdf`)}\nendobj\n4 0 obj\n<< /Type /ObjStm >>\nstream\n`),
+    deflateSync(Buffer.from(`${link(U715)}\n${link(LING)}`)),
+    Buffer.from("\nendstream\nendobj\n%%EOF"),
+  ]);
+  const c = extractCandidatesFromPdf(geral, GERAL);
+  assert.deepEqual(c.map((x) => x.url).sort(), [LING, U623, U715, "https://example.org/IP-EX-Evil999-2027.pdf"].sort());
+  assert.ok(c.every((x) => x.page === GERAL));
+
+  const dir = await tmp();
+  try {
+    const files = { ...baseFiles(), [GERAL]: geral, [LING]: Buffer.from("INFORMAÇÃO-PROVA Línguas estrangeiras 2027 Códigos das provas 501; 547; 847; 517; 550; 848; 849") };
+    delete files["https://eduqa.pt/"];
+    const rep = await runDiscovery(dir, { sources: [GERAL], fetcher: fakeFetcher({ files }) });
+    assert.equal(rep.errors.length, 0, JSON.stringify(rep.errors));
+    assert.equal(rep.candidates, 4);
+    assert.ok(await readProgram(dir, 2027, "623"));
+    assert.ok(await readProgram(dir, 2027, "715"));
+    assert.equal((await readProgram(dir, 2027, "623")).source.page, GERAL, "a página de origem é o PDF onde a ligação foi encontrada");
+    assert.equal(rep.entries.filter((e) => e.url === LING).length, 7, "documento de várias provas: um registo por código listado");
+    assert.equal(rep.entries.find((e) => e.url.includes("example.org")).outcome, "ignorado");
+    // Um PDF indicado diretamente como fonte também é um candidato.
+    const dir2 = await tmp();
+    try {
+      const rep2 = await runDiscovery(dir2, { sources: [U715], fetcher: fakeFetcher({ files: { [U715]: Buffer.from("%PDF-1.4\n%%EOF") } }) });
+      assert.equal(rep2.candidates, 1);
+      assert.ok(await readProgram(dir2, 2027, "715"));
+    } finally {
+      await rm(dir2, { recursive: true, force: true });
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("o ano do exame não sai de datas de publicação nem de outros anos citados no texto (documentos reais de 2027)", async () => {
+  // Texto de PDFs reais (extração simples, sem o título): «homologado em 2011» e «Novembro de 2026» não são o ano da prova.
+  const surdos = "Prova 138 | O presente documento divulga informação relativa à prova | Programa de Português Língua Segunda para Alunos Surdos para os 10.º, 11.º e 12.º anos, homologado em 2011, e permite avaliar";
+  assert.deepEqual(identifyDocument(surdos, "138", 2027), { code: "138", year: 2027, by: "texto", conflict: false });
+  const nov = "Prova 706 | 1 / 1 | O presente documento divulga informação | a prova prática de duração limitada | Prova 706 Novembro de 2026";
+  const r = identifyDocument(nov, "706", 2027);
+  assert.equal(r.year, 2027);
+  assert.equal(r.conflict, false);
+  // Quando o texto diz o ano da prova, é ele que vale.
+  assert.equal(identifyDocument("Informação-Prova 2027 | Prova 623", null, null).year, 2027);
+  assert.equal(identifyDocument("disciplina de História A, a realizar em 2027, nomeadamente", "623", 2026).year, 2027);
+  assert.equal(identifyDocument("Provas de Avaliação Externa | 2026/2027", null, null).year, 2027);
+});
+
+test("extração simples de PDF decodifica os escapes octais (acentos) das cadeias", () => {
+  const pdf = Buffer.concat([Buffer.from("%PDF-1.4\n1 0 obj\n<<>>\nstream\n"), deflateSync(Buffer.from("BT [(O presente documento divulga informa\\347\\343o relativa \\340 prova de avalia\\347\\343o \\(final\\))] TJ ET")), Buffer.from("\nendstream\nendobj\n%%EOF")]);
+  assert.match(pdfTextBestEffort(pdf), /informação relativa à prova de avaliação \(final\)/);
+});
+
+test("documento de várias provas (línguas estrangeiras): não se atribui à primeira prova mencionada; regista-se para cada código listado", async () => {
+  const LING = `${P}/2026/11/IP-EX-Linguas-estrangeiras-2027.pdf`;
+  const GERAL = `${P}/2026/12/IP-Geral-2027.pdf`;
+  const texto = "INFORMAÇÃO-PROVA Línguas estrangeiras 2027 Ano de escolaridade Códigos das provas 11.º 501; 547; 847; 517; 550; 848; 849 | a realizar em 2027 | Na prova de Francês (517), opta-se pela ortografia | Na prova de Inglês (550), opta-se pela variante";
+  const id = identifyDocument(texto, null, null);
+  assert.equal(id.code, null);
+  assert.deepEqual(id.codes, ["501", "547", "847", "517", "550", "848", "849"]);
+  assert.equal(id.year, 2027);
+  assert.equal(identifyDocument("Prova 623 | Códigos das provas 623", null, null).code, "623", "um só código não é multi-prova");
+
+  const dir = await tmp();
+  try {
+    const link = (u) => `<< /Subtype /Link /A << /S /URI /URI (${u}) >> >>`;
+    const geral = Buffer.from(`%PDF-1.7\n${link(LING)}\n%%EOF`);
+    const rep = await runDiscovery(dir, { sources: [GERAL], fetcher: fakeFetcher({ files: { [GERAL]: geral, [LING]: Buffer.from(texto) } }) });
+    assert.equal(rep.errors.length, 0);
+    assert.deepEqual(rep.entries.map((e) => e.code).sort(), ["501", "517", "547", "550", "847", "848", "849"]);
+    assert.ok(rep.entries.every((e) => e.outcome === "created"));
+    const a = await readProgram(dir, 2027, "501");
+    const b = await readProgram(dir, 2027, "849");
+    assert.equal(a.source.sha256, b.source.sha256);
+    assert.equal(a.source.url, LING);
+    // Segunda corrida: nada de novo.
+    const again = await runDiscovery(dir, { sources: [GERAL], fetcher: fakeFetcher({ files: { [GERAL]: geral, [LING]: Buffer.from(texto) } }) });
+    assert.ok(again.entries.every((e) => e.outcome === "unchanged"), JSON.stringify(again.entries));
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

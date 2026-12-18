@@ -132,8 +132,10 @@
 .ba-sym.no { background: #fcecea; color: var(--ba-no); border: 2px solid var(--ba-no); }
 .ba-sym.neutral { background: var(--ba-neutral-bg); color: var(--ba-neutral); border: 2px dashed var(--ba-neutral); }
 .ba-sym.pend { background: var(--ba-pend-bg); color: var(--ba-pend); border: 2px dotted var(--ba-pend); }
-.ba-signup { margin: 6px 0 0; font-size: 14px; }
-.ba-signup:empty { display: none; }
+.ba-signup { margin: 18px 0 0; padding: 12px 16px; border: 2px dashed var(--dv-border, #cfe3e7); border-radius: 14px; font-size: 15px; }
+.ba-signup-t { margin: 0; font-weight: 700; }
+.ba-signup .ba-row { margin-top: 8px; }
+.ba-signuphost:empty, .ba-next:empty { display: none; }
 .ba-rtop { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
 .ba-rtop h2 { font-size: 26px; margin: 0; }
 .ba-filters { margin: 14px 0 0; }
@@ -218,3 +220,22 @@
 .ba-yournum { white-space: normal; font-variant-numeric: tabular-nums; }
 .ba-scopenote:empty, .ba-diffnote:empty { display: none; }
 .ba-simresult p { margin: 6px 0; }
+
+/* ---- ronda 5: plano de hoje, progresso, retificações, inscrição e publicidade ---- */
+.ba-plan { margin-top: 22px; padding-top: 6px; border-top: 1px dashed var(--dv-border, #cfe3e7); }
+.ba-planlist { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 10px; }
+.ba-planitem { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; padding: 12px 16px; border: 2px solid var(--dv-divider, #e3eef0); border-radius: 14px; }
+.ba-planskip { margin: 10px 0 0 18px; padding: 0; }
+.ba-nextbox { margin-top: 18px; padding: 14px 18px; border: 2px solid var(--dv-divider, #e3eef0); border-radius: 16px; }
+.ba-nextbox .ba-h3 { margin-top: 0; }
+.ba-retif { margin: 8px 0; }
+.ba-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 12px 0 0; }
+.ba-totals > div { padding: 10px 14px; border: 2px solid var(--dv-divider, #e3eef0); border-radius: 14px; }
+.ba-totals dt { font-size: 14px; color: var(--dv-muted, #4b6670); font-weight: 700; }
+.ba-totals dd { margin: 2px 0 0; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ba-cov { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.ba-covitem { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; align-items: center; padding: 10px 16px; border: 2px solid var(--dv-divider, #e3eef0); border-radius: 14px; }
+.ba-covmain { flex: 1 1 320px; min-width: 0; }
+.ba-ad { margin: 24px auto 0; max-width: 1040px; }
+.ba-ad-l { margin: 0 0 2px; height: 18px; line-height: 18px; font-size: 12px; color: var(--dv-muted, #4b6670); text-transform: uppercase; letter-spacing: .04em; }
+.ba-ad-fill { width: 100%; overflow: hidden; background: var(--dv-surface-alt, #f2f8f9); border-radius: 12px; }

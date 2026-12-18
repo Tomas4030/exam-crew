@@ -1,0 +1,636 @@
+{
+  "esquema": "bom-aluno/oficial/1",
+  "estado": "proposta_nao_aprovada",
+  "aviso": "Proposta com evidência dos documentos oficiais. Nada aqui está aprovado: só entra no ExamCrew como mapeamento_em_revisao (scripts/bom-aluno/oficial-importar.mjs) e a validação é decisão do responsável.",
+  "ano": 2027,
+  "codigo": "639",
+  "prova": {
+    "nome": "Português",
+    "anoEscolaridade": "12.º",
+    "taxonomiaDoCatalogo": "Português",
+    "codigoNoCatalogo": "639"
+  },
+  "fontes": [
+    {
+      "papel": "informacao_prova",
+      "url": "https://eduqa.pt/wp-content/uploads/2026/11/IP-EX-Port639-2027.pdf",
+      "entidade": "EduQA",
+      "ano": 2027,
+      "codigo": "639",
+      "dataPublicacao": {
+        "texto": "Novembro de 2026",
+        "valor": "2026-11",
+        "pagina": 2,
+        "excerto": "Novembro de 2026",
+        "nota": "Mês indicado no rodapé do documento; o dia não consta. Não é a data de modificação do ficheiro no servidor."
+      },
+      "dataConsulta": "2026-12-18",
+      "sha256": "a6cd5201dc18a52050f869700a0cccc8fdd2571622ef3d795970b8ac6eab28af",
+      "bytes": 198326,
+      "paginas": 2,
+      "cabecalhosHttp": {
+        "lastModified": "Fri, 06 Nov 2026 11:58:43 GMT",
+        "etag": "\"6aedc0f3-306b6\""
+      }
+    },
+    {
+      "papel": "informacao_prova_geral",
+      "url": "https://eduqa.pt/wp-content/uploads/2026/12/IP-Geral-2027.pdf",
+      "entidade": "EduQA",
+      "ano": 2027,
+      "codigo": "geral",
+      "dataPublicacao": {
+        "texto": "Novembro de 2026",
+        "valor": "2026-11",
+        "pagina": 3,
+        "excerto": "Novembro de 2026",
+        "nota": "Mês indicado no rodapé; o ficheiro foi modificado no servidor mais tarde (ver cabeçalhos HTTP)."
+      },
+      "dataConsulta": "2026-12-18",
+      "sha256": "ba1ce7f81850d2bc4dd669d94a99b4752b67d159d36eaa9219e7d7777ab7bbf7",
+      "bytes": 202934,
+      "paginas": 3,
+      "cabecalhosHttp": {
+        "lastModified": "Wed, 09 Dec 2026 15:27:00 GMT",
+        "etag": "\"6b197344-318b6\""
+      }
+    }
+  ],
+  "documentoEncontrado": true,
+  "retificacoes": {
+    "estado": "nenhuma detetada em 2026-12-18",
+    "nota": "A descoberta real (EduQA: página inicial, sitemaps e anotações do IP-Geral) não encontrou ligações a retificações."
+  },
+  "elegibilidade": [
+    {
+      "tipo": "referencia",
+      "texto": "AE de Português, 10.º, 11.º e 12.º anos.",
+      "pagina": 1,
+      "excerto": "Aprendizagens Essenciais de Português para os 10.º, 11.º e 12.º anos"
+    },
+    {
+      "tipo": "regra",
+      "texto": "A prova incide sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática.",
+      "pagina": 1,
+      "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+    },
+    {
+      "tipo": "regra",
+      "texto": "Educação Literária pode usar outros textos do mesmo autor ou género; privilegia-se a interpretação do texto apresentado.",
+      "pagina": 1,
+      "excerto": "privilegiando-se, nestes casos, a interpretação do texto apresentado na prova."
+    }
+  ],
+  "correspondencia": {
+    "criterio": "Domínios nomeados no documento (Leitura, Escrita, Educação Literária, Gramática), nos 10.º, 11.º e 12.º anos do catálogo. A Oralidade fica excluída por omissão.",
+    "temasElegiveis": [
+      {
+        "id": "portugues.10.leitura.generos-e-competencias",
+        "titulo": "Géneros e competências",
+        "tema": "Leitura",
+        "anoCurricular": "10",
+        "porque": "Domínio «Leitura» do documento = domínio do catálogo com o mesmo nome (10.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.10.educacao-literaria.obras-e-autores-sec-xii-xvi",
+        "titulo": "Obras e autores (séc. XII–XVI)",
+        "tema": "Educação Literária",
+        "anoCurricular": "10",
+        "porque": "Domínio «Educação Literária» do documento = domínio do catálogo com o mesmo nome (10.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.10.educacao-literaria.competencias-literarias",
+        "titulo": "Competências literárias",
+        "tema": "Educação Literária",
+        "anoCurricular": "10",
+        "porque": "Domínio «Educação Literária» do documento = domínio do catálogo com o mesmo nome (10.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.10.escrita.generos-e-processo-de-escrita",
+        "titulo": "Géneros e processo de escrita",
+        "tema": "Escrita",
+        "anoCurricular": "10",
+        "porque": "Domínio «Escrita» do documento = domínio do catálogo com o mesmo nome (10.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.10.gramatica.fonologia-e-historia-da-lingua",
+        "titulo": "Fonologia e história da língua",
+        "tema": "Gramática",
+        "anoCurricular": "10",
+        "porque": "Domínio «Gramática» do documento = domínio do catálogo com o mesmo nome (10.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.10.gramatica.morfologia-e-semantica",
+        "titulo": "Morfologia e semântica",
+        "tema": "Gramática",
+        "anoCurricular": "10",
+        "porque": "Domínio «Gramática» do documento = domínio do catálogo com o mesmo nome (10.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.10.gramatica.sintaxe",
+        "titulo": "Sintaxe",
+        "tema": "Gramática",
+        "anoCurricular": "10",
+        "porque": "Domínio «Gramática» do documento = domínio do catálogo com o mesmo nome (10.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.10.gramatica.modalidade-e-textualidade",
+        "titulo": "Modalidade e textualidade",
+        "tema": "Gramática",
+        "anoCurricular": "10",
+        "porque": "Domínio «Gramática» do documento = domínio do catálogo com o mesmo nome (10.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.11.leitura.leitura-de-textos-argumentativos",
+        "titulo": "Leitura de textos argumentativos",
+        "tema": "Leitura",
+        "anoCurricular": "11",
+        "porque": "Domínio «Leitura» do documento = domínio do catálogo com o mesmo nome (11.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.11.leitura.interpretacao-e-tratamento-da-informacao",
+        "titulo": "Interpretação e tratamento da informação",
+        "tema": "Leitura",
+        "anoCurricular": "11",
+        "porque": "Domínio «Leitura» do documento = domínio do catálogo com o mesmo nome (11.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.11.educacao-literaria.interpretacao-e-contextualizacao-de-obras",
+        "titulo": "Interpretação e contextualização de obras",
+        "tema": "Educação Literária",
+        "anoCurricular": "11",
+        "porque": "Domínio «Educação Literária» do documento = domínio do catálogo com o mesmo nome (11.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.11.educacao-literaria.analise-estetica-e-comparacao-de-textos",
+        "titulo": "Análise estética e comparação de textos",
+        "tema": "Educação Literária",
+        "anoCurricular": "11",
+        "porque": "Domínio «Educação Literária» do documento = domínio do catálogo com o mesmo nome (11.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.11.educacao-literaria.projeto-de-leitura",
+        "titulo": "Projeto de leitura",
+        "tema": "Educação Literária",
+        "anoCurricular": "11",
+        "porque": "Domínio «Educação Literária» do documento = domínio do catálogo com o mesmo nome (11.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.11.educacao-literaria.lista-de-obras-e-textos-anexo-1",
+        "titulo": "Lista de obras e textos (Anexo 1)",
+        "tema": "Educação Literária",
+        "anoCurricular": "11",
+        "porque": "Domínio «Educação Literária» do documento = domínio do catálogo com o mesmo nome (11.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.11.escrita.producao-e-planificacao-textual",
+        "titulo": "Produção e planificação textual",
+        "tema": "Escrita",
+        "anoCurricular": "11",
+        "porque": "Domínio «Escrita» do documento = domínio do catálogo com o mesmo nome (11.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.11.escrita.revisao-e-principios-do-trabalho-intelectual",
+        "titulo": "Revisão e princípios do trabalho intelectual",
+        "tema": "Escrita",
+        "anoCurricular": "11",
+        "porque": "Domínio «Escrita» do documento = domínio do catálogo com o mesmo nome (11.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.11.gramatica.estrutura-e-funcoes-sintaticas",
+        "titulo": "Estrutura e funções sintáticas",
+        "tema": "Gramática",
+        "anoCurricular": "11",
+        "porque": "Domínio «Gramática» do documento = domínio do catálogo com o mesmo nome (11.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.11.gramatica.coesao-textual-e-discurso",
+        "titulo": "Coesão textual e discurso",
+        "tema": "Gramática",
+        "anoCurricular": "11",
+        "porque": "Domínio «Gramática» do documento = domínio do catálogo com o mesmo nome (11.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.12.leitura.leitura-de-textos-argumentativos",
+        "titulo": "Leitura de textos argumentativos",
+        "tema": "Leitura",
+        "anoCurricular": "12",
+        "porque": "Domínio «Leitura» do documento = domínio do catálogo com o mesmo nome (12.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.12.leitura.analise-e-tratamento-da-informacao",
+        "titulo": "Análise e tratamento da informação",
+        "tema": "Leitura",
+        "anoCurricular": "12",
+        "porque": "Domínio «Leitura» do documento = domínio do catálogo com o mesmo nome (12.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.12.educacao-literaria.interpretacao-e-contextualizacao-de-obras",
+        "titulo": "Interpretação e contextualização de obras",
+        "tema": "Educação Literária",
+        "anoCurricular": "12",
+        "porque": "Domínio «Educação Literária» do documento = domínio do catálogo com o mesmo nome (12.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.12.educacao-literaria.analise-estetica-e-comparacao-de-textos",
+        "titulo": "Análise estética e comparação de textos",
+        "tema": "Educação Literária",
+        "anoCurricular": "12",
+        "porque": "Domínio «Educação Literária» do documento = domínio do catálogo com o mesmo nome (12.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.12.educacao-literaria.projeto-de-leitura",
+        "titulo": "Projeto de leitura",
+        "tema": "Educação Literária",
+        "anoCurricular": "12",
+        "porque": "Domínio «Educação Literária» do documento = domínio do catálogo com o mesmo nome (12.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.12.educacao-literaria.lista-de-obras-e-textos-anexo-1",
+        "titulo": "Lista de obras e textos (Anexo 1)",
+        "tema": "Educação Literária",
+        "anoCurricular": "12",
+        "porque": "Domínio «Educação Literária» do documento = domínio do catálogo com o mesmo nome (12.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.12.escrita.producao-e-planificacao-textual",
+        "titulo": "Produção e planificação textual",
+        "tema": "Escrita",
+        "anoCurricular": "12",
+        "porque": "Domínio «Escrita» do documento = domínio do catálogo com o mesmo nome (12.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.12.escrita.revisao-e-principios-do-trabalho-intelectual",
+        "titulo": "Revisão e princípios do trabalho intelectual",
+        "tema": "Escrita",
+        "anoCurricular": "12",
+        "porque": "Domínio «Escrita» do documento = domínio do catálogo com o mesmo nome (12.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.12.gramatica.lexicologia-e-analise-sintatica",
+        "titulo": "Lexicologia e análise sintática",
+        "tema": "Gramática",
+        "anoCurricular": "12",
+        "porque": "Domínio «Gramática» do documento = domínio do catálogo com o mesmo nome (12.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      },
+      {
+        "id": "portugues.12.gramatica.valores-aspetuais-coesao-e-discurso",
+        "titulo": "Valores aspetuais, coesão e discurso",
+        "tema": "Gramática",
+        "anoCurricular": "12",
+        "porque": "Domínio «Gramática» do documento = domínio do catálogo com o mesmo nome (12.º ano).",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ]
+      }
+    ],
+    "temasExcluidos": [
+      {
+        "id": "portugues.10.oralidade.compreensao-oral",
+        "titulo": "Compreensão oral",
+        "tema": "Oralidade",
+        "anoCurricular": "10",
+        "porque": "Exclusão por omissão: a Oralidade não consta dos quatro domínios que o documento nomeia. Confirmar.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ],
+        "motivo": "Exclusão por omissão: a Oralidade não consta dos quatro domínios que o documento nomeia. Confirmar."
+      },
+      {
+        "id": "portugues.10.oralidade.expressao-oral",
+        "titulo": "Expressão oral",
+        "tema": "Oralidade",
+        "anoCurricular": "10",
+        "porque": "Exclusão por omissão: a Oralidade não consta dos quatro domínios que o documento nomeia. Confirmar.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ],
+        "motivo": "Exclusão por omissão: a Oralidade não consta dos quatro domínios que o documento nomeia. Confirmar."
+      },
+      {
+        "id": "portugues.11.oralidade.compreensao",
+        "titulo": "Compreensão",
+        "tema": "Oralidade",
+        "anoCurricular": "11",
+        "porque": "Exclusão por omissão: a Oralidade não consta dos quatro domínios que o documento nomeia. Confirmar.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ],
+        "motivo": "Exclusão por omissão: a Oralidade não consta dos quatro domínios que o documento nomeia. Confirmar."
+      },
+      {
+        "id": "portugues.11.oralidade.expressao",
+        "titulo": "Expressão",
+        "tema": "Oralidade",
+        "anoCurricular": "11",
+        "porque": "Exclusão por omissão: a Oralidade não consta dos quatro domínios que o documento nomeia. Confirmar.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ],
+        "motivo": "Exclusão por omissão: a Oralidade não consta dos quatro domínios que o documento nomeia. Confirmar."
+      },
+      {
+        "id": "portugues.12.oralidade.compreensao",
+        "titulo": "Compreensão",
+        "tema": "Oralidade",
+        "anoCurricular": "12",
+        "porque": "Exclusão por omissão: a Oralidade não consta dos quatro domínios que o documento nomeia. Confirmar.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ],
+        "motivo": "Exclusão por omissão: a Oralidade não consta dos quatro domínios que o documento nomeia. Confirmar."
+      },
+      {
+        "id": "portugues.12.oralidade.expressao",
+        "titulo": "Expressão",
+        "tema": "Oralidade",
+        "anoCurricular": "12",
+        "porque": "Exclusão por omissão: a Oralidade não consta dos quatro domínios que o documento nomeia. Confirmar.",
+        "evidencia": [
+          {
+            "pagina": 1,
+            "excerto": "incidindo sobre os domínios da Leitura, da Escrita, da Educação Literária e da Gramática."
+          }
+        ],
+        "motivo": "Exclusão por omissão: a Oralidade não consta dos quatro domínios que o documento nomeia. Confirmar."
+      }
+    ],
+    "temasSemDecisao": [],
+    "duvidas": [
+      "A exclusão da Oralidade é por omissão (a lista de domínios do documento é fechada).",
+      "O catálogo de Português serve também as provas 138, 739, 839 e 239, que têm referenciais próprios: nada aqui deve ser herdado por elas.",
+      "Item de produção escrita: resposta extensa de 200 a 350 palavras, à exceção da síntese; cotação em critérios próprios (IP-Geral, p. 2)."
+    ]
+  },
+  "estrutura": {
+    "descricaoNoDocumento": [
+      {
+        "o_que": "Leitura",
+        "pagina": 1,
+        "excerto": "Os desempenhos no domínio da Leitura podem ser avaliados através de itens de seleção (por exemplo,"
+      },
+      {
+        "o_que": "Escrita",
+        "pagina": 1,
+        "excerto": "um item de resposta extensa, o qual apresenta orientações no que respeita ao género (qualquer um dos"
+      },
+      {
+        "o_que": "Extensão da resposta extensa",
+        "pagina": 1,
+        "excerto": "extensão (200 a 350 palavras, à"
+      }
+    ],
+    "gruposEItens": {
+      "estado": "em falta",
+      "motivo": "O documento não indica grupos, número de itens nem tipologia por item; só descreve os tipos de itens e a cotação total."
+    },
+    "cotacoesPorItem": {
+      "estado": "em falta",
+      "motivo": "O documento só dá a cotação total da prova. As cotações por item não constam (a regra geral só diz que a maior cotação é igual ou menor do que o dobro da menor: IP-Geral, p. 2)."
+    },
+    "escolhaDeAlternativas": null,
+    "melhoresN": {
+      "estado": "regra geral sem número",
+      "o_que_diz_a_regra_geral": "Em cada exame há itens de contabilização obrigatória e itens a que o aluno também responde, contando só os de melhor pontuação, num número por prova a divulgar.",
+      "referencia": [
+        {
+          "pagina": 3,
+          "excerto": "um conjunto de itens cuja resposta é obrigatoriamente contabilizada para a classificação final"
+        },
+        {
+          "pagina": 3,
+          "excerto": "num número a estabelecer de acordo com a especificidade de cada prova e a divulgar oportunamente"
+        }
+      ],
+      "numeroParaEstaProva": null
+    },
+    "cotacaoTotal": {
+      "pontos": 200,
+      "pagina": 2,
+      "excerto": "A prova é cotada para 200 pontos."
+    },
+    "registoDeRespostas": {
+      "pagina": 2,
+      "excerto": "As respostas são registadas num caderno de respostas."
+    }
+  },
+  "duracao": {
+    "minutos": 120,
+    "toleranciaMinutos": 30,
+    "pagina": 2,
+    "excerto": "A prova tem a duração de 120 minutos, a que acresce a tolerância de 30 minutos."
+  },
+  "materiais": {
+    "incluidosNaProva": [],
+    "permitidosOuUsados": [],
+    "acessibilidade": [],
+    "listaDeMaterial": {
+      "estado": "por publicar",
+      "motivo": "O documento diz que a lista de material a utilizar será publicada antes da prova, com as instruções de realização.",
+      "pagina": 1,
+      "excerto": "serão publicados antes da realização da prova, em simultâneo com as instruções de realização e a lista de material a utilizar",
+      "geral": {
+        "pagina": 1,
+        "excerto": "a lista de materiais requeridos para as diferentes provas de avaliação externa serão divulgadas posteriormente na página de Internet do EduQA"
+      }
+    }
+  },
+  "simulation": null,
+  "simulacao": {
+    "estado": "sem estrutura",
+    "motivo": "Não há estrutura proposta: SimStructure exige grupos, posições com cotação por item e a regra de contagem (melhores N), e o documento só dá a cotação total, a duração e a tolerância. Inventá-las seria falsificar a prova."
+  },
+  "emFalta": [
+    "Número de itens e agrupamento por grupo.",
+    "Cotação de cada item (só a cotação total de 200 pontos consta).",
+    "Número de itens a contar na regra dos melhores N (a divulgar oportunamente, IP-Geral).",
+    "Lista de material a utilizar (a publicar antes da prova).",
+    "Critérios gerais de classificação (a publicar antes da prova)."
+  ],
+  "importar": {
+    "duration": 120,
+    "tolerance": 30,
+    "materials": [],
+    "notas": "Português 639, 2027. Leitura, Escrita, Educação Literária e Gramática. Fonte: Informação-Prova de 2027 (EduQA, novembro de 2026) e Informação-Prova Geral. Cotação total 200 pontos; grupos, número de itens, cotações por item e número de itens dos melhores N não constam (a divulgar). Lista de material e critérios gerais por publicar."
+  }
+}

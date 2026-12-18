@@ -28,6 +28,8 @@ export interface Candidate {
 
 export interface Identified {
   code: string | null;
+  /** Só quando o documento serve várias provas («Códigos das provas 501; 547; …»): todos os códigos listados. */
+  codes?: string[];
   year: number | null;
   by: "texto" | "url" | "nenhum";
   conflict: boolean;
@@ -85,6 +87,59 @@ export function extractCandidatesFromHtml(html: string, pageUrl: string): Candid
   return out;
 }
 
+/** Texto de uma cadeia literal de PDF: remove escapes simples (\\( \\) \\\\ e octais). */
+function pdfLiteral(raw: string): string {
+  return raw.replace(/\\([0-7]{1,3}|[\s\S])/g, (_m, c: string) => (/^[0-7]+$/.test(c) ? String.fromCharCode(parseInt(c, 8)) : c === "n" ? "\n" : c === "r" ? "\r" : c === "t" ? "\t" : c));
+}
+
+/**
+ * Ligações de um PDF (anotações de hiperligação `/URI`), incluindo as guardadas em fluxos comprimidos. A Informação-Prova
+ * Geral aponta assim para os documentos de cada prova, sem que a página da EduQA os liste. Só PDFs de Informação-Prova
+ * (URL com «IP-EX-» ou com o padrão código/ano); os hosts não permitidos são recusados mais tarde, como no HTML.
+ */
+export function extractCandidatesFromPdf(buf: Buffer, pageUrl: string): Candidate[] {
+  const chunks: string[] = [buf.toString("latin1")];
+  const raw = chunks[0];
+  const re = /stream\r?\n/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(raw))) {
+    const start = m.index + m[0].length;
+    const end = raw.indexOf("endstream", start);
+    if (end < 0) break;
+    try {
+      chunks.push(inflateSync(buf.subarray(start, end)).toString("latin1"));
+    } catch {
+      /* não comprimido ou sem ligações */
+    }
+  }
+  const urls = new Set<string>();
+  for (const c of chunks) {
+    for (const u of c.matchAll(/\/URI\s*\(((?:\\.|[^)\\])*)\)/g)) urls.add(pdfLiteral(u[1]).trim());
+    for (const u of c.matchAll(/\/URI\s*<([0-9A-Fa-f\s]+)>/g)) urls.add(Buffer.from(u[1].replace(/\s+/g, ""), "hex").toString("latin1").trim());
+  }
+  const out: Candidate[] = [];
+  for (const u of urls) {
+    let abs: string;
+    try {
+      abs = new URL(u, pageUrl).toString();
+    } catch {
+      continue;
+    }
+    if (!/\.pdf(?:$|[?#])/i.test(abs)) continue;
+    let decoded = abs;
+    try {
+      decoded = decodeURIComponent(abs);
+    } catch {
+      /* mantém */
+    }
+    const retif = RETIF_RE.test(abs);
+    if (!URL_RE.test(decoded) && !/IP-EX-/i.test(decoded) && !retif) continue;
+    const { code, year } = codeYearFromUrl(abs);
+    out.push({ url: abs, title: "", page: pageUrl, entity: entityOf(abs), isRetification: retif, urlCode: code, urlYear: year, context: "" });
+  }
+  return out;
+}
+
 export function parseSitemapLocs(xml: string): { index: boolean; locs: string[] } {
   const locs = [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => decodeEntities(m[1]));
   return { index: /<sitemapindex/i.test(xml), locs };
@@ -109,10 +164,21 @@ export function identifyDocument(text: string, urlCode: string | null, urlYear: 
     /Prova(?:\s+Escrita)?(?:\s+de\s+[^\n\d]{2,60}?)?\s*(?:n\.?\s*[ºo°]\s*)?(\d{3})\b/i.exec(head) ||
     /C[óo]digo\s+da\s+prova\s*:?\s*(\d{3})\b/i.exec(head) ||
     /\bProva\s*(\d{3})\b/i.exec(head);
+  // O ano da prova: só frases que o dizem (nunca a data de publicação «Novembro de 2026» nem anos citados, como
+  // «homologado em 2011»). Sem nenhuma, vale o URL.
   const yearM =
+    /\ba\s+realizar\s+em\s+(20\d{2})\b/i.exec(head) ||
     /\b20\d{2}\s*[/-]\s*(20\d{2})\b/.exec(head) || // ano letivo 2026/2027 → exame de 2027
-    /(?:Ano\s+Letivo|Exames?\s+Nacionais?|Informa[cç][ãa]o[\s-]*Prova|[ÉE]poca|Ano)\D{0,40}?(20\d{2})/i.exec(head) ||
-    /\bProva\s*\d{3}\D{0,6}(20\d{2})\b/i.exec(head);
+    /Informa[cç][ãa]o[\s-]*Prova[^\n\d]{0,40}(20\d{2})\b/i.exec(head) ||
+    /(?:Ano\s+Letivo|Exames?\s+Nacionais?|[ÉE]poca)[^\n\d]{0,40}(20\d{2})\b/i.exec(head) ||
+    /\bProva\s*\d{3}\s*[|:–-]?\s*(20\d{2})\b/i.exec(head);
+  // Documento de várias provas (ex.: línguas estrangeiras): nunca se atribui à primeira «prova de X (NNN)» mencionada.
+  const listM = /C[óo]digos?\s+das\s+provas[\s|]*(?:\d{1,2}\.\s*[ºo°][\s|]*)?((?:\d{3}[\s;,/|]*)+)/i.exec(head);
+  const listed = listM ? [...new Set(listM[1].match(/\d{3}/g) ?? [])] : [];
+  if (listed.length >= 2) {
+    const y = yearM ? Number(yearM[1]) : urlYear;
+    return { code: null, codes: listed, year: y, by: "texto", conflict: !!yearM && !!urlYear && Number(yearM[1]) !== urlYear };
+  }
   const tCode = codeM ? codeM[1] : null;
   const tYear = yearM ? Number(yearM[1]) : null;
   const code = tCode ?? urlCode;
@@ -142,7 +208,7 @@ export function pdfTextBestEffort(buf: Buffer): string {
     if (!/\bBT\b/.test(s)) continue;
     for (const t of s.matchAll(/\[((?:\\.|[^\]])*)\]\s*TJ|\(((?:\\.|[^)\\])*)\)\s*Tj/g)) {
       const inner = t[1] ?? `(${t[2]})`;
-      const parts = [...inner.matchAll(/\(((?:\\.|[^)\\])*)\)/g)].map((p) => p[1].replace(/\\([()\\])/g, "$1"));
+      const parts = [...inner.matchAll(/\(((?:\\.|[^)\\])*)\)/g)].map((p) => p[1].replace(/\\([()\\nrtbf]|[0-7]{1,3})/g, (_m, c: string) => (/^[0-7]+$/.test(c) ? String.fromCharCode(parseInt(c, 8)) : c === "n" ? "\n" : c === "r" ? "\r" : c === "t" ? "\t" : c === "b" || c === "f" ? "" : c)));
       out.push(parts.join(""));
     }
   }
@@ -211,6 +277,15 @@ export async function runDiscovery(
     visited.add(url);
     try {
       const doc = await fetcher(url);
+      if (doc.body && doc.body.subarray(0, 5).toString("latin1") === "%PDF-") {
+        // PDF indicado como fonte: ele próprio, se for Informação-Prova, e as ligações que contém (IP-Geral).
+        const self = codeYearFromUrl(url);
+        if (self.code && self.year && /\.pdf(?:$|[?#])/i.test(url)) {
+          cands.set(url, { url, title: "", page: url, entity: entityOf(url), isRetification: RETIF_RE.test(url), urlCode: self.code, urlYear: self.year, context: "" });
+        }
+        for (const c of extractCandidatesFromPdf(doc.body, url)) cands.set(c.url, c);
+        continue;
+      }
       const body = doc.body?.toString("utf8") ?? "";
       if (/<(?:urlset|sitemapindex)\b/i.test(body)) {
         const { index, locs } = parseSitemapLocs(body);
@@ -247,31 +322,34 @@ export async function runDiscovery(
       }
       const text = documentText(doc);
       const id = identifyDocument(text, c.urlCode, c.urlYear);
-      if (!id.code || !id.year) {
+      const codes = id.codes?.length ? id.codes : id.code ? [id.code] : [];
+      if (!codes.length || !id.year) {
         report.entries.push({ url: c.url, code: id.code, year: id.year, outcome: "ignorado", detail: "Sem código/ano identificáveis." });
         continue;
       }
       const excerptSrc = text ? (/informa[cç][ãa]o[\s-]*prova/i.exec(text)?.index ?? 0) : 0;
       const excerpt = (text ? text.slice(excerptSrc, excerptSrc + 300) : c.context).replace(/\s+/g, " ").trim() || c.title;
-      const res = await observeSource(
-        dataDir,
-        id.year,
-        id.code,
-        {
-          url: c.url,
-          entity: c.entity,
-          page: c.page,
-          excerpt,
-          sha256: sha256Hex(doc.body),
-          etag: doc.etag ?? null,
-          lastModified: doc.lastModified ?? null,
-          fetchedAt: now().toISOString(),
-          text: text || undefined,
-          isRetification: c.isRetification,
-        },
-        { now },
-      );
-      report.entries.push({ url: c.url, code: id.code, year: id.year, outcome: res.outcome, detail: id.conflict ? `Texto e URL discordam (identificado por ${id.by}).` : undefined });
+      for (const code of codes) {
+        const res = await observeSource(
+          dataDir,
+          id.year,
+          code,
+          {
+            url: c.url,
+            entity: c.entity,
+            page: c.page,
+            excerpt,
+            sha256: sha256Hex(doc.body),
+            etag: doc.etag ?? null,
+            lastModified: doc.lastModified ?? null,
+            fetchedAt: now().toISOString(),
+            text: text || undefined,
+            isRetification: c.isRetification,
+          },
+          { now },
+        );
+        report.entries.push({ url: c.url, code, year: id.year, outcome: res.outcome, detail: id.conflict ? `Texto e URL discordam (identificado por ${id.by}).` : codes.length > 1 ? `Documento de ${codes.length} provas.` : undefined });
+      }
     } catch (e) {
       report.errors.push({ url: c.url, error: e instanceof Error ? e.message : String(e) });
       report.entries.push({ url: c.url, code: c.urlCode, year: c.urlYear, outcome: "erro", detail: e instanceof Error ? e.message : String(e) });

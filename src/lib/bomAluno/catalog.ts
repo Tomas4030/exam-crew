@@ -23,6 +23,9 @@ export type Exclusion = "identidade_ambigua" | "contexto_em_falta" | "chave_em_f
 
 export interface ItemIndex {
   id: string; v: string; rev: string;
+  /** Versão da correção (C14): sha1(12) de {eval, key}. Muda quando muda a chave, a regra numérica ou a forma de corrigir;
+   *  não muda com edições do enunciado. As tentativas guardam-na na entrega para identificar retificações. */
+  kh: string;
   paper: string; file: string; year: string; phase: string; kind: string; code: string;
   group: string; number: string; label: string;
   topics: string[]; grade: string;
@@ -56,6 +59,11 @@ export interface CatalogOptions {
   /** correção numérica aprovada (numeric.ts approvedNumRules), por `<id>@<v>` */
   numericRules?: Record<string, NumRuleEntry>;
   now?: string;
+}
+
+/** Versão da correção de um item (C14): muda só quando muda a forma de corrigir ou a chave (incluindo a regra numérica). */
+export function keyHash(ev: string, key: unknown): string {
+  return crypto.createHash("sha1").update(JSON.stringify({ eval: ev, key: key === undefined ? null : key })).digest("hex").slice(0, 12);
 }
 
 const DENY = "Require all denied\n<IfModule !mod_authz_core.c>\n  Deny from all\n</IfModule>\n";
@@ -99,11 +107,12 @@ export function buildCatalog(papers: Paper[], taxonomy: Map<string, TaxTheme[]>,
           else report.warnings.push(`regra numérica de ${id}@${v} ignorada: o item mudou (revisão ${nr.rev} → ${idn.ids.items[id].revs[v]}); volta a propor e a aprovar.`);
         }
         const r = renderItem(q, e, B, num);
+        const kh = keyHash(r.eval, r.key);
         const excl = [...r.excl];
         if (idn.ids.items[id]?.ambiguous) excl.unshift("identidade_ambigua");
         const ev: Eval = excl.length ? "excluded" : r.eval;
         const idx: ItemIndex = {
-          id, v, rev: idn.ids.items[id].revs[v], paper: idn.ids.items[id].paper, file, year: p.year, phase: p.phase,
+          id, v, rev: idn.ids.items[id].revs[v], kh, paper: idn.ids.items[id].paper, file, year: p.year, phase: p.phase,
           kind: p.kind, code: p.code, group: q.group || "", number: q.number || "", label: q.label || "",
           topics: [...new Set(q.topics.map((t) => t.id))], grade: p.grade,
           fmt: r.eval === "self" || r.eval === "numeric" ? "escrita" : "escolha", eval: ev, excl, points: Number(String(q.points).replace(",", ".")) || null, anchor,

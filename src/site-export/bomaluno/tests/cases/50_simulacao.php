@@ -217,6 +217,7 @@ ba_test('50 · tempo: fim + tolerância; save depois do prazo → 409 tempo_esgo
     $t->err($t->save($v, $att, 4, array('kind' => 'choice', 'sel' => array('A')), 4), 409, 'entregue');
     $d = $t->ok($t->deliver($v, $att), 'deliver idempotente');
     ba_eq($d['simulation']['autoDelivered'], true);
+    ba_assert(isset($d['ownDelivery'], $d['deliveredBy']) && $d['ownDelivery'] === false && $d['deliveredBy'] === 'tempo', 'entregue pelo servidor no fim do tempo: ownDelivery false e deliveredBy tempo (o cliente não diz «outro separador»)');
 });
 
 ba_test('50 · tempo: state, review, deliver e history entregam sozinhos depois do prazo', function ($t) {
@@ -236,6 +237,7 @@ ba_test('50 · tempo: state, review, deliver e history entregam sozinhos depois 
     ba_eq($rv['result']['simulation']['autoDelivered'], true);
     $d = $t->ok($t->deliver($v, $a2, 'k-manual'), 'deliver depois do prazo');
     ba_eq($d['simulation']['autoDelivered'], true);
+    ba_assert(isset($d['ownDelivery'], $d['deliveredBy']) && $d['ownDelivery'] === false && $d['deliveredBy'] === 'tempo', 'entregue pelo servidor no fim do tempo: ownDelivery false e deliveredBy tempo (o cliente não diz «outro separador»)');
     $h = $t->ok($t->get('history', array(), $v), 'history');
     foreach ($h['attempts'] as $x) {
         ba_eq($x['status'], 'delivered', 'history entrega as simulações em atraso');
@@ -275,14 +277,16 @@ ba_test('50 · C11: filtro difficulty e source dificeis usam as classificações
         ba_pg_setup($t);
         throw new BaTestSkip('ba_difficulty_of/ba_difficulty_summary ainda não existem (agente PHP-comunidade)');
     }
-    ba_pg_setup($t, array('stats_min_participants' => 5));
+    ba_pg_setup($t, array('stats_min_participants' => 5, 'difficulty_smoothing' => 0));
     $v = $t->visitor();
     $t->err($t->post('select', array('subject' => BA_PG_SUBJ, 'source' => 'dificeis', 'n' => 2), $v), 409, 'dificuldade_indisponivel');
     $o = $t->ok($t->get('options', array('subject' => BA_PG_SUBJ), $v), 'options');
     ba_eq($o['difficulty']['available'], false);
     $rows = array('baFX0301' => 9, 'baFX0302' => 7, 'baFX0303' => 3, 'baFX0304' => 1); // acertos em 10 participantes
     foreach ($rows as $fam => $ok) {
-        ba_exec('INSERT INTO ba_item_stats (family, subject, participants, correct, updated_at) VALUES (?,?,?,?,?)', array($fam, BA_PG_SUBJ, 10, $ok, BA_T0));
+        $ix = ba_catalog_subject_index(BA_PG_SUBJ)['byKey'][$fam . '@1']; // agregado da versão atual da correção (C15)
+        ba_exec('INSERT INTO ba_family_stats (family, key_version, subject, participants, correct, updated_at) VALUES (?,?,?,?,?,?)',
+            array($fam, ba_item_key_version($ix), BA_PG_SUBJ, 10, $ok, BA_T0));
     }
     $o = $t->ok($t->get('options', array('subject' => BA_PG_SUBJ), $v), 'options');
     ba_eq($o['difficulty']['available'], true);

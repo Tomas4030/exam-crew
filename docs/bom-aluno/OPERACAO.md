@@ -53,9 +53,10 @@ C:/xampp/php/php.exe -S 127.0.0.1:8795 -t <pasta> scripts/bom-aluno/php-router.p
 
 ## Migrações
 
-- Uma por ficheiro em `lib/migrations/` (001 núcleo, 002 estudo, 003 conta, 004 comunidade, 005 regras congeladas e prazos das tentativas, 006 primeira tentativa por família e estatísticas agregadas). Cada uma aplicada fica registada em `ba_meta` (`migration:<n>`); o PHP aplica todas as que faltam, por ordem, no primeiro pedido. Aplicar duas vezes não muda nada.
+- Uma por ficheiro em `lib/migrations/` (001 núcleo, 002 estudo, 003 conta, 004 comunidade, 005 regras congeladas e prazos das tentativas, 006 primeira tentativa por família e estatísticas agregadas, 007 versões da correção, retificações e estatísticas por versão). Cada uma aplicada fica registada em `ba_meta` (`migration:<n>`); o PHP aplica todas as que faltam, por ordem, no primeiro pedido. Aplicar duas vezes não muda nada.
 - Antes de uma exportação com migrações novas: copiar `_dados/bomaluno.sqlite` (ou `mysqldump`) para fora da pasta pública. O PHP também deixa uma cópia `.pre-vN.bak` (ver retenção).
 - Nada foi publicado: a 003 foi alterada no lugar durante a V1. Bases de ensaio criadas antes de 17-12 têm de ser recriadas.
+- Depois da 007 numa base com dados: `php lib/cli.php stats-rebuild` (as estatísticas passam para `ba_first_answers`, `ba_family_stats` e `ba_owner_quality`; `ba_item_first` e `ba_item_stats` deixam de ser lidas e o `stats-rebuild` completo esvazia-as).
 
 ## Reverter
 
@@ -75,17 +76,28 @@ C:/xampp/php/php.exe -S 127.0.0.1:8795 -t <pasta> scripts/bom-aluno/php-router.p
 - O limite de tentativas por email (`login_email`) permite a alguém atrasar o login de outro email durante 15 minutos (aceite).
 - Limites por IP usam `REMOTE_ADDR`; atrás de proxy ou CDN é preciso decidir `X-Forwarded-For`.
 - Relatos: os comentários ficam em texto bruto (emails e telefones removidos). Quem os mostrar tem de escapar o texto. A exportação é `php lib/export-relatos.php`; a importação no ExamCrew é idempotente e não cria trabalhos sem aprovação.
-- Estatísticas coletivas e dificuldade: contam só a primeira resposta corrigida automaticamente de cada dono a cada família de perguntas (todas as versões), nunca a autoavaliação. Só aparecem com 50 ou mais participantes; níveis por taxa de acerto à primeira: ≥ 0,75 fácil, ≥ 0,50 intermédia, ≥ 0,25 difícil, abaixo muito difícil (configuráveis em `difficulty_thresholds`). As tabelas `ba_item_first` e `ba_item_stats` não guardam texto e não são apagadas pela retenção.
+- Estatísticas coletivas e dificuldade (ronda 5): contam só a primeira resposta corrigida automaticamente de cada participante qualificado a cada família de perguntas, separadas por versão da correção (`kh`), nunca a autoavaliação. Participante qualificado: conta verificada ou visitante com atividade em 2 dias distintos; entregas com menos de 3 s por pergunta não contam (`stats_qualify`). Só aparecem com 50 ou mais participantes por família e versão; o nível usa a taxa suavizada para a média da disciplina (`difficulty_smoothing`, m = 10) e os limites de `difficulty_thresholds` (≥ 0,75 fácil, ≥ 0,50 intermédia, ≥ 0,25 difícil, abaixo muito difícil). Uma família com várias versões atuais usa a de mais participantes, sem somar. Taxas brutas extremas ficam «suspeitas» (`difficulty_suspect`), fora do filtro de difíceis: `php lib/cli.php stats-suspects [--json]` lista-as. As tabelas agregadas não guardam texto e não são apagadas pela retenção; ao eliminar uma conta saem as linhas por pessoa (`ba_first_answers`, `ba_owner_quality`) e as do regrade dessas tentativas, e as famílias que a pessoa respondeu são reconstruídas logo a seguir (se a reconstrução falhar, a eliminação mantém-se e fica um aviso no registo do PHP; o `stats-rebuild` seguinte corrige).
 - `php lib/cli.php stats-rebuild` reconstrói as estatísticas a partir das tentativas que ainda existem (as já apagadas pela retenção deixam de contar). Em MySQL/MariaDB corre numa transação longa: fazer fora de horas.
-- Com muitos visitantes falsos é possível mexer nos rótulos de dificuldade ou deduzir o resultado de um aluno anónimo; o impacto é baixo e os limites de ritmo por IP travam o volume.
+- Com muitos visitantes falsos ainda é possível mexer nos rótulos de dificuldade: a qualificação por dias distintos, o tempo mínimo, a suavização e os suspeitos tornam-no caro, e os limites de ritmo por IP travam o volume.
+
+## Retificações das correções
+
+- Cada pergunta corrigida guarda a versão da correção usada (`ba_item_keys`; a versão `kh` vem do catálogo e nunca vai para o navegador antes da entrega).
+- Depois de uma exportação com chaves ou critérios alterados: `php lib/cli.php regrade --dry-run [--json]` mostra quantas posições, perguntas e tentativas mudariam, sem escrever. `php lib/cli.php regrade` aplica: recalcula as perguntas corrigidas automaticamente com a chave nova, guarda o antes e o depois (`ba_regrades`, `ba_regrade_attempts`, `ba_regrade_runs`), atualiza o resultado e reconstrói as estatísticas das famílias afetadas. Perguntas que passaram a excluídas ficam anuladas (`void`): saem do numerador e do denominador; em simulação o total baixa e a escolha de k e os melhores N ajustam-se.
+- O aluno vê o aviso no resultado, na revisão e no histórico, com a data e a mudança. A autoavaliação nunca é recalculada.
+- Repetir `regrade` não muda nada. Se a reconstrução das estatísticas falhar a meio, a execução seguinte deteta-o e faz a reconstrução completa.
+- Disciplinas que deixaram de existir no catálogo contam em `missing` e não são verificadas.
+- Medido em SQLite com 200 000 posições: `stats-rebuild` 6,4 s; `regrade` sem mudanças 11 s; com 5 famílias alteradas 464 s (uma transação por tentativa). Correr fora de horas.
 
 ## Programa anual, simulação e correção numérica
 
 - Ano do exame: `exam_year_rollover` (omissão `"08-01"`, hora de Lisboa). Até essa data o ano do exame é o ano civil; a partir dela é o seguinte. Funciona para qualquer ano sem mudar código.
 - Programas: aprovados no ExamCrew (`/bom-aluno/programa`) por ano e código de prova. Só `treino_validado` e `simulacao_validada` entram na exportação; um ano sem programa validado oferece estudo livre e os anos anteriores aparecem como arquivo. O ano e os temas ficam congelados no início de cada tentativa (`ba_attempt_rules`).
 - Simulação: a estrutura oficial (grupos, posições, cotações, escolha de k em n, melhores N, duração, tolerância, materiais, escala) é guardada no programa do ano e só fica disponível com estado `simulacao_validada`, estrutura válida e perguntas suficientes. A composição, o tempo e a entrega automática são do servidor. Estruturas marcadas `synthetic` (ensaio) só aparecem com `allow_synthetic_simulation => true`; em produção deixar `false`. Nenhuma estrutura oficial real foi validada até agora.
+- Conteúdos oficiais de 2027: `docs/bom-aluno/oficial/2027/` tem 25 propostas com evidência (fonte, sha256, página, excerto). `node --import ./scripts/bom-aluno/register.mjs scripts/bom-aluno/oficial-importar.mjs --data <pasta> [--ano 2027] [--codigo 623,715] [--dry-run]` importa-as como «em revisão»; nunca valida. A estrutura da simulação não é importada porque os documentos oficiais ainda não a trazem.
 - Correção numérica: regras em `data/bom-aluno/correcao-numerica.json`, propostas em `/bom-aluno/numerica` e aprovadas uma a uma pelo responsável. Sem regra aprovada, a pergunta fica em autoavaliação. A resposta numérica (até 64 caracteres) não é texto livre e não entra na retenção de 90 dias.
 - `docs/bom-aluno/correcao-numerica-propostas.json`: as 163 propostas geradas a partir das provas locais (17/18-12), guardadas só para revisão. Nenhuma está aprovada e a exportação não lê este ficheiro. Para ativar uma regra, revê-la e aprová-la em `/bom-aluno/numerica`.
+- `docs/bom-aluno/correcao-numerica-revisao.json`: revisão técnica das 163 (67 validadas tecnicamente, 72 incorretas, 20 para revisão humana, 4 ambíguas), com a evidência de cada uma. `node scripts/bom-aluno/numerica-revisao.mjs` confere a coerência. «Validada tecnicamente» não é aprovação.
 
 ## Serviços externos (bloqueados por dados do responsável)
 
@@ -94,5 +106,6 @@ C:/xampp/php/php.exe -S 127.0.0.1:8795 -t <pasta> scripts/bom-aluno/php-router.p
 | Google (entrar com Google) | Verificação RS256 testada com chaves de teste; sem client id o botão não aparece | `google_client_id` e JWKS (URL ou cópia em `google_jwks_file`) em config.php |
 | Email (verificação, recuperação) | Caixa de saída em ficheiro (`_dados/outbox/`), nunca envia | SMTP ou serviço do responsável e `site_url` em config.php |
 | Destino de inscrição (explicador) | Desligado | URL e parâmetros aprovados em config.php (`signup`) |
+| Publicidade no treino | Desligada | `ads` em config.php e o gancho `window.BA_AD_RENDER` na página |
 | Métricas agregadas | Desligadas (`metrics_enabled => false`) | Ligar em config.php |
 | Contas em produção | — | Validação RGPD e de menores, e política de cópias de segurança compatível com os 90 dias |
