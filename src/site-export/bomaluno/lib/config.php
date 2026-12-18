@@ -33,6 +33,8 @@ function ba_config_defaults()
         'purge_interval' => 86400,
         'purge_on_open' => true,       // rede de segurança: mesmo com opportunistic_purge=false, purga no pedido se o último purge for mais antigo que purge_interval
         'backup_keep_days' => 7,       // dias que as cópias *.pre-vN.bak ficam em _dados (1 a 30)
+        'exam_year_rollover' => '08-01', // MM-DD (Europe/Lisbon): a partir desta data o «ano do exame» passa a ser o ano civil seguinte
+        'allow_synthetic_simulation' => false, // só testes: aceita estruturas de simulação marcadas synthetic:true
     );
 }
 

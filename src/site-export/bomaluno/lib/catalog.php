@@ -61,15 +61,37 @@ function ba_catalog_root()
 }
 
 /**
- * Programas anuais aprovados (opcional em catalogo.json): { "<code>": { year, status, eligibleTopics } }.
- * Ponto de leitura para a seleção (M3). Devolve array vazio se não existir.
+ * Programas anuais aprovados (opcional em catalogo.json), formato v2 (contrato C9):
+ *   { "<code>": { "years": { "<ano>": ProgramYear } } }
+ * Aceita também o formato antigo (v1) { "<code>": { year, status, eligibleTopics } }, que é lido como um só ano.
+ * Devolve sempre a forma v2 normalizada (array vazio se não existir). Não valida: ver ba_estudo_program().
  */
 function ba_catalog_programs()
 {
     $r = ba_catalog_root();
-    return (isset($r['programs']) && is_array($r['programs'])) ? $r['programs'] : array();
+    $raw = (isset($r['programs']) && is_array($r['programs'])) ? $r['programs'] : array();
+    $out = array();
+    foreach ($raw as $code => $p) {
+        if (!is_array($p)) {
+            continue;
+        }
+        $years = array();
+        if (isset($p['years']) && is_array($p['years'])) {
+            foreach ($p['years'] as $y => $py) {
+                if (is_array($py) && preg_match('/^[0-9]{4}$/', (string)$y)) {
+                    $py['year'] = (int)$y;
+                    $years[(string)$y] = $py;
+                }
+            }
+        } elseif (isset($p['year']) && is_numeric($p['year'])) {
+            $p['year'] = (int)$p['year'];
+            $years[(string)$p['year']] = $p;
+        }
+        ksort($years);
+        $out[(string)$code] = array('years' => $years);
+    }
+    return $out;
 }
-
 function ba_catalog_version()
 {
     $r = ba_catalog_root();

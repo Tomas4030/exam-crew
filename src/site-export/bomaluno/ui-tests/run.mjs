@@ -279,7 +279,7 @@ try {
     await t.offline(true);
     await click(t, ".ba-finish");
     await t.waitFor("!!document.querySelector('.ba-pendinghost .ba-lock')", 10000, "entrega pendente");
-    const key = await t.ev("var id=(location.hash.match(/a=([a-f0-9]+)/)||[])[1]; JSON.parse(localStorage.getItem('ba1:att:'+id)).deliverKey");
+    const key = await t.ev("var id=(location.hash.match(/a=([a-f0-9]+)/)||[])[1]; JSON.parse(localStorage.getItem(Object.keys(localStorage).filter(function(k){return k.indexOf(':att:'+id)>0;})[0])).deliverKey");
     check("falha de rede: envio fica pendente com deliverKey guardada", !!key && /^[a-f0-9]{32}$/.test(key), key);
     await t.shot(OUT + "11-entrega-pendente.jpg");
     await t.offline(false);
@@ -353,6 +353,359 @@ try {
     const text = await txt(t, ".ba-conta");
     check("conta: entrar/criar conta visíveis", /Entrar/.test(text) && /Criar conta/.test(text));
     check("conta: nenhum script do Google carregado sem client id", await t.ev("![].slice.call(document.scripts).some(function(s){return /accounts\\.google\\.com/.test(s.src)})"));
+  });
+  /* ================= C13 · programa, simulação, texto local, dificuldade, numérica ================= */
+  const FQ = "11-fisica-e-quimica-a", HIST = "12-historia-a";
+  const OUTBOX = process.env.BA_UI_OUTBOX || "";
+  const apiCall = (t, action, o = {}) => t.ev(`(function(){var tk=localStorage.getItem('ba1:visitor');var q=${JSON.stringify(o.query || {})};var u='${HOST}api.php?a=${action}'+Object.keys(q).map(function(k){return '&'+k+'='+encodeURIComponent(q[k]);}).join('');var init={method:${o.body ? "'POST'" : "'GET'"},headers:{'X-BA-Visitor':tk,'X-Requested-With':'bomaluno','Content-Type':'application/json'},credentials:'same-origin'};${o.body ? "init.body=JSON.stringify(" + JSON.stringify(o.body) + ");" : ""}return fetch(u,init).then(function(r){return r.json().then(function(j){j._status=r.status;return j;});});})()`);
+  const lsKeys = (t, re) => t.ev(`Object.keys(localStorage).filter(function(k){return ${re}.test(k);})`);
+  const deliverUi = async (t) => {
+    await click(t, ".ba-finish");
+    await t.waitFor("document.querySelector('.ba-confirm') || document.querySelector('.ba-result')", 10000);
+    if (await t.ev("!!document.querySelector('.ba-confirm')")) await clickText(t, ".ba-confirm button", "Terminar e entregar");
+    await t.waitFor("document.querySelector('.ba-result')", 20000, "resultado");
+  };
+  const fillAll = async (t, text) => { const N = await t.ev("document.querySelectorAll('.ba-navbtn').length"); for (let n = 1; n <= N; n++) await fillQ(t, n, text); return N; };
+  const postsOf = (t, re) => t.requests.filter((r) => r.post && re.test(r.url));
+  const stateJs = (id, cond) => `fetch('${HOST}api.php?a=state&attempt=${id}',{headers:{'X-BA-Visitor':localStorage.getItem('ba1:visitor'),'X-Requested-With':'bomaluno'}}).then(function(r){return r.json();}).then(function(j){return ${cond};})`;
+
+  /* ---------- 10 · programa do exame, arquivo e ano visível ---------- */
+  await scenario("10 Programa do exame: ano explícito, arquivo, nunca «deste ano» sem ano", async (t) => {
+    await fresh(t, HOST + "#d=" + FQ);
+    await t.waitFor("document.querySelector('.ba-start')", 10000);
+    await click(t, ".ba-more summary");
+    const sc = await txt(t, ".ba-scope");
+    check("âmbito: «Programa do exame de 2027», «Programa de 2026 (arquivo)» e «Estudo livre»", /Programa do exame de 2027/.test(sc) && /Programa de 2026 \(arquivo\)/.test(sc) && /Estudo livre/.test(sc), sc.replace(/\s+/g, " ").slice(0, 200));
+    check("por omissão fica escolhido o programa de 2027", (await t.ev("document.querySelector('input[name=\"ba-scope\"]:checked').value")) === "programa:2027");
+    check("nunca «deste ano» sem ano no ecrã de início", !/deste ano/i.test(await txt(t, "#ba-app")));
+    const note = await txt(t, ".ba-scopenote");
+    check("nota discreta dos itens mistos (mixedPending)", /\d+ perguntas? (fica|ficam) de fora/.test(note || ""), note);
+    await t.shot(OUT + "16-programa-ano.jpg");
+    await click(t, ".ba-start .ba-big");
+    await t.waitFor("document.querySelector('.ba-session')", 10000, "sessão");
+    check("sessão mostra «Programa de 2027»", /Programa de 2027/.test(await txt(t, ".ba-bar-t")), await txt(t, ".ba-bar-t"));
+    check("o pedido start leva o ano (program.year 2027)", postsOf(t, /a=start/).some((r) => /"program":\{"year":2027\}/.test(r.post)));
+    const id = await attemptId(t);
+    check("estado do servidor: program.year 2027, sem arquivo", await t.ev(stateJs(id, "j.program && j.program.year===2027 && j.program.archive===false")));
+    await deliverUi(t);
+    check("resultado mostra o ano do programa", /programa de 2027/i.test(await txt(t, ".ba-result .ba-kicker")), await txt(t, ".ba-result .ba-kicker"));
+    await t.goto(HOST + "#x=hist");
+    await t.waitFor("document.querySelector('.ba-hist li')");
+    check("histórico mostra «Programa de 2027»", /Programa de 2027/.test(await txt(t, ".ba-hist")));
+    // arquivo
+    await fresh(t, HOST + "#d=" + FQ);
+    await t.waitFor("document.querySelector('.ba-start')", 10000);
+    await click(t, ".ba-more summary");
+    await pickRadio(t, "ba-scope", "programa:2026");
+    await t.sleep(600);
+    await clickText(t, ".ba-more button", "Começar com estas opções");
+    await t.waitFor("document.querySelector('.ba-session') || document.querySelector('.ba-short')", 10000, "sessão");
+    check("programa de arquivo: «Programa de 2026 (arquivo)» na sessão", /Programa de 2026 \(arquivo\)/.test(await txt(t, ".ba-bar-t")), await txt(t, ".ba-bar-t"));
+    const id2 = await attemptId(t);
+    check("estado do servidor: program.year 2026, archive true", await t.ev(stateJs(id2, "j.program && j.program.year===2026 && j.program.archive===true")));
+    // disciplina sem programa no ano do exame
+    await fresh(t, HOST + "#d=" + HIST);
+    await t.waitFor("document.querySelector('.ba-start')", 10000);
+    await click(t, ".ba-more summary");
+    const sh = await txt(t, ".ba-scope");
+    check("sem programa de 2027: nota com o ano, arquivo 2026 visível, estudo livre por omissão", /Ainda não há programa validado para o exame de 2027/.test(sh) && /Programa de 2026 \(arquivo\)/.test(sh) && (await t.ev("document.querySelector('input[name=\"ba-scope\"]:checked').value")) === "livre", sh.replace(/\s+/g, " ").slice(0, 240));
+    await t.shot(OUT + "17-sem-programa-arquivo.jpg");
+    await click(t, ".ba-start .ba-big");
+    await t.waitFor("document.querySelector('.ba-session')", 10000);
+    check("estudo livre: a sessão não mostra programa", !/Programa de/.test(await txt(t, ".ba-bar-t")));
+  });
+
+  /* ---------- 11 · simulação até à entrega automática ---------- */
+  await scenario("11 Simulação oficial (sintética 1+1 min): contagem, tolerância e entrega automática", async (t) => {
+    await fresh(t, HOST + "#d=" + HIST);
+    await t.waitFor("document.querySelector('.ba-start')", 10000);
+    await click(t, ".ba-more summary");
+    check("sem simulação validada (História A): não há botão «Simular»", await t.ev("!document.querySelector('.ba-simhost button')"));
+    await fresh(t, HOST + "#d=" + FQ);
+    await t.waitFor("document.querySelector('.ba-start')", 10000);
+    await click(t, ".ba-more summary");
+    check("simulação disponível (2027): botão «Simular prova de 2027»", await t.ev("!!document.querySelector('.ba-simhost button')"));
+    const B = await apiCall(t, "simulate", { body: { subject: FQ, year: 2027 } });
+    check("API: simulação B criada com 3 grupos e prazo", B.attempt && B.simulation && B.simulation.groups.length === 3 && B.simulation.deadlineAt - B.simulation.endsAt === 60, B.error || "");
+    await clickText(t, ".ba-simhost button", "Simular prova");
+    await t.waitFor("document.querySelector('.ba-simintro')", 8000, "ecrã prévio");
+    const intro = await txt(t, ".ba-simintro");
+    check("ecrã prévio: duração, tolerância, materiais, cotação total e aviso de ensaio", /Duração: 1 minuto/.test(intro) && /Tolerância: 1 minuto/.test(intro) && /calculadora gráfica/.test(intro) && /Cotação total: 100 pontos/.test(intro) && /Ensaio/.test(intro), intro.replace(/\s+/g, " ").slice(0, 200));
+    await t.shot(OUT + "18-simulacao-previa.jpg");
+    await click(t, ".ba-simintro .ba-big");
+    await t.waitFor("document.querySelector('.ba-session')", 10000, "sessão da simulação");
+    const t0 = Date.now();
+    check("cabeçalho: «Simulação · Programa de 2027»", /Simulação · Programa de 2027/.test(await txt(t, ".ba-bar-t")));
+    const tm = await txt(t, ".ba-timer");
+    check("contagem decrescente (≤ 1:00)", /^(0:[0-5]\d|1:00)$/.test(tm), tm);
+    await t.sleep(2200);
+    check("a contagem desce", (await txt(t, ".ba-timer")) !== tm);
+    const N = await t.ev("document.querySelectorAll('.ba-navbtn').length");
+    check("11 posições (4 + 3 + 4)", N === 11, N);
+    const stx = await txt(t, ".ba-simstruct");
+    check("quadro «Estrutura da prova»: grupos, escolha e melhores 2", /Grupo I\b/.test(stx) && /Grupo II/.test(stx) && /responde a 2/.test(stx) && /Melhores 2/.test(stx), stx.replace(/\s+/g, " ").slice(0, 260));
+    check("cada pergunta mostra o seu grupo", await t.ev("!!document.querySelector('.ba-q:not([hidden]) .ba-group')"));
+    for (let n = 1; n <= N; n++) await fillQ(t, n, "Resposta de simulação.");
+    await gotoQ(t, 1);
+    await t.shot(OUT + "19-simulacao-sessao.jpg");
+    await t.waitFor("/O tempo terminou/.test(document.querySelector('.ba-simnote').innerText)", 90000, "aviso de tolerância");
+    check("aviso ao entrar na tolerância", true, ((Date.now() - t0) / 1000).toFixed(0) + " s");
+    const tol = await txt(t, ".ba-timer");
+    check("na tolerância o cronómetro mostra a contagem da tolerância (+m:ss)", /^\+\d:\d\d$/.test(tol), tol);
+    await t.shot(OUT + "20-simulacao-tolerancia.jpg");
+    await t.waitFor("document.querySelector('.ba-result')", 100000, "entrega automática");
+    check("entrega automática no prazo (fim + tolerância)", true, ((Date.now() - t0) / 1000).toFixed(0) + " s");
+    const rt = await txt(t, ".ba-result");
+    check("resultado: «Simulação entregue», pontos de 100 e entrega automática explicada", /Simulação entregue/.test(rt) && /Pontos: [\d,]+ de 100/.test(rt) && /entregue automaticamente/.test(rt), rt.replace(/\s+/g, " ").slice(0, 700));
+    check("pendentes: sem classificação 0–20 e explicação", /por avaliar/.test(rt) && /só aparece quando todas estiverem avaliadas/.test(rt) && !/Classificação:/.test(rt));
+    check("escolha e melhores N aplicados no resultado", /Grupo com escolha \(g2, responde a 2\)/.test(rt) && /Melhores 2: contam/.test(rt), rt.replace(/\s+/g, " ").slice(-380));
+    await t.shot(OUT + "21-simulacao-resultado.jpg");
+    // a simulação B (criada por API, nunca aberta) já passou o prazo: o servidor recusa e entrega por nós
+    const wait = (B.simulation.deadlineAt + 2) * 1000 - (Date.now() + (B.simulation.serverNow ? 0 : 0));
+    if (wait > 0) await t.sleep(wait);
+    const sv = await apiCall(t, "save", { body: { attempt: B.attempt, pos: 1, seq: 1, answer: { kind: "blank" } } });
+    check("API: gravar depois do prazo → 409 tempo_esgotado", sv._status === 409 && sv.error === "tempo_esgotado", JSON.stringify(sv).slice(0, 160));
+    const rvB = await apiCall(t, "review", { query: { attempt: B.attempt } });
+    check("API: a simulação B ficou entregue pelo servidor (autoDelivered)", !!(rvB.result && rvB.result.simulation && rvB.result.simulation.autoDelivered === true), JSON.stringify((rvB.result || {}).simulation || rvB).slice(0, 120));
+    // sem pendentes: classificação 0–20
+    const C = await apiCall(t, "simulate", { body: { subject: FQ, year: 2027 } });
+    const dl = await apiCall(t, "deliver", { body: { attempt: C.attempt, deliverKey: "ab".repeat(16) } });
+    check("API: entrega manual em branco sem pendentes", dl.simulation && dl.simulation.pendingPoints === 0 && dl.simulation.scaled !== null, JSON.stringify(dl.simulation || dl).slice(0, 160));
+    await t.goto(HOST + "#d=" + FQ + "&a=" + C.attempt);
+    await t.waitFor("document.querySelector('.ba-result')", 10000);
+    const rc = await txt(t, ".ba-result");
+    check("sem pendentes: «Classificação: … (de 0 a 20)»", /Classificação: [\d,]+ \(de 0 a 20\)/.test(rc) && !/ainda por avaliar/.test(rc), rc.replace(/\s+/g, " ").slice(0, 240));
+  });
+
+  /* ---------- 12 · simulação: sem rede no prazo, 409 a gravar, recuperação ---------- */
+  await scenario("12 Simulação: sem ligação no prazo, 409 tempo_esgotado tratado", async (t) => {
+    await fresh(t, HOST + "#d=" + FQ);
+    await t.waitFor("document.querySelector('.ba-start')", 10000);
+    await click(t, ".ba-more summary");
+    await clickText(t, ".ba-simhost button", "Simular prova");
+    await t.waitFor("document.querySelector('.ba-simintro')", 8000);
+    await click(t, ".ba-simintro .ba-big");
+    await t.waitFor("document.querySelector('.ba-session')", 10000);
+    await fillQ(t, 1, ""); await t.sleep(1200);
+    await t.waitFor("/O tempo terminou/.test(document.querySelector('.ba-simnote').innerText)", 90000, "tolerância");
+    await t.offline(true);
+    await fillQ(t, 2, "Resposta escrita depois do tempo, sem ligação.");
+    await t.waitFor("/Sem ligação: a entrega automática/.test(document.querySelector('.ba-pendinghost').innerText)", 90000, "entrega automática sem ligação");
+    check("no prazo, sem ligação: mensagem de entrega automática pendente", true);
+    await t.shot(OUT + "22-simulacao-sem-ligacao.jpg");
+    await t.offline(false);
+    await t.waitFor("document.querySelector('.ba-result')", 40000, "resultado");
+    check("com ligação: a prova fica entregue e o resultado aparece", /Simulação entregue/.test(await txt(t, ".ba-result")));
+    const n409 = (t.responses || []).filter((r) => /a=save/.test(r.url) && r.status === 409).length;
+    check("a entrega automática é assinalada no resultado (com 409 a gravar se a gravação tardia chegou primeiro: " + n409 + ")", /entregue automaticamente/.test(await txt(t, ".ba-result")));
+  });
+
+  /* ---------- 13 · texto local: prazo, limpeza e migração ---------- */
+  await scenario("13 Texto local: 90 dias, limpeza no arranque e na leitura, migração das chaves", async (t) => {
+    await startOptions(t, HOST + "#d=" + FQ, async () => { await pickRadio(t, "ba-fmt", "escrita"); });
+    const id = await attemptId(t);
+    await fillQ(t, 1, "Rascunho de teste local."); await t.sleep(1500);
+    const ks = await lsKeys(t, "/^ba1:v[0-9a-f]{12}:att:/");
+    check("chave com dono: ba1:v<visitante>:att:<id>", ks.length === 1 && ks[0].endsWith(":att:" + id), ks.join(","));
+    const rec = await t.ev(`JSON.parse(localStorage.getItem(${JSON.stringify(ks[0])}))`);
+    check("registo local com savedAt/expiresAt a 90 dias", rec && rec.expiresAt - rec.savedAt === 90 * 86400 && Math.abs(rec.savedAt - Date.now() / 1000) < 120, rec && (rec.expiresAt - rec.savedAt));
+    check("sem chaves antigas sem dono", (await lsKeys(t, "/^ba1:(att:|active$|log$)/")).length === 0);
+    const key = ks[0], ownerPfx = key.slice(0, key.indexOf(":att:"));
+    const away = async (js) => { await t.goto(HOST + "api.php?a=nada"); await t.ev(js); await t.goto(HOST + "#d=" + FQ + "&a=" + id); await t.ev("location.reload()"); };
+    // restauro local válido
+    await away(`(function(){var r=JSON.parse(localStorage.getItem(${JSON.stringify(key)}));r.recs['1']={a:{kind:'text',text:'LOCAL-VALIDO'},f:false,seq:99999,dirty:true};localStorage.setItem(${JSON.stringify(key)},JSON.stringify(r));})()`);
+    await t.waitFor("document.querySelector('.ba-session')", 10000);
+    await gotoQ(t, 1);
+    check("texto local por enviar e dentro do prazo é restaurado", (await t.ev("document.querySelector('#ba-q-1 textarea').value")) === "LOCAL-VALIDO");
+    await t.sleep(1500);
+    // texto local expirado: nunca restaurado, apagado no arranque
+    await away(`(function(){var r=JSON.parse(localStorage.getItem(${JSON.stringify(key)}));var n=Date.now()/1000;r.recs['1']={a:{kind:'text',text:'LOCAL-EXPIRADO'},f:false,seq:999999,dirty:true};r.savedAt=n-91*86400;r.expiresAt=n-86400;localStorage.setItem(${JSON.stringify(key)},JSON.stringify(r));})()`);
+    await t.waitFor("document.querySelector('.ba-session')", 10000);
+    await gotoQ(t, 1);
+    check("texto local expirado não é restaurado", (await t.ev("document.querySelector('#ba-q-1 textarea').value")) !== "LOCAL-EXPIRADO");
+    await t.sleep(1200);
+    check("o registo expirado foi apagado no arranque (não sobra o texto)", !(await t.ev(`(function(){var r=localStorage.getItem(${JSON.stringify(key)});return !!r && /LOCAL-EXPIRADO/.test(r);})()`)));
+    // expirado entre o arranque e a leitura: «continuar» desaparece e o registo é apagado
+    await t.ev(`(function(){localStorage.setItem(${JSON.stringify(ownerPfx + ":active")},JSON.stringify({id:${JSON.stringify(id)},subject:${JSON.stringify(FQ)}}));var n=Date.now()/1000;localStorage.setItem(${JSON.stringify(key)},JSON.stringify({id:${JSON.stringify(id)},subject:${JSON.stringify(FQ)},seq:0,cur:1,recs:{'1':{a:{kind:'text',text:'X'},seq:1,dirty:false}},savedAt:n-91*86400+100,expiresAt:n+100}));})()`);
+    await t.ev("location.hash='#x=hist'"); await t.sleep(500);
+    await t.ev(`(function(){var k=${JSON.stringify(key)};var r=JSON.parse(localStorage.getItem(k));r.expiresAt=Date.now()/1000-5;localStorage.setItem(k,JSON.stringify(r));})()`);
+    await t.ev("location.hash=''");
+    await t.waitFor("document.querySelector('.ba-panel h2') && /Treino de exames nacionais/.test(document.querySelector('.ba-panel h2').innerText)", 8000);
+    check("leitura de um registo expirado: sem «Tens um treino por terminar» e registo apagado", !/Tens um treino por terminar/.test(await txt(t, "#ba-app")) && (await t.ev(`localStorage.getItem(${JSON.stringify(key)})`)) === null);
+    // migração das chaves antigas
+    await t.ev(`(function(){localStorage.setItem('ba1:att:legado123',JSON.stringify({id:'legado123',subject:${JSON.stringify(FQ)},seq:0,cur:1,recs:{'1':{a:{kind:'text',text:'antigo'},seq:1,dirty:false}}}));localStorage.setItem('ba1:active',JSON.stringify({id:'legado123',subject:${JSON.stringify(FQ)}}));localStorage.setItem('ba1:log',JSON.stringify([{id:'legado123',subject:${JSON.stringify(FQ)},ts:1}]));})()`);
+    await t.ev("location.reload()"); await t.sleep(1500);
+    const oldLeft = await lsKeys(t, "/^ba1:(att:|active$|log$)/");
+    const migRec = await t.ev(`JSON.parse(localStorage.getItem(Object.keys(localStorage).filter(function(k){return /^ba1:v[0-9a-f]{12}:att:legado123$/.test(k);})[0]||'null'))`);
+    check("chaves antigas migradas para o dono (com prazo de 90 dias) e apagadas", oldLeft.length === 0 && migRec && migRec.expiresAt - migRec.savedAt === 90 * 86400, oldLeft.join(","));
+  });
+
+  /* ---------- 14 · contas: terminar sessão limpa o texto local; outro aluno não vê rascunhos ---------- */
+  await scenario("14 Contas: «Terminar sessão» apaga o texto local; outro aluno no mesmo navegador", async (t) => {
+    if (!OUTBOX) { check("BA_UI_OUTBOX definido (pasta _dados/outbox)", false); return; }
+    await fresh(t, HOST + "#d=" + FQ);
+    await t.waitFor("document.querySelector('.ba-start')", 10000);
+    const newAccount = async (tag) => {
+      const email = `${tag}-${Date.now()}@teste.invalid`, pw = "ensaio-12345";
+      await apiCall(t, "register", { body: { name: tag, email, password: pw } });
+      await t.sleep(400);
+      const files = fs.readdirSync(OUTBOX).map((f) => path.join(OUTBOX, f)).filter((f) => fs.readFileSync(f, "utf8").includes(email));
+      const tok = /verificar=([A-Za-z0-9_-]+)/.exec(fs.readFileSync(files[files.length - 1], "utf8"))[1];
+      await apiCall(t, "verify", { body: { token: tok, password: pw } });
+      const r = await apiCall(t, "login", { body: { email, password: pw } });
+      return { email, pw, ok: r.ok };
+    };
+    const A = await newAccount("alunoa");
+    check("conta A criada, confirmada e com sessão", A.ok === true);
+    const mk = async () => {
+      await startOptions(t, HOST + "#d=" + FQ, async () => { await pickRadio(t, "ba-fmt", "escrita"); });
+      const id = await attemptId(t);
+      await fillQ(t, 1, "RASCUNHO-DA-CONTA-A"); await t.sleep(1500);
+      return id;
+    };
+    // fresh() limpa o localStorage mas mantém o cookie de sessão
+    await mk();
+    const own = await lsKeys(t, "/^ba1:u[^:]+:att:/");
+    check("com sessão iniciada o texto fica sob a chave da conta (ba1:u<id>:att:…)", own.length === 1 && !(await lsKeys(t, "/^ba1:v[0-9a-f]{12}:att:/")).length, own.join(","));
+    await t.goto("http://127.0.0.1:8795/exercicios/conta/");
+    await t.waitFor("document.querySelector('.ba-conta') && /Terminar sessão/.test(document.querySelector('.ba-conta').innerText)", 10000, "conta com sessão");
+    await t.shot(OUT + "23-conta-sessao.jpg");
+    await clickText(t, ".ba-conta button", "Terminar sessão");
+    await t.waitFor("document.querySelector('.ba-conta') && /Criar conta/.test(document.querySelector('.ba-conta').innerText)", 10000, "sessão terminada");
+    check("«Terminar sessão» apaga o texto local dessa conta", (await lsKeys(t, "/^ba1:u[^:]+:/")).length === 0);
+    // A volta, escreve, e outro aluno entra no mesmo navegador sem A terminar sessão
+    await apiCall(t, "login", { body: { email: A.email, password: A.pw } });
+    const idA2 = await mk();
+    const B = await newAccount("alunob");
+    check("conta B com sessão no mesmo navegador", B.ok === true);
+    await t.goto(HOST + "api.php?a=nada");
+    await t.goto(HOST + "#");
+    await t.waitFor("document.querySelector('.ba-panel h2')", 10000);
+    await t.sleep(800);
+    const home = await txt(t, "#ba-app");
+    check("aluno B: sem «Tens um treino por terminar» nem o texto do aluno A", !/Tens um treino por terminar/.test(home) && !/RASCUNHO-DA-CONTA-A/.test(home));
+    await t.goto(HOST + "#d=" + FQ + "&a=" + idA2);
+    await t.ev("location.reload()");
+    await t.waitFor("document.querySelector('.ba-panel h2')", 10000);
+    await t.sleep(800);
+    const other = await txt(t, "#ba-app");
+    check("aluno B abre a tentativa de A: não existe para ele e não aparece texto de A", /Treino não encontrado/.test(other) && !/RASCUNHO-DA-CONTA-A/.test(other), other.replace(/\s+/g, " ").slice(0, 120));
+    const keysNow = await lsKeys(t, "/^ba1:u[^:]+:att:/");
+    check("as chaves de A continuam separadas (prefixo próprio) e B não as usa", keysNow.length === 1 && keysNow[0].indexOf(":att:" + idA2) > 0);
+    await apiCall(t, "logout", { body: {} }); // não deixar a sessão de B no perfil do browser para os cenários seguintes
+  });
+
+  /* ---------- 15 · dificuldade e estatísticas coletivas ---------- */
+  await scenario("15 Dificuldade: quatro níveis, «Difíceis para a comunidade», estatísticas na revisão", async (t) => {
+    await fresh(t, HOST + "#d=" + FQ);
+    await t.waitFor("document.querySelector('.ba-start')", 10000);
+    await click(t, ".ba-more summary");
+    const dt = await txt(t, ".ba-diff");
+    check("filtro com os quatro níveis e contagens", /Fácil \(\d+\)/.test(dt) && /Intermédia \(\d+\)/.test(dt) && /Difícil \(\d+\)/.test(dt) && /Muito difícil \(\d+\)/.test(dt), dt.replace(/\s+/g, " ").slice(0, 200));
+    check("níveis ativos com estatísticas e «Difíceis para a comunidade» ativo com contagem", (await t.ev("[].slice.call(document.querySelectorAll('.ba-diff input')).every(function(i){return !i.disabled;})")) && (await t.ev("!document.querySelector('input[name=ba-src][value=dificeis]').disabled")) && /Difíceis para a comunidade \(\d+\)/.test(await txt(t, ".ba-more")));
+    await t.shot(OUT + "24-dificuldade-filtro.jpg");
+    await t.ev("[].slice.call(document.querySelectorAll('.ba-diff input')).filter(function(i){return i.value==='dificil'||i.value==='muito_dificil';}).forEach(function(i){i.click();})");
+    await pickRadio(t, "ba-fmt", "escolha"); await setN(t, 5);
+    await clickText(t, ".ba-more button", "Começar com estas opções");
+    await t.waitFor("document.querySelector('.ba-session') || document.querySelector('.ba-short') || /dificuldade/i.test(document.querySelector('.ba-msg').innerText)", 10000);
+    check("o pedido leva os níveis escolhidos", postsOf(t, /a=select/).some((r) => /"difficulty":\["dificil","muito_dificil"\]/.test(r.post)));
+    if (await t.ev("!!document.querySelector('.ba-session')")) {
+      await deliverUi(t);
+      await clickText(t, ".ba-result button", "Rever as respostas");
+      await t.waitFor("document.querySelector('.ba-review .ba-rq')", 8000);
+      const dl = await txt(t, ".ba-diffline");
+      check("revisão: «X % acertaram à primeira (N alunos)» e o nível", /(Difícil|Muito difícil): \d+ % acertaram à primeira \(\d+ alunos\)/.test(dl || ""), dl);
+      await t.shot(OUT + "25-revisao-dificuldade.jpg");
+    } else check("sessão de dificuldade arrancou", false, (await txt(t, ".ba-start .ba-msg")) + (await txt(t, ".ba-shorthost")));
+    // fonte «dificeis»
+    await fresh(t, HOST + "#d=" + FQ);
+    await t.waitFor("document.querySelector('.ba-start')", 10000);
+    await click(t, ".ba-more summary");
+    await pickRadio(t, "ba-src", "dificeis");
+    await setN(t, 5);
+    await clickText(t, ".ba-more button", "Começar com estas opções");
+    await t.waitFor("document.querySelector('.ba-session') || document.querySelector('.ba-short')", 10000);
+    check("«Difíceis para a comunidade»: pedido com source dificeis e sessão aberta", postsOf(t, /a=select/).some((r) => /"source":"dificeis"/.test(r.post)) && (await t.ev("!!document.querySelector('.ba-session')")));
+    // sem dados
+    await fresh(t, HOST + "#d=" + HIST);
+    await t.waitFor("document.querySelector('.ba-start')", 10000);
+    await click(t, ".ba-more summary");
+    const nd = await txt(t, ".ba-diff");
+    check("sem dados: níveis desativados e nota «Ainda sem dados suficientes (mínimo 50 alunos)»", /Ainda sem dados suficientes \(mínimo 50 alunos\)/.test(nd) && (await t.ev("[].slice.call(document.querySelectorAll('.ba-diff input')).every(function(i){return i.disabled;}) && document.querySelector('input[name=ba-src][value=dificeis]').disabled")), nd.replace(/\s+/g, " ").slice(0, 160));
+    await t.shot(OUT + "26-dificuldade-sem-dados.jpg");
+    const er = await apiCall(t, "select", { body: { subject: HIST, scope: "livre", fmt: "ambos", source: "misto", n: 5, difficulty: ["facil"] } });
+    check("API: pedir dificuldade sem dados → 409 dificuldade_indisponivel", er._status === 409 && er.error === "dificuldade_indisponivel", er.error);
+  });
+
+  /* ---------- 16 · resposta numérica (regras sintéticas) ---------- */
+  await scenario("16 Resposta numérica: campo, unidade, correção com detail", async (t) => {
+    const numPos = async () => {
+      const N = await t.ev("document.querySelectorAll('.ba-navbtn').length"), out = [];
+      for (let n = 1; n <= N; n++) { await gotoQ(t, n); if (await t.ev(`!!document.querySelector('#ba-q-${n} .ba-numinput')`)) out.push(n); }
+      return out;
+    };
+    const setNum = async (n, value, unit) => {
+      await gotoQ(t, n);
+      await t.ev(`(function(){var i=document.querySelector('#ba-q-${n} .ba-numinput');i.focus();i.value=${JSON.stringify(value)};i.dispatchEvent(new Event('input',{bubbles:true}));var s=document.querySelector('#ba-q-${n} .ba-unitsel');if(s&&${JSON.stringify(unit)}!==null){s.value=${JSON.stringify(unit)};s.dispatchEvent(new Event('change',{bubbles:true}));}})()`);
+    };
+    const reviewOf = async (n) => {
+      await click(t, `.ba-rbtn[data-pos="${n}"]`);
+      await t.waitFor(`document.querySelector('.ba-rq h3') && /Pergunta ${n} de/.test(document.querySelector('.ba-rq h3').innerText)`, 5000);
+      return { verdict: await txt(t, ".ba-verdict"), yours: await txt(t, ".ba-yournum"), ref: await txt(t, ".ba-yours") };
+    };
+    await startQuick(t, HOST + "#d=" + FQ + "&p=2026-1-fase");
+    const pos = await numPos();
+    check("a prova tem 2 perguntas de resposta numérica", pos.length === 2, pos.join(","));
+    const withUnit = [];
+    for (const n of pos) if (await t.ev(`!!document.querySelector('#ba-q-${n} .ba-unitsel')`)) withUnit.push(n);
+    check("a que tem unidade mostra a lista de unidades (m/s, km/h, sem unidade)", withUnit.length === 1 && (await t.ev(`[].slice.call(document.querySelector('#ba-q-${withUnit[0]} .ba-unitsel').options).map(function(o){return o.text;}).join('|')`)) === "m/s|km/h|sem unidade");
+    const pa = withUnit[0], pb = pos.filter((x) => x !== pa)[0];
+    await gotoQ(t, pa);
+    check("campo de texto curto, inputmode decimal, máximo 64 e ajuda de formato", await t.ev(`(function(){var i=document.querySelector('#ba-q-${pa} .ba-numinput');return i.getAttribute('inputmode')==='decimal'&&i.maxLength===64&&/2,5 ou 3,0 × 10\\^-2/.test(document.querySelector('#ba-q-${pa}').innerText);})()`));
+    await t.shot(OUT + "27-numerica-campo.jpg");
+    await setNum(pa, "2,5", "m/s"); await setNum(pb, "3,1", null);
+    await t.sleep(1200);
+    check("a resposta segue como {kind:numeric,text:«2,5 m/s»}", postsOf(t, /a=save/).some((r) => /"kind":"numeric","text":"2,5 m\/s"/.test(r.post)));
+    await deliverUi(t);
+    await clickText(t, ".ba-result button", "Rever as respostas");
+    await t.waitFor("document.querySelector('.ba-review .ba-rq')", 8000);
+    const ra = await reviewOf(pa), rb = await reviewOf(pb);
+    check("2,5 m/s: correta, resposta e resposta aceite visíveis", /Correta/.test(ra.verdict) && /2,5 m\/s/.test(ra.yours) && /Resposta aceite: 2,5 m\/s/.test(ra.ref), ra.verdict + " | " + ra.ref.replace(/\s+/g, " ").slice(0, 120));
+    check("3,1 com 2 casas pedidas: errada com detail «arredondamento pedido: 2 casas»", /Incorreta/.test(rb.verdict) && /arredondamento pedido: 2 casas/.test(rb.verdict), rb.verdict);
+    await t.shot(OUT + "28-numerica-revisao.jpg");
+    // segunda tentativa: unidade em falta e resposta certa
+    await startQuick(t, HOST + "#d=" + FQ + "&p=2026-1-fase");
+    await numPos();
+    await setNum(pa, "2,5", ""); await setNum(pb, "3,14", null);
+    await t.sleep(1200);
+    await deliverUi(t);
+    await clickText(t, ".ba-result button", "Rever as respostas");
+    await t.waitFor("document.querySelector('.ba-review .ba-rq')", 8000);
+    const ra2 = await reviewOf(pa), rb2 = await reviewOf(pb);
+    check("2,5 sem unidade: errada com «unidade em falta»", /Incorreta/.test(ra2.verdict) && /unidade em falta/.test(ra2.verdict), ra2.verdict);
+    check("3,14 (2 casas): correta", /Correta/.test(rb2.verdict), rb2.verdict);
+  });
+
+  /* ---------- 17 · consultar a página pública não cria acerto nem retira um erro ---------- */
+  await scenario("17 Página pública da pergunta: não altera acertos nem erros por rever", async (t) => {
+    await startOptions(t, HOST + "#d=" + FQ, async () => { await pickRadio(t, "ba-fmt", "escolha"); await setN(t, 8); });
+    await fillAll(t, "");
+    await deliverUi(t);
+    const snap = async () => JSON.stringify([await apiCall(t, "reviews", { query: { subject: FQ } }), (await apiCall(t, "options", { query: { subject: FQ } })).mine]).replace(/"_status":\d+,?/g, "");
+    const before = await snap();
+    await clickText(t, ".ba-result button", "Rever as respostas");
+    await t.waitFor("document.querySelector('.ba-review .ba-rq')", 8000);
+    check("antes: o estado de revisões foi lido", before.length > 10, before.slice(0, 100));
+    const href = await t.ev("(document.querySelector('.ba-origin a')||{}).href||null");
+    check("a revisão aponta para a página pública da pergunta", !!href && /\/exercicios\//.test(href), href);
+    check("rever no treino não altera revisões nem contadores", (await snap()) === before);
+    const n0 = t.requests.length;
+    await t.send("Network.setBlockedURLs", { urls: ["*googletagmanager*", "*googlesyndication*", "*google-analytics*"] }); // a página pública traz publicidade: não sai da máquina
+    await t.goto(href);
+    await t.sleep(1500);
+    const apiHits = t.requests.slice(n0).filter((r) => /api\.php/.test(r.url));
+    check("a página pública (com a solução visível) não chama a API do treino", apiHits.length === 0, apiHits.map((r) => r.url).join(","));
+    check("depois de consultar a página pública: sem novo acerto e sem erro retirado (reviews e contadores iguais)", (await snap()) === before);
   });
 } finally {
   const hosts = new Set();

@@ -10,11 +10,11 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const dir = dataDirFromEnv();
   const [programs, approved] = await Promise.all([listPrograms(dir), approvedPrograms(dir)]);
-  return NextResponse.json({ programs, exportable: Object.entries(approved).map(([code, p]) => ({ code, year: p.year, status: p.status })) });
+  return NextResponse.json({ programs, exportable: Object.entries(approved).flatMap(([code, years]) => Object.values(years).map((p) => ({ code, year: p.year, status: p.status, fromSnapshot: p.fromSnapshot }))) });
 }
 
 /**
- * { action: "seed", by } · { action: "discover", confirm: true, sources? } (única que usa a rede; só por clique)
+ * { action: "seed", by, year?, codes? } · { action: "discover", confirm: true, sources? } (única que usa a rede; só por clique)
  * · { action: "mapping"|"transition", year, code, by, to?, eligibleTopics?, ... }
  */
 export async function POST(request: Request) {
@@ -26,7 +26,10 @@ export async function POST(request: Request) {
       case "seed": {
         const by = String(body.by || "").trim();
         if (!by) return NextResponse.json({ error: "Indica quem cria a semente." }, { status: 400 });
-        return NextResponse.json(await seedPrograms(dir, by));
+        const year = body.year === undefined || body.year === "" ? undefined : Number(body.year);
+        if (year !== undefined && (!Number.isInteger(year) || year < 2000 || year > 2999)) return NextResponse.json({ error: "Ano inválido." }, { status: 400 });
+        const codes = Array.isArray(body.codes) ? body.codes.map(String).filter(Boolean) : undefined;
+        return NextResponse.json(await seedPrograms(dir, by, undefined, { year, codes }));
       }
       case "discover": {
         if (body.confirm !== true) return NextResponse.json({ error: "A descoberta usa a rede: confirma explicitamente." }, { status: 400 });
@@ -44,6 +47,7 @@ export async function POST(request: Request) {
           eligibleTopics: Array.isArray(body.eligibleTopics) ? body.eligibleTopics.map(String) : undefined,
           excludedTopics: Array.isArray(body.excludedTopics) ? body.excludedTopics : undefined,
           structure: body.structure && typeof body.structure === "object" ? { ...body.structure, notes: String(body.structure.notes ?? "") } : undefined,
+          simulation: body.simulation === null ? null : body.simulation && typeof body.simulation === "object" ? body.simulation : undefined,
           duration: body.duration,
           tolerance: body.tolerance,
           materials: Array.isArray(body.materials) ? body.materials : undefined,

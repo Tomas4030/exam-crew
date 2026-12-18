@@ -7,12 +7,15 @@
  * Regras
  *  - Um relato nunca altera catálogo, tentativas, notas nem disponibilidade: só insere em ba_reports (e só se não for duplicado).
  *  - ba_reports_export() e lib/export-relatos.php produzem o formato FIXO {v:1, exportedAt, source, reports:[...]}.
- *  - Estatísticas: só primeiras respostas de itens de correção automática (nunca autoavaliação), por item e por rev,
- *    e só com >= community_min participantes distintos (omissão 50). Abaixo disso o item não aparece. Sem ranking
- *    (ordem fixa por id). Fórmula de suavização em ba_com_smooth().
+ *  - Estatísticas: a PRIMEIRA resposta de cada aluno a cada FAMÍLIA de perguntas (família = id do item, todas as versões),
+ *    só de itens de correção automática (nunca autoavaliação), gravada na entrega em ba_item_first/ba_item_stats
+ *    (ba_stats_record_delivery) e só visível com >= max(community_min, stats_min_participants) participantes (omissão 50).
+ *    Abaixo disso o item não aparece. Sem ranking (ordem fixa por id). Fórmula de suavização em ba_com_smooth().
+ *    Dificuldade (4 níveis) em ba_difficulty_of / ba_difficulty_summary.
  *  - Aquisição: href só com parâmetros fixos da config + disciplina + origem. «Clique» não é «inscrição concluída».
  *
- * Chaves de configuração novas: metrics_enabled (false), community_min (50), community_prior (10), signup {enabled, url,
+ * Chaves de configuração novas: metrics_enabled (false), community_min (50), community_prior (10), stats_min_participants (50),
+ * difficulty_thresholds {facil 0.75, intermedia 0.50, dificil 0.25}, signup {enabled, url,
  * label, params, subject_param, origin_param}, report_limits {owner, ip} (cada um [máximo, janela em segundos]).
  */
 
@@ -22,6 +25,8 @@ function ba_com_defaults()
         'metrics_enabled' => false,
         'community_min' => 50,
         'community_prior' => 10,
+        'stats_min_participants' => 50,
+        'difficulty_thresholds' => array('facil' => 0.75, 'intermedia' => 0.50, 'dificil' => 0.25),
         'signup' => array('enabled' => false, 'url' => '', 'label' => 'Conhecer as explicações', 'params' => array(),
             'subject_param' => 'subject', 'origin_param' => 'origem'),
         'report_limits' => array('owner' => array(20, 3600), 'ip' => array(120, 3600)),
@@ -209,12 +214,202 @@ function ba_reports_export($since = 0)
     return array('v' => 1, 'exportedAt' => ba_com_iso($now), 'source' => 'bomaluno-php', 'reports' => $out);
 }
 
+// --- dificuldade e estatísticas por família (C11) ---------------------------------------------------------------
+
+/** Mínimo de participantes para classificar/mostrar uma família. */
+function ba_stats_min()
+{
+    $c = ba_config();
+    $m = isset($c['stats_min_participants']) ? (int)$c['stats_min_participants'] : (int)ba_com_defaults()['stats_min_participants'];
+    return max(1, $m);
+}
+
+/** Limiares {facil, intermedia, dificil} (fração de acertos à primeira), validados e ordenados; cai nos valores por omissão. */
+function ba_difficulty_thresholds()
+{
+    $d = ba_com_defaults();
+    $t = ba_com_cfg('difficulty_thresholds');
+    $out = array();
+    foreach (array('facil', 'intermedia', 'dificil') as $k) {
+        $v = isset($t[$k]) && is_numeric($t[$k]) ? (float)$t[$k] : (float)$d['difficulty_thresholds'][$k];
+        $out[$k] = max(0.0, min(1.0, $v));
+    }
+    if (!($out['facil'] >= $out['intermedia'] && $out['intermedia'] >= $out['dificil'])) {
+        return $d['difficulty_thresholds'];
+    }
+    return $out;
+}
+
+function ba_difficulty_level($rate)
+{
+    $t = ba_difficulty_thresholds();
+    $e = 1e-9;
+    if ($rate + $e >= $t['facil']) {
+        return 'facil';
+    }
+    if ($rate + $e >= $t['intermedia']) {
+        return 'intermedia';
+    }
+    if ($rate + $e >= $t['dificil']) {
+        return 'dificil';
+    }
+    return 'muito_dificil';
+}
+
+function ba_difficulty_levels()
+{
+    return array('facil', 'intermedia', 'dificil', 'muito_dificil');
+}
+
+/**
+ * Aplica as respostas de UMA tentativa entregue: a primeira resposta corrigida automaticamente (correct/wrong) de cada dono a
+ * cada família conta; as seguintes não. Idempotente (a chave primária de ba_item_first impede repetir). Usa a transação em
+ * curso (a entrega) ou abre uma. $items: linhas com item_id (ou itemId), verdict e eval; se for null lê ba_attempt_items.
+ * Devolve quantas famílias novas foram registadas.
+ */
+function ba_stats_record_delivery($att, $items = null)
+{
+    $owner = isset($att['owner_id']) ? (string)$att['owner_id'] : (isset($att['owner']) ? (string)$att['owner'] : '');
+    $subject = isset($att['subject']) ? (string)$att['subject'] : '';
+    if ($owner === '' || $subject === '' || !isset($att['id'])) {
+        return 0;
+    }
+    $at = isset($att['delivered_at']) && $att['delivered_at'] !== null ? (int)$att['delivered_at'] : ba_now();
+    if (!is_array($items)) {
+        $items = ba_rows('SELECT item_id, verdict, eval, pos FROM ba_attempt_items WHERE attempt_id = ? ORDER BY pos', array($att['id']));
+    }
+    $db = ba_db();
+    $own = !$db->inTransaction();
+    if ($own) {
+        $db->beginTransaction();
+    }
+    $n = 0;
+    try {
+        $done = array();
+        foreach ($items as $it) {
+            $fam = isset($it['item_id']) ? $it['item_id'] : (isset($it['itemId']) ? $it['itemId'] : null);
+            $verdict = isset($it['verdict']) ? $it['verdict'] : null;
+            $eval = isset($it['eval']) ? $it['eval'] : '';
+            if (!is_string($fam) || $fam === '' || isset($done[$fam]) || ($verdict !== 'correct' && $verdict !== 'wrong')
+                || $eval === 'self' || $eval === 'excluded') {
+                continue;
+            }
+            $done[$fam] = true;
+            if ((int)ba_val('SELECT COUNT(*) FROM ba_item_first WHERE owner_id = ? AND family = ?', array($owner, $fam)) > 0) {
+                continue; // já tinha primeira resposta (esta entrega ou outra)
+            }
+            $c = $verdict === 'correct' ? 1 : 0;
+            try {
+                ba_exec('INSERT INTO ba_item_first (owner_id, family, correct, at) VALUES (?,?,?,?)', array($owner, $fam, $c, $at));
+            } catch (PDOException $e) {
+                continue; // pedido simultâneo ganhou a corrida
+            }
+            $st = ba_exec('UPDATE ba_item_stats SET participants = participants + 1, correct = correct + ?, updated_at = ? WHERE family = ?',
+                array($c, $at, $fam));
+            if ($st->rowCount() < 1) {
+                try {
+                    ba_exec('INSERT INTO ba_item_stats (family, subject, participants, correct, updated_at) VALUES (?,?,?,?,?)',
+                        array($fam, $subject, 1, $c, $at));
+                } catch (PDOException $e) {
+                    ba_exec('UPDATE ba_item_stats SET participants = participants + 1, correct = correct + ?, updated_at = ? WHERE family = ?',
+                        array($c, $at, $fam));
+                }
+            }
+            $n++;
+        }
+        if ($own) {
+            $db->commit();
+        }
+    } catch (Exception $e) {
+        if ($own && $db->inTransaction()) {
+            $db->rollBack();
+        }
+        throw $e;
+    }
+    return $n;
+}
+
+/**
+ * Reconstrói ba_item_first e ba_item_stats a partir das tentativas entregues, por ordem de delivered_at (e id). Tudo numa
+ * transação; lê as tentativas por páginas (memória constante). Devolve array(attempts, families, participants, correct).
+ */
+function ba_stats_rebuild()
+{
+    $db = ba_db();
+    $db->beginTransaction();
+    $attempts = 0;
+    try {
+        ba_exec('DELETE FROM ba_item_first');
+        ba_exec('DELETE FROM ba_item_stats');
+        $lastAt = -1;
+        $lastId = '';
+        while (true) {
+            $page = ba_rows("SELECT id, owner_id, subject, delivered_at FROM ba_attempts WHERE status = 'delivered' AND delivered_at IS NOT NULL
+                AND (delivered_at > ? OR (delivered_at = ? AND id > ?)) ORDER BY delivered_at, id LIMIT 200", array($lastAt, $lastAt, $lastId));
+            if (!$page) {
+                break;
+            }
+            foreach ($page as $a) {
+                ba_stats_record_delivery($a, null);
+                $attempts++;
+                $lastAt = (int)$a['delivered_at'];
+                $lastId = $a['id'];
+            }
+        }
+        $db->commit();
+    } catch (Exception $e) {
+        if ($db->inTransaction()) {
+            $db->rollBack();
+        }
+        throw $e;
+    }
+    return array('attempts' => $attempts, 'families' => (int)ba_val('SELECT COUNT(*) FROM ba_item_stats'),
+        'participants' => (int)ba_val('SELECT COALESCE(SUM(participants), 0) FROM ba_item_stats'),
+        'correct' => (int)ba_val('SELECT COALESCE(SUM(correct), 0) FROM ba_item_stats'));
+}
+
+/**
+ * Famílias classificadas (participants >= mínimo): família => array(level, participants, rate). As restantes ficam de fora.
+ * @param string[] $families
+ */
+function ba_difficulty_of(array $families)
+{
+    $min = ba_stats_min();
+    $out = array();
+    $families = array_values(array_unique(array_filter($families, 'is_string')));
+    foreach (array_chunk($families, 400) as $chunk) {
+        $ph = implode(',', array_fill(0, count($chunk), '?'));
+        foreach (ba_rows('SELECT family, participants, correct FROM ba_item_stats WHERE participants >= ? AND family IN (' . $ph . ')',
+            array_merge(array($min), $chunk)) as $r) {
+            $p = (int)$r['participants'];
+            $rate = $p > 0 ? (int)$r['correct'] / $p : 0.0;
+            $out[$r['family']] = array('level' => ba_difficulty_level($rate), 'participants' => $p, 'rate' => round($rate, 4));
+        }
+    }
+    return $out;
+}
+
+/** @return array array(available, min, levels{nível=>n}, unclassified) */
+function ba_difficulty_summary(array $families)
+{
+    $families = array_values(array_unique(array_filter($families, 'is_string')));
+    $of = ba_difficulty_of($families);
+    $levels = array();
+    foreach (ba_difficulty_levels() as $l) {
+        $levels[$l] = 0;
+    }
+    foreach ($of as $d) {
+        $levels[$d['level']]++;
+    }
+    return array('available' => count($of) > 0, 'min' => ba_stats_min(), 'levels' => $levels, 'unclassified' => count($families) - count($of));
+}
+
 // --- agregados -------------------------------------------------------------------------------------------
 
 /**
- * Suavização (média bayesiana com a média da área): taxa = (acertos + k*m) / (n + k), em que n = primeiras respostas do
- * item (nesta rev), acertos = as corretas, m = taxa média da disciplina (todas as primeiras respostas automáticas) e
- * k = community_prior (omissão 10). Com n grande, a taxa aproxima-se da observada; com n pequeno, da média da área.
+ * Suavização (média bayesiana com a média da área): taxa = (acertos + k*m) / (n + k), em que n = participantes da família
+ * (primeira resposta de cada aluno), acertos = os que acertaram, m = taxa média da disciplina (todas as primeiras respostas
+ * automáticas) e k = community_prior (omissão 10). Com n grande, a taxa aproxima-se da observada; com n pequeno, da média da área.
  */
 function ba_com_smooth($correct, $n, $areaRate, $k)
 {
@@ -225,55 +420,24 @@ function ba_act_com_stats($ctx)
 {
     $subject = ba_in_token($ctx['in'], 'subject');
     ba_catalog_subject_index($subject); // 404 se não existir
-    $min = max(1, (int)ba_com_cfg('community_min'));
+    $min = max(1, (int)ba_com_cfg('community_min'), ba_stats_min());
     $k = max(0, (float)ba_com_cfg('community_prior'));
-    // Primeira resposta de cada dono a cada família (item_id), só correção automática e só respostas dadas (certas/erradas).
-    $st = ba_exec("SELECT i.item_id AS item_id, i.graded_rev AS rev, i.verdict AS verdict, a.owner_id AS owner_id
-                   FROM ba_attempt_items i JOIN ba_attempts a ON a.id = i.attempt_id
-                   WHERE a.subject = ? AND a.status = 'delivered' AND i.eval <> 'self' AND i.eval <> 'excluded'
-                   AND i.verdict IN ('correct','wrong') ORDER BY a.delivered_at, a.id, i.pos", array($subject));
-    $seen = array();
-    $groups = array(); // item => rev => array(n, c)
-    $areaN = 0;
-    $areaC = 0;
-    $areaOwners = array();
-    while (($r = $st->fetch(PDO::FETCH_ASSOC)) !== false) {
-        $sk = $r['owner_id'] . '|' . $r['item_id'];
-        if (isset($seen[$sk])) {
-            continue;
-        }
-        $seen[$sk] = true;
-        $rev = (string)$r['rev'];
-        if (!isset($groups[$r['item_id']][$rev])) {
-            $groups[$r['item_id']][$rev] = array(0, 0);
-        }
-        $groups[$r['item_id']][$rev][0]++;
-        $isC = $r['verdict'] === 'correct' ? 1 : 0;
-        $groups[$r['item_id']][$rev][1] += $isC;
-        $areaN++;
-        $areaC += $isC;
-        $areaOwners[$r['owner_id']] = true;
-    }
-    $areaRate = $areaN > 0 ? $areaC / $areaN : 0.0;
-    ksort($groups);
+    // Agregados incrementais (ba_item_stats): nada de carregar respostas em memória.
+    $tot = ba_row('SELECT COALESCE(SUM(participants), 0) AS n, COALESCE(SUM(correct), 0) AS c FROM ba_item_stats WHERE subject = ?', array($subject));
+    $areaN = (int)$tot['n'];
+    $areaRate = $areaN > 0 ? (int)$tot['c'] / $areaN : 0.0;
     $items = array();
-    foreach ($groups as $id => $revs) {
-        ksort($revs);
-        $list = array();
-        foreach ($revs as $rev => $g) {
-            if ($g[0] < $min) { // cada rev tem de ter amostra própria
-                continue;
-            }
-            $list[] = array('rev' => (string)$rev, 'participants' => $g[0],
-                'rate' => round(ba_com_smooth($g[1], $g[0], $areaRate, $k), 3));
-        }
-        if ($list) {
-            $items[] = array('id' => $id, 'revs' => $list);
-        }
+    foreach (ba_rows('SELECT family, participants, correct FROM ba_item_stats WHERE subject = ? AND participants >= ? ORDER BY family',
+        array($subject, $min)) as $r) {
+        $n = (int)$r['participants'];
+        $c = (int)$r['correct'];
+        $items[] = array('id' => $r['family'], 'participants' => $n, 'level' => ba_difficulty_level($c / $n),
+            'rate' => round(ba_com_smooth($c, $n, $areaRate, $k), 3));
     }
     $out = array('subject' => $subject, 'min' => $min, 'items' => $items);
-    if (count($areaOwners) >= $min) {
-        $out['area'] = array('participants' => count($areaOwners), 'rate' => round($areaRate, 3));
+    $owners = (int)ba_val('SELECT COUNT(DISTINCT f.owner_id) FROM ba_item_first f JOIN ba_item_stats s ON s.family = f.family WHERE s.subject = ?', array($subject));
+    if ($owners >= $min) {
+        $out['area'] = array('participants' => $owners, 'rate' => round($areaRate, 3));
     }
     return $out;
 }

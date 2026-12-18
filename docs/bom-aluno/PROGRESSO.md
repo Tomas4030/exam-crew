@@ -96,7 +96,7 @@ Classificação: C = confirmado na V7, P = proposta configurável, F = futuro, E
 | M3-SEL | Seleção (âmbito, filtros, inéditas, sem repetição de família, faltas explícitas) | C | 3 | Agente PHP | M2-API | idem | 10 pedidas / 3 disponíveis → alternativas | VALIDADA LOCALMENTE (10_estudo; ensaio integrado: tema real com 1 de escolha → enough:false e 3 alternativas válidas) |
 | M3-REV | Erros, recuperação 1/3/7 dias, guardadas, recomendação diária | C/P | 3 | Agente PHP | M3-SEL | idem | Recuperado só após 2 acertos em sessões distintas | VALIDADA LOCALMENTE (10_estudo com relógio controlado) |
 | M3-ED | Editor de escrita com notação, papel em todas as disciplinas | C | 3 | Agente front-end | M2-UI | `ui/**` | Composição em papel entregue sem caixa; texto+fórmula sobrevive a atualização | VALIDADA LOCALMENTE (cenários 2 e 5 do browser; MathJax a compor não verificado, CDN bloqueado no ensaio) |
-| M3-SIM | Simulação/resolver prova só com estrutura validada | C | 3 | Agente PHP | M1-PROG | idem | Bloqueada sem `simulacao_validada` | VALIDADA LOCALMENTE (bloqueio 409/422; estrutura validada não existe ainda: 501 no ponto de extensão) |
+| M3-SIM | Simulação com estrutura oficial validada (tempo, tolerância, entrega automática, cotações) | C | 3 → R4 | Agente PHP + coordenador | M1-PROG | idem | Ver matriz da ronda 4 | VALIDADA LOCALMENTE com estrutura sintética (motor completo; nenhuma estrutura oficial real validada) |
 | M4-AUTH | Conta email+palavra-passe (verificação, recuperação), Google (sub) | C/E | 4 | Agente PHP | M2-API | idem | Adaptadores locais; credenciais reais pendentes | VALIDADA LOCALMENTE com adaptadores (verify exige a palavra-passe do registo; Google com chaves de teste) · BLOQUEADA para produção: client id Google, SMTP, RGPD/menores |
 | M4-IMP | Importação consentida sem duplicados | C | 4 | Agente PHP | M4-AUTH | idem | Importar 2× não duplica | VALIDADA LOCALMENTE (20_conta; ensaio integrado: 1 movida, repetida 0, sem consentimento 400) |
 | M4-RET | Expiração da escrita aos 90 dias | C | 4 | Agente PHP | M2-API | idem | Relógio controlado: antes, limite, depois; sincronização não restaura | VALIDADA LOCALMENTE (relógio; secure_delete e WAL em SQLite; .bak apagados ao fim de 7 dias; MySQL só documentado) |
@@ -181,3 +181,105 @@ Classificação: C = confirmado na V7, P = proposta configurável, F = futuro, E
 - 17-12 · BA-FIX-PHP (Sonnet) entregue: secure_delete + checkpoint do WAL; .bak apagados ao fim de backup_keep_days (7) e purge na abertura; verify exige a palavra-passe do registo (003 alterada no lugar; app.js pede-a); migrações registadas uma a uma; suite portável para MariaDB; cache negativa do JWKS; retention_days ≤ 90; documentação em config.exemplo.php. Coordenador: o seu teste «ids longos» passou a esperar 422 tema_inexistente (comportamento correto). PHP 93/93 (SQLite), `php -l` limpo; agente: MariaDB 84 passam + 8 só-SQLite. Ensaio integrado repetido: HTTP 29/29 (verify com palavra-passe errada 400 sem gastar a ligação), browser 65/65, confirmação de email no browser OK sem erros de consola.
 - 17-12 · Fecho da ronda: hashes protegidos iguais; HEAD cd48620 (2 commits locais preservados); referência 95/95; Bom Aluno 27/27; tsc = referência (17); nenhum servidor local a correr. OPERACAO.md fechado. Sem commits.
 - 17-12 · Preparação da branch feature/bom-aluno-v1 (autorizada pelo responsável): chaves e tokens de teste da conta deixam de ser versionados (`tests/fixtures/conta/.gitignore`); `tests/run.php` gera-os com `gerar.php` se faltarem (provado numa cópia sem eles: 84 passam, 9 HTTP não executados só por a cópia não ter o router ao lado; no repositório 93/93). `ui-tests/run.mjs` usa a pasta temporária do sistema (ou `BA_UI_TMP`) em vez de um caminho local; Chrome arranca com esse perfil. Fora do commit: `doc.md`, `.claude/`, a remoção de `relatorio_exam_crew.txt`, os 63 ficheiros "(1)", `data/` (livros reais) e qualquer construção.
+
+## Ronda 4 · lotes A–E (autorizados pelo responsável a 17-12, depois da auditoria independente de 6475aaf)
+
+Decisões do responsável: motor de simulação completo (só com regras oficiais validadas); dificuldade por primeira tentativa por família e mínimo de 50 participantes; quatro níveis; estatísticas visíveis; correção numérica determinística (sem IA) com equivalências, arredondamentos, unidades e tolerâncias configuráveis, autoavaliação quando não for fiável; 90 dias de retenção com agregados preservados; tudo genérico para 2028, 2029… sem mudar código. Sem commits, push, deploy, IA no produto, mudanças de design ou âmbito fora de /exercicios/.
+
+Migrações reservadas e já escritas pelo coordenador: `005_regras.php` (tabela `ba_attempt_rules`), `006_dificuldade.php` (`ba_item_first`, `ba_item_stats`). Ninguém as muda sem o coordenador.
+
+### C9 · Programas no catálogo (v2) e ano do exame (dono: agente TS; leitor: agente PHP-estudo)
+`catalogo.json.programs` = `{ "<code>": { "years": { "<year>": ProgramYear } } }`, com
+`ProgramYear = { year:number, status:"treino_validado"|"simulacao_validada", approvedAt:string|null, fromSnapshot:boolean, rulesVersion:string (sha1 12 de eligibleTopics+excludedTopics+simulation), eligibleTopics:string[], excludedTopics:string[], simulation:SimStructure|null, simulationCheck:{ ok:boolean, possible:number, problems:string[] }|null }`.
+Todos os anos com versão aprovada entram (registo corrente validado, ou o último instantâneo aprovado do mesmo ano se o corrente voltou a revisão: `fromSnapshot:true`). A semente e a descoberta recebem o ano como parâmetro (nada fixo em 2027).
+PHP: `ba_exam_year($now)` = ano civil se a data (Europe/Lisbon) for anterior a `exam_year_rollover` (config, omissão `"08-01"`), senão ano+1. Modo programa exige `year` explícito no pedido; se não vier, usa `ba_exam_year`. Se o ano do exame não tiver programa validado: `programa_indisponivel` com a lista dos anos de arquivo; a interface oferece estudo livre e mostra os outros anos como «Programa de AAAA (arquivo)».
+Regra de matéria no modo programa: um item só entra se TODOS os seus temas estiverem em `eligibleTopics` e nenhum em `excludedTopics`; itens com temas mistos (pelo menos um elegível e um não elegível) ficam fora e são contados como `mixedPending`; itens sem temas ficam fora. No estudo livre mantém-se a interseção com os temas escolhidos.
+Congelamento: no `start` em modo programa o servidor recalcula a elegibilidade de cada item para (code, year) e recusa com 409 `fora_do_programa`; grava `ba_attempt_rules` (kind programa, code, year, rulesVersion). `state`, `review` e `history` devolvem `program:{code,year,status,rulesVersion,archive:boolean}`.
+
+### C10 · Estrutura oficial da simulação (dono do formato e da validação: agente TS; motor: agente PHP-estudo)
+`ProgramRecord.simulation: SimStructure | null` (novo campo; `structure` antigo fica só como notas).
+`SimStructure = { version:1, synthetic?:boolean, durationMin:int>0, toleranceMin:int>=0, totalPoints:number>0, scale:{ max:number (20), decimals:int (0..2) }, materials:string[], groups:Group[], bestOf?:{ count:int, from:string[] (ids de slots), note?:string } }`
+`Group = { id:string, label:string, slots:Slot[], choose?:{ answer:int (k), ifMore:"first" } }` (escolha de k alternativas dentro do grupo: só contam as k primeiras respondidas)
+`Slot = { id:string (único), points:number>0, fmt?:"escolha"|"escrita", eval?:string[], topics?:string[] (qualquer um; ⊂ eligibleTopics), grade?:string }`
+Validação (TS `validateSimulation`, repetida no PHP): ids únicos; topics ⊂ eligibleTopics; soma das cotações que contam = totalPoints (grupo com choose conta k slots de maior cotação; bestOf conta `count` dos slots listados, os restantes slots fora do bestOf contam inteiros); duração e tolerância inteiras. `transitionProgram(..., to:"simulacao_validada")` recusa sem estrutura válida. `synthetic:true` só é aceite pelo PHP com `allow_synthetic_simulation => true` (testes); nunca no ExamCrew de produção sem a marca visível «ensaio».
+Disponibilidade: na exportação, `simulationCheck` resulta de preencher a estrutura com itens utilizáveis do âmbito do programa (famílias distintas; slot casa por fmt/eval/topics/grade). O PHP repete a verificação em tempo real antes de criar a tentativa.
+Motor PHP (`lib/modules/simulacao.php`, `ba_simulation_build`): composição feita SÓ no servidor (o cliente não envia itens); cotação de cada posição = cotação do slot; grava `ba_attempt_rules` (kind simulacao, ends_at = início + duração, deadline_at = ends_at + tolerância, rules_json = estrutura). Depois de `deadline_at`: `save` recusa 409 `tempo_esgotado` e entrega automaticamente com as últimas respostas guardadas (`auto_delivered=1`); `state`/`review` também entregam se o prazo passou. Resultado: `simulation:{ earned, max:totalPoints, pendingPoints, chooseApplied:[...], bestOfApplied:[...], scaled:number|null (só sem pendentes), scaleMax, autoDelivered }`.
+
+### C11 · Dificuldade e estatísticas (dono: agente PHP-comunidade; consumidor: agente PHP-estudo)
+Na entrega (chamado por attempts.php): `ba_stats_record_delivery($attempt, $items)` grava a primeira resposta corrigida automaticamente (correct/wrong; nunca blank, paper, pending, self) por (owner, family=item_id) em `ba_item_first` e incrementa `ba_item_stats`. `php lib/cli.php stats-rebuild` reconstrói a partir de `ba_attempt_items` das tentativas entregues, por ordem de `delivered_at`.
+Níveis (config `difficulty_thresholds`, omissão facil ≥ 0.75, intermedia ≥ 0.50, dificil ≥ 0.25, senão muito_dificil) sobre `correct/participants`, só com `participants >= stats_min_participants` (50).
+API para o estudo: `ba_difficulty_of(array $families): array family => ['level'=>'facil'|'intermedia'|'dificil'|'muito_dificil','participants'=>int,'rate'=>float]` (só famílias classificadas); `ba_difficulty_summary(array $families): ['available'=>bool,'min'=>int,'levels'=>[nível=>n],'unclassified'=>int]`.
+Estudo: `difficulty` (string ou lista de níveis) filtra; `source:"dificeis"` = dificil + muito_dificil; sem itens classificados → 409 `dificuldade_indisponivel` com a explicação e o mínimo; `options` devolve o resumo por âmbito. Ação `stats` passa a família (mantém o resto do contrato). A revisão de cada item mostra, se classificado, «X % acertaram à primeira (N alunos)».
+
+### C12 · Correção numérica determinística (formato e propostas: agente TS; correção: agente PHP-comunidade; normalização da resposta: agente PHP-estudo)
+Regras aprovadas em `data/bom-aluno/correcao-numerica.json` = `{ v:1, rules:{ "<itemId>@<v>": { rev, status:"aprovada"|"proposta"|"rejeitada", proposedFrom?:string, approvedBy?, approvedAt?, rule:NumRule } } }`.
+`NumRule = { answers:[{ value:number|string ("p/q"), unit?:string }], tolerance?:{ abs?:number, rel?:number }, rounding?:{ mode:"decimals"|"sig", digits:int, required:boolean }, units?:{ required:boolean, accepted:{ [unit]:number (fator para a unidade canónica) } }, demonstration?:boolean }`.
+Catálogo: item com regra `aprovada` e `rev` igual ao atual → `eval:"numeric"`, `key:{ numeric:NumRule }`, `ui:{ numeric:true, units:string[]|null }`; com `demonstration:true` fica `eval:"self"` com `key.numeric` só como informação na revisão. Regra com rev diferente é ignorada (aviso na exportação). Sem regra → como hoje.
+Resposta: `{ kind:"numeric", text:string (≤ 64) }` (não é texto escrito: não entra no purge dos 90 dias).
+Correção (`grading.php`): aceita «2,5», «2.5», «−3,0 × 10^-2», «3e-2», «1/2», sinais e espaços unicode, unidade a seguir ao número; verdict correct/wrong/blank com `detail` («unidade em falta», «arredondamento pedido: 2 casas», «fora da tolerância»). Dúvida de leitura → wrong com detail «não foi possível ler o número» (nunca inventa).
+
+### C13 · Interface do treino (dono: agente UI; ficheiros public/treino/app.js, app.css, ui-tests/**)
+Sem mudar o design: reutilizar as classes `ex-*`/`ba-*` existentes; só acrescentar CSS mínimo.
+- A: no painel, escolha explícita do âmbito «Programa do exame de AAAA» (ano do exame vindo de `options.program.examYear`); se não houver programa validado para esse ano, «Estudo livre» por omissão e os anos de arquivo como «Programa de AAAA (arquivo)», sempre com o ano visível; nunca «deste ano» sem ano; contagem de `mixedPending` explicada numa nota discreta. O ano escolhido segue no pedido (`year`) e aparece na sessão, no resultado e no histórico (`program`).
+- B: «Simular prova» só quando `simulation.available`; antes de começar mostra duração, tolerância, materiais, grupos e cotação total; a sessão de simulação mostra contagem decrescente até `endsAt`, aviso ao entrar na tolerância e entrega automática no `deadline` (e aceita a entrega feita pelo servidor: 409 `tempo_esgotado`); resultado com pontos, pendentes, escolha e melhores N aplicados, e classificação 0–20 só quando não houver pendentes. O cronómetro crescente do treino mantém-se.
+- C: o texto guardado no navegador expira: cada registo local de tentativa tem `savedAt`/`expiresAt` (90 dias depois da entrega; rascunho não entregue: 90 dias depois da última alteração); leitura ignora e apaga expirados; arranque limpa expirados; chaves com prefixo por dono (`ba1:<ownerId>:…`, migração das chaves antigas); «Terminar sessão» apaga o texto local dessa conta; outro aluno no mesmo navegador não vê rascunhos do anterior; nunca restaurar texto expirado vindo do servidor; aviso de dispositivo partilhado já existente mantém-se.
+- D: filtro «Dificuldade» com os quatro níveis (Fácil, Intermédia, Difícil, Muito difícil) e «Difíceis para a comunidade» em «Mais opções», só ativos com `options.difficulty.available`, com contagens; sem dados, nota «ainda sem dados suficientes (mínimo 50 alunos)»; na revisão, «X % acertaram à primeira (N alunos)» quando houver; resposta numérica: campo de texto curto (inputmode decimal) com unidade quando `ui.units`, ajuda de formato («2,5 ou 3,0 × 10^-2»), revisão com o detail da correção.
+- Teste «abrir a solução sem responder»: nas páginas públicas a solução é visível, mas no treino não há solução antes da entrega; o ensaio deve provar que consultar a página pública/rever não cria acerto nem retira um erro (verificar `reviews`).
+
+### Registo da ronda 4
+- Coordenador: migrações 005/006; contratos C9–C13; `40_fixes` passa a seguir o schema atual (`ba_t_latest_schema`). PHP 93/93 depois das migrações.
+- BA-TS (Sonnet): programa genérico por ano (approvedPrograms por ano, fromSnapshot, semente com ano), C9 no catálogo, `simulation.ts` (validação, simulationCheck por emparelhamento), `numericCore.ts`/`numeric.ts` (propostas nunca aprovadas automaticamente), páginas ExamCrew `/bom-aluno/numerica` e editor da estrutura no programa. Node 38/38, tsc = referência, regressão 95/95.
+- BA-PHP-COMUNIDADE (Sonnet): `ba_stats_record_delivery`, `ba_difficulty_of/summary`, `stats` por família, `stats-rebuild`, correção numérica em `grading.php`; retenção já cumpria (só testes 72). Testes 70/71/72.
+- BA-PHP-ESTUDO (Sonnet): `ba_exam_year`, programa por ano com regra «todos os temas», congelamento em `ba_attempt_rules`, `simulacao.php` (composição só no servidor, tempo, entrega automática, escolha k/melhores N/escala), dificuldade no estudo, resposta numérica. Testes 50/60.
+- Coordenador: decisões — itens numéricos com fmt «escrita»; slot com choose + bestOf inválido; `slot.grade` = ano curricular dos temas do item (TS e PHP corrigidos, testes novos). PHP 133, Node 39.
+- Revisão Opus (servidor e ExamCrew): APROVADO com reservas. Corrigido pelo coordenador: regra sem unidades aceita o valor certo com unidade escrita (falso negativo); `source=prova` é sempre estudo livre; semente da simulação deixa de vir do cliente; ano em texto aceite no start. Aceites e documentados: «não consigo avaliar» mantém a simulação sem 0–20 (UI explica); estatísticas manipuláveis com muitos visitantes falsos (só rótulos de dificuldade; limites de ritmo por IP); `stats-rebuild` em MySQL deve correr fora de horas; entrega automática de simulação muito antiga usa o texto que ainda existir. PHP 135/135.
+
+- Coordenador, depois da revisão e da interface: `options.simulation.structure` (grupos, questões, cotações, escolha, melhores N, escala; sem perguntas) para o ecrã prévio; `deliver` com `auto:true` só conta como entrega automática se o relógio do servidor já passou `ends_at`; composição em duas fases (máximo de perguntas não vistas, provado em 40 sementes); `build-local.mjs --dados-bomaluno <pasta>` (programas e regras numéricas só lidos). Teste da composição que dependia da semente fixa corrigido (falhava 2 em 6 depois de a semente passar a ser do servidor).
+- Medição pedida na auditoria: `stats-rebuild` com 2 000 e 20 000 tentativas sintéticas (20 000 e 200 000 respostas, 4 000 famílias): pico de memória 4 MB nos dois casos, 1,8 s e 19 s (SQLite, PHP 8.2).
+
+### Lote E · fecho (17/18-12)
+
+Revisão ensaiada: HEAD `6475aaf` + diff local `af00435ba2129f8b` (sha256 de `git diff HEAD`, 16 hex) + não seguidos `7ed3b61962b66c2e`. Depois destes ensaios só mudaram `docs/bom-aluno/*.md`.
+
+| Execução | Resultado |
+|---|---|
+| Node Bom Aluno (`src/lib/bomAluno/*.test.mjs`) | 39/39 |
+| Regressão (siteExport, eduqa, pesquisa) | 95/95 |
+| `tsc --noEmit --incremental false` | 17 erros, todos os pré-existentes (16 `currencyCost.ts`, 1 `reprocess/route.ts`) |
+| eslint (Bom Aluno, rotas, exportação, scripts) | limpo |
+| PHP SQLite (`tests/run.php`, com HTTP) | 137 passaram, 0 falharam, 0 não executados |
+| PHP MariaDB 10.4 isolada (porta 3399, dados na scratch) | 129 passaram, 0 falharam, 8 não executados (específicos de SQLite) |
+| Construção integrada `--bomaluno` (dados sintéticos de programa, simulação e regras numéricas) | 0 erros, 26 avisos (os mesmos de antes); 3 714 páginas |
+| Ensaio de API contra a construção (servidor local 8795) | 28/28 |
+| Navegador (`ui-tests/run.mjs`, cenários 1–17, inclui os 9 anteriores) | 136/136 verificações |
+| Construção desligada: atual vs `6475aaf` | páginas idênticas; diferem só 3 ficheiros por fins de linha da extração (`v7.css`, `logo.svg`, hash em `head.php`) e as imagens, porque a cópia de referência não tinha a cache de WebP |
+| Hashes protegidos (manifesto, pendente, jobs, fila) antes e depois | iguais |
+
+### Matriz V7 depois da ronda 4
+
+Estados: IMPLEMENTADO (código feito), TESTADO LOCALMENTE (com evidência acima), DEPENDÊNCIA EXTERNA (precisa de dados, contas ou decisão do responsável), EM FALTA.
+
+| Área V7 | Estado | Evidência / o que falta |
+|---|---|---|
+| Catálogo, identidade estável, famílias | TESTADO LOCALMENTE | Node 39/39; construção integrada |
+| Treino livre, seleção, erros e revisões | TESTADO LOCALMENTE | PHP 10_estudo; navegador 1–9 |
+| Entrega, bloqueio, 21 → 2, reenvio, separador concorrente, papel, autoavaliação | TESTADO LOCALMENTE | PHP 02/10; navegador 1–9 |
+| Abrir a solução sem responder não conta como acerto nem retira um erro | TESTADO LOCALMENTE | navegador 17 |
+| Programa anual por ano do exame, arquivo, 2028/2029 sem código, viragem configurável | TESTADO LOCALMENTE | PHP 60; navegador 10; API |
+| Regra «todos os temas elegíveis», mistos em revisão, congelamento até à entrega | TESTADO LOCALMENTE | PHP 60; API |
+| Programas reais 623/715 de 2027 validados contra os PDF | DEPENDÊNCIA EXTERNA | só há programas sintéticos no ensaio; a aprovação é do responsável |
+| Motor de simulação (estrutura, grupos, cotações, escolha, melhores N, tempo, tolerância, entrega automática, disponibilidade, escala 0–20) | TESTADO LOCALMENTE | PHP 50 (20 testes); navegador 11–12; API |
+| Estruturas oficiais reais de simulação | DEPENDÊNCIA EXTERNA | nenhuma validada; o produto só as mostra com `simulacao_validada` (sintéticas só com `allow_synthetic_simulation`) |
+| Retenção 90 dias do texto (servidor) com agregados preservados | TESTADO LOCALMENTE | PHP 72 e 01/02; MariaDB |
+| Texto local com expiração, chaves por dono, limpeza ao terminar sessão, outro aluno | TESTADO LOCALMENTE | navegador 13–14 |
+| Backups externos do alojamento e cópias do fornecedor | DEPENDÊNCIA EXTERNA | política do responsável |
+| Dificuldade: primeira tentativa por família, mínimo 50, quatro níveis, filtro, «difíceis para a comunidade» | TESTADO LOCALMENTE | PHP 71; navegador 15; memória medida |
+| Estatísticas coletivas visíveis na revisão | TESTADO LOCALMENTE | navegador 15 |
+| Correção numérica determinística (equivalências, arredondamento, unidades, tolerância) | TESTADO LOCALMENTE | PHP 70; Node numeric; navegador 16 |
+| Regras numéricas aprovadas para perguntas reais | DEPENDÊNCIA EXTERNA | gerador correu sobre os dados reais (5 191 candidatas, 163 propostas, só na scratch); nenhuma aprovada |
+| Contas (email, Google), importação, relatos, inscrição | TESTADO LOCALMENTE com adaptadores | Google, SMTP, URL da inscrição, RGPD e menores: DEPENDÊNCIA EXTERNA |
+| Plano de estudo diário completo, cobertura por tema com denominadores, evolução por disciplina | EM FALTA | fora dos lotes A–E (auditoria §4 «Progresso») |
+| Tentativas afetadas por uma chave retificada (comunicações) | EM FALTA | fora dos lotes A–E (auditoria §4 «Comunicações») |
+| SEO: 26 avisos de H1, título antigo, dimensões de imagens | EM FALTA | fora dos lotes A–E |
+| MathJax, Firefox, Safari, leitor de ecrã | EM FALTA | não testado (CDN bloqueado no ensaio; só Chrome) |
+| Search Console, dados de campo | DEPENDÊNCIA EXTERNA | |

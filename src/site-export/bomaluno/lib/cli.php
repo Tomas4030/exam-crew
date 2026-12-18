@@ -1,6 +1,6 @@
 <?php
 /**
- * Utilitário de linha de comandos:  php lib/cli.php purge | migrate | status
+ * Utilitário de linha de comandos:  php lib/cli.php purge | migrate | status | stats-rebuild
  * Não imprime conteúdo de respostas.
  */
 if (PHP_SAPI !== 'cli') {
@@ -35,7 +35,13 @@ switch ($cmd) {
         ba_db();
         echo 'schema_version: ' . ba_meta_get('schema_version') . "\nlast_purge: " . ba_meta_get('last_purge') . "\n";
         break;
+    case 'stats-rebuild':
+        // Reconstrói ba_item_first/ba_item_stats (dificuldade) a partir das tentativas entregues. Só imprime totais.
+        ba_db();
+        $r = ba_stats_rebuild();
+        echo 'tentativas entregues lidas: ' . $r['attempts'] . "\nfamílias: " . $r['families'] . "\nparticipações (primeiras respostas): " . $r['participants'] . "\nacertos à primeira: " . $r['correct'] . "\n";
+        break;
     default:
-        fwrite(STDERR, "Uso: php lib/cli.php purge|migrate|status\n");
+        fwrite(STDERR, "Uso: php lib/cli.php purge|migrate|status|stats-rebuild\n");
         exit(1);
 }

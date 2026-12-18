@@ -153,10 +153,12 @@ ba_test('10 · âmbito programa: sem programa validado dá erro; com programa s�
     ba_eq($x['enough'], false);
     ba_eq($x['available']['total'], 0);
     $o = $t->ok($t->get('options', array('subject' => BA_ES_MAT), $v), 'options');
-    ba_eq($o['program']['eligibleTopics'], array('a1', 'g1'));
-    ba_eq($o['program']['status'], 'treino_validado');
+    ba_eq($o['program']['current']['eligibleTopics'], array('a1', 'g1'));
+    ba_eq($o['program']['current']['status'], 'treino_validado');
+    ba_eq($o['program']['examYear'], 2027);
     $o2 = $t->ok($t->get('options', array('subject' => '12-fisica'), $v), 'options fisica');
-    ba_eq($o2['program'], null);
+    ba_eq($o2['program']['current'], null);
+    ba_eq($o2['program']['archive'], array());
     ba_eq($o2['difficulty']['available'], false);
     ba_eq($o2['topics'][0]['counts'], array('escolha' => 3, 'escrita' => 4, 'usable' => 7), 'contagens sem excluídas');
     $t->err($t->post('select', array('subject' => BA_ES_MAT, 'n' => 5, 'difficulty' => 'dificil'), $v), 409, 'dificuldade_indisponivel');
@@ -346,10 +348,11 @@ ba_test('10 · simulate: 409 sem programa simulacao_validada; bloqueio de escolh
     $o = $t->ok($t->get('options', array('subject' => BA_ES_MAT), $v), 'options');
     ba_eq($o['simulation']['available'], false);
     ba_assert($o['simulation']['reason'] !== '');
+    // simulacao_validada sem estrutura oficial carregada: nunca disponível (não basta o estado)
     $o = $t->ok($t->get('options', array('subject' => '12-portugues'), $v), 'options');
-    ba_eq($o['simulation']['available'], true);
+    ba_eq($o['simulation']['available'], false);
     $t->err($t->post('simulate', array('subject' => '12-portugues', 'fmt' => 'escolha'), $v), 422, 'simulacao_nao_aplicavel');
-    $t->err($t->post('simulate', array('subject' => '12-portugues'), $v), 501, 'simulacao_por_implementar');
+    $t->err($t->post('simulate', array('subject' => '12-portugues'), $v), 409, 'simulacao_indisponivel', 'sem estrutura');
 });
 
 ba_test('10 · isolamento: as ações não revelam dados de outro dono', function ($t) {

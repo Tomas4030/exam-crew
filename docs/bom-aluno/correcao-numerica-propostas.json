@@ -1,0 +1,2203 @@
+{
+ "nota": "Ficheiro de REVISÃO. Propostas geradas automaticamente a partir das respostas oficiais; nenhuma está aprovada nem ativa. Só as regras aprovadas uma a uma em /bom-aluno/numerica (data/bom-aluno/correcao-numerica.json) corrigem respostas. Este ficheiro não é lido pela exportação.",
+ "geradoEm": "2026-12-18",
+ "candidatas": 5191,
+ "propostas": 163,
+ "rules": {
+  "ba24hguc6b@1": {
+   "rev": "fe74098384",
+   "status": "proposta",
+   "proposedFrom": "13/20",
+   "rule": {
+    "answers": [
+     {
+      "value": "13/20"
+     }
+    ]
+   }
+  },
+  "ba27tjpv36@1": {
+   "rev": "45bf533f04",
+   "status": "proposta",
+   "proposedFrom": "4361 M2",
+   "rule": {
+    "answers": [
+     {
+      "value": 4361,
+      "unit": "M2"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "M2": 1
+     }
+    }
+   }
+  },
+  "ba2bcefhoa@1": {
+   "rev": "3e84c87c3b",
+   "status": "proposta",
+   "proposedFrom": "9/40",
+   "rule": {
+    "answers": [
+     {
+      "value": "9/40"
+     }
+    ]
+   }
+  },
+  "ba2ilolwtd@1": {
+   "rev": "7946624aad",
+   "status": "proposta",
+   "proposedFrom": "0,25",
+   "rule": {
+    "answers": [
+     {
+      "value": 0.25
+     }
+    ],
+    "tolerance": {
+     "abs": 0.005
+    }
+   }
+  },
+  "ba2koqqrnn@1": {
+   "rev": "223299a851",
+   "status": "proposta",
+   "proposedFrom": "13/29",
+   "rule": {
+    "answers": [
+     {
+      "value": "13/29"
+     }
+    ]
+   }
+  },
+  "ba2kzs756j@1": {
+   "rev": "44b246bf31",
+   "status": "proposta",
+   "proposedFrom": "45",
+   "rule": {
+    "answers": [
+     {
+      "value": 45
+     }
+    ]
+   }
+  },
+  "ba2oqqb6t4@1": {
+   "rev": "b945f6d705",
+   "status": "proposta",
+   "proposedFrom": "36 CM",
+   "rule": {
+    "answers": [
+     {
+      "value": 36,
+      "unit": "CM"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM": 1
+     }
+    }
+   }
+  },
+  "ba2uzwxc6k@1": {
+   "rev": "c48473b9c6",
+   "status": "proposta",
+   "proposedFrom": "62,8 CM",
+   "rule": {
+    "answers": [
+     {
+      "value": 62.8,
+      "unit": "CM"
+     }
+    ],
+    "tolerance": {
+     "abs": 0.05
+    },
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM": 1
+     }
+    }
+   }
+  },
+  "ba34wgjtvw@1": {
+   "rev": "249399ca9c",
+   "status": "proposta",
+   "proposedFrom": "10",
+   "rule": {
+    "answers": [
+     {
+      "value": 10
+     }
+    ]
+   }
+  },
+  "ba36bk7lbs@1": {
+   "rev": "ccd3d7091d",
+   "status": "proposta",
+   "proposedFrom": "500",
+   "rule": {
+    "answers": [
+     {
+      "value": 500
+     }
+    ]
+   }
+  },
+  "ba3mdhu5tv@1": {
+   "rev": "5c1cd97350",
+   "status": "proposta",
+   "proposedFrom": "14",
+   "rule": {
+    "answers": [
+     {
+      "value": 14
+     }
+    ]
+   }
+  },
+  "ba3ougpoce@1": {
+   "rev": "b8c6178095",
+   "status": "proposta",
+   "proposedFrom": "+9",
+   "rule": {
+    "answers": [
+     {
+      "value": 9
+     }
+    ]
+   }
+  },
+  "ba3owcp5ug@1": {
+   "rev": "134d82bba0",
+   "status": "proposta",
+   "proposedFrom": "120",
+   "rule": {
+    "answers": [
+     {
+      "value": 120
+     }
+    ]
+   }
+  },
+  "ba3u2uyxq6@1": {
+   "rev": "eff3444c0c",
+   "status": "proposta",
+   "proposedFrom": "10",
+   "rule": {
+    "answers": [
+     {
+      "value": 10
+     }
+    ]
+   }
+  },
+  "ba3ucgrde3@1": {
+   "rev": "de53378e5d",
+   "status": "proposta",
+   "proposedFrom": "1907",
+   "rule": {
+    "answers": [
+     {
+      "value": 1907
+     }
+    ]
+   }
+  },
+  "ba45brvwwe@1": {
+   "rev": "f3cf410452",
+   "status": "proposta",
+   "proposedFrom": "42,54 MG/L",
+   "rule": {
+    "answers": [
+     {
+      "value": 42.54,
+      "unit": "MG/L"
+     }
+    ],
+    "tolerance": {
+     "abs": 0.005
+    },
+    "units": {
+     "required": true,
+     "accepted": {
+      "MG/L": 1
+     }
+    }
+   }
+  },
+  "ba4jospzyk@1": {
+   "rev": "3866aa8a42",
+   "status": "proposta",
+   "proposedFrom": "20",
+   "rule": {
+    "answers": [
+     {
+      "value": 20
+     }
+    ]
+   }
+  },
+  "ba4owgzydd@1": {
+   "rev": "d9c9ad793c",
+   "status": "proposta",
+   "proposedFrom": "3",
+   "rule": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   }
+  },
+  "ba53yp5san@1": {
+   "rev": "ef3a23778b",
+   "status": "proposta",
+   "proposedFrom": "2",
+   "rule": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ]
+   }
+  },
+  "ba5gdu2wa6@1": {
+   "rev": "8d28f05bd9",
+   "status": "proposta",
+   "proposedFrom": "3",
+   "rule": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   }
+  },
+  "ba5jhflo6i@1": {
+   "rev": "90a4ec197d",
+   "status": "proposta",
+   "proposedFrom": "52",
+   "rule": {
+    "answers": [
+     {
+      "value": 52
+     }
+    ]
+   }
+  },
+  "ba5oujfcgn@1": {
+   "rev": "f45c836459",
+   "status": "proposta",
+   "proposedFrom": "3",
+   "rule": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   }
+  },
+  "ba5wpc7gvo@1": {
+   "rev": "681524972e",
+   "status": "proposta",
+   "proposedFrom": "18",
+   "rule": {
+    "answers": [
+     {
+      "value": 18
+     }
+    ]
+   }
+  },
+  "ba67hkm7zx@1": {
+   "rev": "79b8efa05d",
+   "status": "proposta",
+   "proposedFrom": "1150 CM2",
+   "rule": {
+    "answers": [
+     {
+      "value": 1150,
+      "unit": "CM2"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM2": 1
+     }
+    }
+   }
+  },
+  "ba6sd3yqlp@1": {
+   "rev": "ad7922f76a",
+   "status": "proposta",
+   "proposedFrom": "2,25",
+   "rule": {
+    "answers": [
+     {
+      "value": 2.25
+     }
+    ],
+    "tolerance": {
+     "abs": 0.005
+    }
+   }
+  },
+  "ba7asrrilv@1": {
+   "rev": "0880396368",
+   "status": "proposta",
+   "proposedFrom": "7 CM",
+   "rule": {
+    "answers": [
+     {
+      "value": 7,
+      "unit": "CM"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM": 1
+     }
+    }
+   }
+  },
+  "ba7h7tgnu2@1": {
+   "rev": "f0b41feef8",
+   "status": "proposta",
+   "proposedFrom": "3",
+   "rule": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   }
+  },
+  "baa3ns6jyr@1": {
+   "rev": "117a8f6bcb",
+   "status": "proposta",
+   "proposedFrom": "20",
+   "rule": {
+    "answers": [
+     {
+      "value": 20
+     }
+    ]
+   }
+  },
+  "baa7cewnxd@1": {
+   "rev": "60420a6c08",
+   "status": "proposta",
+   "proposedFrom": "394",
+   "rule": {
+    "answers": [
+     {
+      "value": 394
+     }
+    ]
+   }
+  },
+  "baagmzk77y@1": {
+   "rev": "d07985218b",
+   "status": "proposta",
+   "proposedFrom": "6",
+   "rule": {
+    "answers": [
+     {
+      "value": 6
+     }
+    ]
+   }
+  },
+  "baai7a4yuy@1": {
+   "rev": "2035d8989a",
+   "status": "proposta",
+   "proposedFrom": "8",
+   "rule": {
+    "answers": [
+     {
+      "value": 8
+     }
+    ]
+   }
+  },
+  "baapxxknyj@1": {
+   "rev": "24fd6f0d3f",
+   "status": "proposta",
+   "proposedFrom": "1/3",
+   "rule": {
+    "answers": [
+     {
+      "value": "1/3"
+     }
+    ]
+   }
+  },
+  "bab2ofs5io@1": {
+   "rev": "059ead2850",
+   "status": "proposta",
+   "proposedFrom": "1,17",
+   "rule": {
+    "answers": [
+     {
+      "value": 1.17
+     }
+    ],
+    "tolerance": {
+     "abs": 0.005
+    }
+   }
+  },
+  "babqpapj6h@1": {
+   "rev": "12fd0b68b6",
+   "status": "proposta",
+   "proposedFrom": "6",
+   "rule": {
+    "answers": [
+     {
+      "value": 6
+     }
+    ]
+   }
+  },
+  "babtwtbfic@1": {
+   "rev": "61a131d8f0",
+   "status": "proposta",
+   "proposedFrom": "86",
+   "rule": {
+    "answers": [
+     {
+      "value": 86
+     }
+    ]
+   }
+  },
+  "babxmjfpga@1": {
+   "rev": "86a395afe1",
+   "status": "proposta",
+   "proposedFrom": "55",
+   "rule": {
+    "answers": [
+     {
+      "value": 55
+     }
+    ]
+   }
+  },
+  "bac4euuctk@1": {
+   "rev": "ed0bac5b90",
+   "status": "proposta",
+   "proposedFrom": "19",
+   "rule": {
+    "answers": [
+     {
+      "value": 19
+     }
+    ]
+   }
+  },
+  "bac5vph7z6@1": {
+   "rev": "922ef46699",
+   "status": "proposta",
+   "proposedFrom": "25 M",
+   "rule": {
+    "answers": [
+     {
+      "value": 25,
+      "unit": "M"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "M": 1
+     }
+    }
+   }
+  },
+  "bac67nseff@1": {
+   "rev": "c3d091912c",
+   "status": "proposta",
+   "proposedFrom": "11",
+   "rule": {
+    "answers": [
+     {
+      "value": 11
+     }
+    ]
+   }
+  },
+  "bacbwkeqpn@1": {
+   "rev": "14e7f596a0",
+   "status": "proposta",
+   "proposedFrom": "6",
+   "rule": {
+    "answers": [
+     {
+      "value": 6
+     }
+    ]
+   }
+  },
+  "baciunqpwb@1": {
+   "rev": "16ab34f379",
+   "status": "proposta",
+   "proposedFrom": "48",
+   "rule": {
+    "answers": [
+     {
+      "value": 48
+     }
+    ]
+   }
+  },
+  "bacuko77pf@1": {
+   "rev": "c47be16303",
+   "status": "proposta",
+   "proposedFrom": "5/12",
+   "rule": {
+    "answers": [
+     {
+      "value": "5/12"
+     }
+    ]
+   }
+  },
+  "bacy7bdkjb@1": {
+   "rev": "a97f2371d3",
+   "status": "proposta",
+   "proposedFrom": "3",
+   "rule": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   }
+  },
+  "bacyc4vvre@1": {
+   "rev": "c0ff7569a4",
+   "status": "proposta",
+   "proposedFrom": "5/13",
+   "rule": {
+    "answers": [
+     {
+      "value": "5/13"
+     }
+    ]
+   }
+  },
+  "bad4me7jqb@1": {
+   "rev": "51e6a319c4",
+   "status": "proposta",
+   "proposedFrom": "10",
+   "rule": {
+    "answers": [
+     {
+      "value": 10
+     }
+    ]
+   }
+  },
+  "baekb2xtjb@1": {
+   "rev": "4ef1a1f169",
+   "status": "proposta",
+   "proposedFrom": "4",
+   "rule": {
+    "answers": [
+     {
+      "value": 4
+     }
+    ]
+   }
+  },
+  "baelpkxbhy@1": {
+   "rev": "bf5896e355",
+   "status": "proposta",
+   "proposedFrom": "25,35",
+   "rule": {
+    "answers": [
+     {
+      "value": 25.35
+     }
+    ],
+    "tolerance": {
+     "abs": 0.005
+    }
+   }
+  },
+  "baerqlyplx@1": {
+   "rev": "76497c0538",
+   "status": "proposta",
+   "proposedFrom": "5",
+   "rule": {
+    "answers": [
+     {
+      "value": 5
+     }
+    ]
+   }
+  },
+  "baexkbz6nt@1": {
+   "rev": "d5db49247d",
+   "status": "proposta",
+   "proposedFrom": "9",
+   "rule": {
+    "answers": [
+     {
+      "value": 9
+     }
+    ]
+   }
+  },
+  "baf4ejtl3v@1": {
+   "rev": "46b9cfba72",
+   "status": "proposta",
+   "proposedFrom": "2",
+   "rule": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ]
+   }
+  },
+  "baf4vtidhx@1": {
+   "rev": "cc869c06b0",
+   "status": "proposta",
+   "proposedFrom": "20",
+   "rule": {
+    "answers": [
+     {
+      "value": 20
+     }
+    ]
+   }
+  },
+  "bafc4n3xuo@1": {
+   "rev": "5196c7da3a",
+   "status": "proposta",
+   "proposedFrom": "1/3",
+   "rule": {
+    "answers": [
+     {
+      "value": "1/3"
+     }
+    ]
+   }
+  },
+  "bafcnbi4ex@1": {
+   "rev": "2551165ae9",
+   "status": "proposta",
+   "proposedFrom": "27 KG",
+   "rule": {
+    "answers": [
+     {
+      "value": 27,
+      "unit": "KG"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "KG": 1
+     }
+    }
+   }
+  },
+  "bafeqsyzxr@1": {
+   "rev": "affd610984",
+   "status": "proposta",
+   "proposedFrom": "540 M",
+   "rule": {
+    "answers": [
+     {
+      "value": 540,
+      "unit": "M"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "M": 1
+     }
+    }
+   }
+  },
+  "bafgn3oufd@1": {
+   "rev": "432ac7520a",
+   "status": "proposta",
+   "proposedFrom": "84",
+   "rule": {
+    "answers": [
+     {
+      "value": 84
+     }
+    ]
+   }
+  },
+  "bafxurezqd@1": {
+   "rev": "a194bb85bc",
+   "status": "proposta",
+   "proposedFrom": "80",
+   "rule": {
+    "answers": [
+     {
+      "value": 80
+     }
+    ]
+   }
+  },
+  "bag2cnhecr@1": {
+   "rev": "3f2cf26b7e",
+   "status": "proposta",
+   "proposedFrom": "600",
+   "rule": {
+    "answers": [
+     {
+      "value": 600
+     }
+    ]
+   }
+  },
+  "bag4n7hzoo@1": {
+   "rev": "7c46990c53",
+   "status": "proposta",
+   "proposedFrom": "1,52 UA",
+   "rule": {
+    "answers": [
+     {
+      "value": 1.52,
+      "unit": "UA"
+     }
+    ],
+    "tolerance": {
+     "abs": 0.005
+    },
+    "units": {
+     "required": true,
+     "accepted": {
+      "UA": 1
+     }
+    }
+   }
+  },
+  "bagfi2pgxn@1": {
+   "rev": "724f09ce1c",
+   "status": "proposta",
+   "proposedFrom": "6",
+   "rule": {
+    "answers": [
+     {
+      "value": 6
+     }
+    ]
+   }
+  },
+  "baggifvbbo@1": {
+   "rev": "813725494c",
+   "status": "proposta",
+   "proposedFrom": "4 DIAS",
+   "rule": {
+    "answers": [
+     {
+      "value": 4,
+      "unit": "DIAS"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "DIAS": 1
+     }
+    }
+   }
+  },
+  "baghgj4ggz@1": {
+   "rev": "e4ac94220e",
+   "status": "proposta",
+   "proposedFrom": "50 CM",
+   "rule": {
+    "answers": [
+     {
+      "value": 50,
+      "unit": "CM"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM": 1
+     }
+    }
+   }
+  },
+  "bagipaqkqt@1": {
+   "rev": "8e6ac1fbaf",
+   "status": "proposta",
+   "proposedFrom": "17",
+   "rule": {
+    "answers": [
+     {
+      "value": 17
+     }
+    ]
+   }
+  },
+  "bagkw6ns27@1": {
+   "rev": "131ae6e4ed",
+   "status": "proposta",
+   "proposedFrom": "12 M",
+   "rule": {
+    "answers": [
+     {
+      "value": 12,
+      "unit": "M"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "M": 1
+     }
+    }
+   }
+  },
+  "baglkfembv@1": {
+   "rev": "19d93c288f",
+   "status": "proposta",
+   "proposedFrom": "3",
+   "rule": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   }
+  },
+  "bags2e2mbg@1": {
+   "rev": "10084b6aed",
+   "status": "proposta",
+   "proposedFrom": "2 KG",
+   "rule": {
+    "answers": [
+     {
+      "value": 2,
+      "unit": "KG"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "KG": 1
+     }
+    }
+   }
+  },
+  "baguzr72wc@1": {
+   "rev": "7cd522ba51",
+   "status": "proposta",
+   "proposedFrom": "300",
+   "rule": {
+    "answers": [
+     {
+      "value": 300
+     }
+    ]
+   }
+  },
+  "bah3mjfznq@1": {
+   "rev": "24826ad26e",
+   "status": "proposta",
+   "proposedFrom": "245",
+   "rule": {
+    "answers": [
+     {
+      "value": 245
+     }
+    ]
+   }
+  },
+  "bahgduqnl4@1": {
+   "rev": "9a1061714e",
+   "status": "proposta",
+   "proposedFrom": "1/3",
+   "rule": {
+    "answers": [
+     {
+      "value": "1/3"
+     }
+    ]
+   }
+  },
+  "bahkzoaz6m@1": {
+   "rev": "8c841b983f",
+   "status": "proposta",
+   "proposedFrom": "1",
+   "rule": {
+    "answers": [
+     {
+      "value": 1
+     }
+    ]
+   }
+  },
+  "bahxwktibi@1": {
+   "rev": "6dd6bb3fe4",
+   "status": "proposta",
+   "proposedFrom": "6400",
+   "rule": {
+    "answers": [
+     {
+      "value": 6400
+     }
+    ]
+   }
+  },
+  "bai2gsgogd@1": {
+   "rev": "1d6db429e0",
+   "status": "proposta",
+   "proposedFrom": "1400",
+   "rule": {
+    "answers": [
+     {
+      "value": 1400
+     }
+    ]
+   }
+  },
+  "baia2qvmml@1": {
+   "rev": "2346ba6e05",
+   "status": "proposta",
+   "proposedFrom": "2,5",
+   "rule": {
+    "answers": [
+     {
+      "value": 2.5
+     }
+    ],
+    "tolerance": {
+     "abs": 0.05
+    }
+   }
+  },
+  "baid6pun5l@1": {
+   "rev": "d697467582",
+   "status": "proposta",
+   "proposedFrom": "15",
+   "rule": {
+    "answers": [
+     {
+      "value": 15
+     }
+    ]
+   }
+  },
+  "baimtj3jco@1": {
+   "rev": "33acec83fb",
+   "status": "proposta",
+   "proposedFrom": "575",
+   "rule": {
+    "answers": [
+     {
+      "value": 575
+     }
+    ]
+   }
+  },
+  "bairrzoyvx@1": {
+   "rev": "acd4cbd2c4",
+   "status": "proposta",
+   "proposedFrom": "2",
+   "rule": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ]
+   }
+  },
+  "baiymqbwxj@1": {
+   "rev": "ef1a735f9c",
+   "status": "proposta",
+   "proposedFrom": "35",
+   "rule": {
+    "answers": [
+     {
+      "value": 35
+     }
+    ]
+   }
+  },
+  "baj6tytvrq@1": {
+   "rev": "7fd60a30f7",
+   "status": "proposta",
+   "proposedFrom": "5",
+   "rule": {
+    "answers": [
+     {
+      "value": 5
+     }
+    ]
+   }
+  },
+  "bajfl7x3ut@1": {
+   "rev": "8cc810ba74",
+   "status": "proposta",
+   "proposedFrom": "400 M",
+   "rule": {
+    "answers": [
+     {
+      "value": 400,
+      "unit": "M"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "M": 1
+     }
+    }
+   }
+  },
+  "bajg5vkmdw@1": {
+   "rev": "0694dbc94a",
+   "status": "proposta",
+   "proposedFrom": "1/2",
+   "rule": {
+    "answers": [
+     {
+      "value": "1/2"
+     }
+    ]
+   }
+  },
+  "bajgu3zixe@1": {
+   "rev": "3c2fe41f3a",
+   "status": "proposta",
+   "proposedFrom": "40",
+   "rule": {
+    "answers": [
+     {
+      "value": 40
+     }
+    ]
+   }
+  },
+  "bajwscsqhp@1": {
+   "rev": "e5cdc8023a",
+   "status": "proposta",
+   "proposedFrom": "20",
+   "rule": {
+    "answers": [
+     {
+      "value": 20
+     }
+    ]
+   }
+  },
+  "bajybuv2au@1": {
+   "rev": "09ec13e296",
+   "status": "proposta",
+   "proposedFrom": "7415",
+   "rule": {
+    "answers": [
+     {
+      "value": 7415
+     }
+    ]
+   }
+  },
+  "bak2t47qx6@1": {
+   "rev": "039577e887",
+   "status": "proposta",
+   "proposedFrom": "25 CM2",
+   "rule": {
+    "answers": [
+     {
+      "value": 25,
+      "unit": "CM2"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM2": 1
+     }
+    }
+   }
+  },
+  "bak43wus4q@1": {
+   "rev": "6536303358",
+   "status": "proposta",
+   "proposedFrom": "1/6",
+   "rule": {
+    "answers": [
+     {
+      "value": "1/6"
+     }
+    ]
+   }
+  },
+  "bakhnewxkx@1": {
+   "rev": "19341811be",
+   "status": "proposta",
+   "proposedFrom": "5",
+   "rule": {
+    "answers": [
+     {
+      "value": 5
+     }
+    ]
+   }
+  },
+  "bakyqibyfa@1": {
+   "rev": "f086bf8f6f",
+   "status": "proposta",
+   "proposedFrom": "35",
+   "rule": {
+    "answers": [
+     {
+      "value": 35
+     }
+    ]
+   }
+  },
+  "balj2zbvii@1": {
+   "rev": "d64edc65b5",
+   "status": "proposta",
+   "proposedFrom": "3",
+   "rule": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   }
+  },
+  "balpwbsfye@1": {
+   "rev": "e5abfb652c",
+   "status": "proposta",
+   "proposedFrom": "2",
+   "rule": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ]
+   }
+  },
+  "balqjfz6wx@1": {
+   "rev": "8426123b19",
+   "status": "proposta",
+   "proposedFrom": "14",
+   "rule": {
+    "answers": [
+     {
+      "value": 14
+     }
+    ]
+   }
+  },
+  "balv7rlqad@1": {
+   "rev": "81523c3f9e",
+   "status": "proposta",
+   "proposedFrom": "3",
+   "rule": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   }
+  },
+  "bam47e64sm@1": {
+   "rev": "cb629e670e",
+   "status": "proposta",
+   "proposedFrom": "100 CM2",
+   "rule": {
+    "answers": [
+     {
+      "value": 100,
+      "unit": "CM2"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM2": 1
+     }
+    }
+   }
+  },
+  "bam6fows5y@1": {
+   "rev": "2198b4f723",
+   "status": "proposta",
+   "proposedFrom": "4",
+   "rule": {
+    "answers": [
+     {
+      "value": 4
+     }
+    ]
+   }
+  },
+  "bamcuhgkmu@1": {
+   "rev": "852c95120b",
+   "status": "proposta",
+   "proposedFrom": "9000 CM3",
+   "rule": {
+    "answers": [
+     {
+      "value": 9000,
+      "unit": "CM3"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM3": 1
+     }
+    }
+   }
+  },
+  "bamedhfter@1": {
+   "rev": "a32d5f5815",
+   "status": "proposta",
+   "proposedFrom": "1/6",
+   "rule": {
+    "answers": [
+     {
+      "value": "1/6"
+     }
+    ]
+   }
+  },
+  "bamfblgpha@1": {
+   "rev": "abadda720f",
+   "status": "proposta",
+   "proposedFrom": "147",
+   "rule": {
+    "answers": [
+     {
+      "value": 147
+     }
+    ]
+   }
+  },
+  "bamglyjzza@1": {
+   "rev": "fc5597c9e0",
+   "status": "proposta",
+   "proposedFrom": "9",
+   "rule": {
+    "answers": [
+     {
+      "value": 9
+     }
+    ]
+   }
+  },
+  "bamhrklag7@1": {
+   "rev": "5e03594c4e",
+   "status": "proposta",
+   "proposedFrom": "36",
+   "rule": {
+    "answers": [
+     {
+      "value": 36
+     }
+    ]
+   }
+  },
+  "bamlwlc5pq@1": {
+   "rev": "30f3463097",
+   "status": "proposta",
+   "proposedFrom": "8",
+   "rule": {
+    "answers": [
+     {
+      "value": 8
+     }
+    ]
+   }
+  },
+  "bamv6iu265@1": {
+   "rev": "9ae9e01a6e",
+   "status": "proposta",
+   "proposedFrom": "28",
+   "rule": {
+    "answers": [
+     {
+      "value": 28
+     }
+    ]
+   }
+  },
+  "ban7pz7ybt@1": {
+   "rev": "1163fb96e8",
+   "status": "proposta",
+   "proposedFrom": "785",
+   "rule": {
+    "answers": [
+     {
+      "value": 785
+     }
+    ]
+   }
+  },
+  "bao7vslyuy@1": {
+   "rev": "15b7ff7ea3",
+   "status": "proposta",
+   "proposedFrom": "28",
+   "rule": {
+    "answers": [
+     {
+      "value": 28
+     }
+    ]
+   }
+  },
+  "baobkpqqzy@1": {
+   "rev": "6dce799af6",
+   "status": "proposta",
+   "proposedFrom": "3",
+   "rule": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   }
+  },
+  "bap5mx6gah@1": {
+   "rev": "0148cf55ae",
+   "status": "proposta",
+   "proposedFrom": "4",
+   "rule": {
+    "answers": [
+     {
+      "value": 4
+     }
+    ]
+   }
+  },
+  "bapn6o2ixn@1": {
+   "rev": "deba00882d",
+   "status": "proposta",
+   "proposedFrom": "94 CM",
+   "rule": {
+    "answers": [
+     {
+      "value": 94,
+      "unit": "CM"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM": 1
+     }
+    }
+   }
+  },
+  "bapo65aabj@1": {
+   "rev": "84fff26e71",
+   "status": "proposta",
+   "proposedFrom": "3",
+   "rule": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   }
+  },
+  "bapx2vzzi4@1": {
+   "rev": "e290c3ddee",
+   "status": "proposta",
+   "proposedFrom": "750",
+   "rule": {
+    "answers": [
+     {
+      "value": 750
+     }
+    ]
+   }
+  },
+  "baq4jhq4mf@1": {
+   "rev": "fb54f4604f",
+   "status": "proposta",
+   "proposedFrom": "3",
+   "rule": {
+    "answers": [
+     {
+      "value": 3
+     }
+    ]
+   }
+  },
+  "baqd3jsrzu@1": {
+   "rev": "687d682115",
+   "status": "proposta",
+   "proposedFrom": "2",
+   "rule": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ]
+   }
+  },
+  "baqiivrmng@1": {
+   "rev": "4ee8ac44b8",
+   "status": "proposta",
+   "proposedFrom": "114",
+   "rule": {
+    "answers": [
+     {
+      "value": 114
+     }
+    ]
+   }
+  },
+  "baqucpjrrg@1": {
+   "rev": "4fa7403467",
+   "status": "proposta",
+   "proposedFrom": "10",
+   "rule": {
+    "answers": [
+     {
+      "value": 10
+     }
+    ]
+   }
+  },
+  "bar5zjhpij@1": {
+   "rev": "a48ee89b45",
+   "status": "proposta",
+   "proposedFrom": "12 M2",
+   "rule": {
+    "answers": [
+     {
+      "value": 12,
+      "unit": "M2"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "M2": 1
+     }
+    }
+   }
+  },
+  "baregsfnig@1": {
+   "rev": "736b1b8f37",
+   "status": "proposta",
+   "proposedFrom": "1/11",
+   "rule": {
+    "answers": [
+     {
+      "value": "1/11"
+     }
+    ]
+   }
+  },
+  "barj5l6bqb@1": {
+   "rev": "b76edefb9d",
+   "status": "proposta",
+   "proposedFrom": "6",
+   "rule": {
+    "answers": [
+     {
+      "value": 6
+     }
+    ]
+   }
+  },
+  "barodwzguq@1": {
+   "rev": "93a091d18e",
+   "status": "proposta",
+   "proposedFrom": "-50",
+   "rule": {
+    "answers": [
+     {
+      "value": -50
+     }
+    ]
+   }
+  },
+  "bart363reb@1": {
+   "rev": "e5d07c5165",
+   "status": "proposta",
+   "proposedFrom": "6",
+   "rule": {
+    "answers": [
+     {
+      "value": 6
+     }
+    ]
+   }
+  },
+  "baruewd3fx@1": {
+   "rev": "e6811ca775",
+   "status": "proposta",
+   "proposedFrom": "116999",
+   "rule": {
+    "answers": [
+     {
+      "value": 116999
+     }
+    ]
+   }
+  },
+  "barwaect7h@1": {
+   "rev": "2d4ca3cce8",
+   "status": "proposta",
+   "proposedFrom": "12",
+   "rule": {
+    "answers": [
+     {
+      "value": 12
+     }
+    ]
+   }
+  },
+  "basbqwodlm@1": {
+   "rev": "635a683be2",
+   "status": "proposta",
+   "proposedFrom": "150",
+   "rule": {
+    "answers": [
+     {
+      "value": 150
+     }
+    ]
+   }
+  },
+  "basfckmipg@1": {
+   "rev": "bd88acf2a7",
+   "status": "proposta",
+   "proposedFrom": "28",
+   "rule": {
+    "answers": [
+     {
+      "value": 28
+     }
+    ]
+   }
+  },
+  "basgb33bxd@1": {
+   "rev": "2161ce5ed8",
+   "status": "proposta",
+   "proposedFrom": "30",
+   "rule": {
+    "answers": [
+     {
+      "value": 30
+     }
+    ]
+   }
+  },
+  "baslwbt7aa@1": {
+   "rev": "b6834e9d23",
+   "status": "proposta",
+   "proposedFrom": "35%",
+   "rule": {
+    "answers": [
+     {
+      "value": 35,
+      "unit": "%"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "%": 1
+     }
+    }
+   }
+  },
+  "basws26bdc@1": {
+   "rev": "7a5bcc8639",
+   "status": "proposta",
+   "proposedFrom": "47",
+   "rule": {
+    "answers": [
+     {
+      "value": 47
+     }
+    ]
+   }
+  },
+  "baszilic4g@1": {
+   "rev": "b2ecff49c7",
+   "status": "proposta",
+   "proposedFrom": "108",
+   "rule": {
+    "answers": [
+     {
+      "value": 108
+     }
+    ]
+   }
+  },
+  "bat5endrte@1": {
+   "rev": "8c81ea0565",
+   "status": "proposta",
+   "proposedFrom": "17",
+   "rule": {
+    "answers": [
+     {
+      "value": 17
+     }
+    ]
+   }
+  },
+  "batckvzxsd@1": {
+   "rev": "15fe4910ae",
+   "status": "proposta",
+   "proposedFrom": "28 CM2",
+   "rule": {
+    "answers": [
+     {
+      "value": 28,
+      "unit": "CM2"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM2": 1
+     }
+    }
+   }
+  },
+  "batczuzq4y@1": {
+   "rev": "371f9565b0",
+   "status": "proposta",
+   "proposedFrom": "5",
+   "rule": {
+    "answers": [
+     {
+      "value": 5
+     }
+    ]
+   }
+  },
+  "bateua57bc@1": {
+   "rev": "9d24b6088a",
+   "status": "proposta",
+   "proposedFrom": "15",
+   "rule": {
+    "answers": [
+     {
+      "value": 15
+     }
+    ]
+   }
+  },
+  "bathlc6suf@1": {
+   "rev": "bee9dcb36d",
+   "status": "proposta",
+   "proposedFrom": "17.5 DM3",
+   "rule": {
+    "answers": [
+     {
+      "value": 17.5,
+      "unit": "DM3"
+     }
+    ],
+    "tolerance": {
+     "abs": 0.05
+    },
+    "units": {
+     "required": true,
+     "accepted": {
+      "DM3": 1
+     }
+    }
+   }
+  },
+  "batpat6d4i@1": {
+   "rev": "8906a57f04",
+   "status": "proposta",
+   "proposedFrom": "2160 CM³",
+   "rule": {
+    "answers": [
+     {
+      "value": 2160,
+      "unit": "CM³"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "CM³": 1
+     }
+    }
+   }
+  },
+  "batqxlc62p@1": {
+   "rev": "7dc62cd897",
+   "status": "proposta",
+   "proposedFrom": "432",
+   "rule": {
+    "answers": [
+     {
+      "value": 432
+     }
+    ]
+   }
+  },
+  "batvofcas6@1": {
+   "rev": "3220924d6d",
+   "status": "proposta",
+   "proposedFrom": "1/3",
+   "rule": {
+    "answers": [
+     {
+      "value": "1/3"
+     }
+    ]
+   }
+  },
+  "batzhmo6qs@1": {
+   "rev": "0ee8a8ca48",
+   "status": "proposta",
+   "proposedFrom": "4 KG",
+   "rule": {
+    "answers": [
+     {
+      "value": 4,
+      "unit": "KG"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "KG": 1
+     }
+    }
+   }
+  },
+  "bau5qq5maa@1": {
+   "rev": "71f962aee1",
+   "status": "proposta",
+   "proposedFrom": "23",
+   "rule": {
+    "answers": [
+     {
+      "value": 23
+     }
+    ]
+   }
+  },
+  "baubj3pd4g@1": {
+   "rev": "1fc7bcabda",
+   "status": "proposta",
+   "proposedFrom": "20",
+   "rule": {
+    "answers": [
+     {
+      "value": 20
+     }
+    ]
+   }
+  },
+  "baudyek423@1": {
+   "rev": "7ab5aca27e",
+   "status": "proposta",
+   "proposedFrom": "5/6",
+   "rule": {
+    "answers": [
+     {
+      "value": "5/6"
+     }
+    ]
+   }
+  },
+  "bauhnacypa@1": {
+   "rev": "dab81d86f7",
+   "status": "proposta",
+   "proposedFrom": "16",
+   "rule": {
+    "answers": [
+     {
+      "value": 16
+     }
+    ]
+   }
+  },
+  "baul3bc3wv@1": {
+   "rev": "3cfc8dfedd",
+   "status": "proposta",
+   "proposedFrom": "2",
+   "rule": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ]
+   }
+  },
+  "baungotks2@1": {
+   "rev": "1b90af474b",
+   "status": "proposta",
+   "proposedFrom": "9",
+   "rule": {
+    "answers": [
+     {
+      "value": 9
+     }
+    ]
+   }
+  },
+  "bauoz552bx@1": {
+   "rev": "3573cb13d3",
+   "status": "proposta",
+   "proposedFrom": "0,15 KG",
+   "rule": {
+    "answers": [
+     {
+      "value": 0.15,
+      "unit": "KG"
+     }
+    ],
+    "tolerance": {
+     "abs": 0.005
+    },
+    "units": {
+     "required": true,
+     "accepted": {
+      "KG": 1
+     }
+    }
+   }
+  },
+  "bauyjftrng@1": {
+   "rev": "6320daa505",
+   "status": "proposta",
+   "proposedFrom": "20,41 M",
+   "rule": {
+    "answers": [
+     {
+      "value": 20.41,
+      "unit": "M"
+     }
+    ],
+    "tolerance": {
+     "abs": 0.005
+    },
+    "units": {
+     "required": true,
+     "accepted": {
+      "M": 1
+     }
+    }
+   }
+  },
+  "bav44z2dqp@1": {
+   "rev": "c8d3d9cf02",
+   "status": "proposta",
+   "proposedFrom": "2",
+   "rule": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ]
+   }
+  },
+  "bav4qayj3l@1": {
+   "rev": "bb4f0d08a8",
+   "status": "proposta",
+   "proposedFrom": "10000",
+   "rule": {
+    "answers": [
+     {
+      "value": 10000
+     }
+    ]
+   }
+  },
+  "bavc5oubgx@1": {
+   "rev": "b543ddd57a",
+   "status": "proposta",
+   "proposedFrom": "8",
+   "rule": {
+    "answers": [
+     {
+      "value": 8
+     }
+    ]
+   }
+  },
+  "bavcrha26z@1": {
+   "rev": "e478b49a72",
+   "status": "proposta",
+   "proposedFrom": "312",
+   "rule": {
+    "answers": [
+     {
+      "value": 312
+     }
+    ]
+   }
+  },
+  "bavg4nokeu@1": {
+   "rev": "6a97ab2956",
+   "status": "proposta",
+   "proposedFrom": "4",
+   "rule": {
+    "answers": [
+     {
+      "value": 4
+     }
+    ]
+   }
+  },
+  "bavgzcmnpv@1": {
+   "rev": "13c06cec3a",
+   "status": "proposta",
+   "proposedFrom": "100 M",
+   "rule": {
+    "answers": [
+     {
+      "value": 100,
+      "unit": "M"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "M": 1
+     }
+    }
+   }
+  },
+  "bavldgbtyd@1": {
+   "rev": "b39736f78d",
+   "status": "proposta",
+   "proposedFrom": "800",
+   "rule": {
+    "answers": [
+     {
+      "value": 800
+     }
+    ]
+   }
+  },
+  "bavt6w4ha3@1": {
+   "rev": "224998a138",
+   "status": "proposta",
+   "proposedFrom": "24",
+   "rule": {
+    "answers": [
+     {
+      "value": 24
+     }
+    ]
+   }
+  },
+  "bawkf7p4i7@1": {
+   "rev": "833a46b31b",
+   "status": "proposta",
+   "proposedFrom": "6",
+   "rule": {
+    "answers": [
+     {
+      "value": 6
+     }
+    ]
+   }
+  },
+  "bawkxnrf6e@1": {
+   "rev": "620cabb865",
+   "status": "proposta",
+   "proposedFrom": "2",
+   "rule": {
+    "answers": [
+     {
+      "value": 2
+     }
+    ]
+   }
+  },
+  "bawnh53hlw@1": {
+   "rev": "9da9bda0eb",
+   "status": "proposta",
+   "proposedFrom": "15",
+   "rule": {
+    "answers": [
+     {
+      "value": 15
+     }
+    ]
+   }
+  },
+  "bawojvh46n@1": {
+   "rev": "bd8c01f93c",
+   "status": "proposta",
+   "proposedFrom": "6 / 8",
+   "rule": {
+    "answers": [
+     {
+      "value": "6/8"
+     }
+    ]
+   }
+  },
+  "bawq4xvxs4@1": {
+   "rev": "0bfa6de3f9",
+   "status": "proposta",
+   "proposedFrom": "4",
+   "rule": {
+    "answers": [
+     {
+      "value": 4
+     }
+    ]
+   }
+  },
+  "bax3eptpsv@1": {
+   "rev": "01db52877a",
+   "status": "proposta",
+   "proposedFrom": "8",
+   "rule": {
+    "answers": [
+     {
+      "value": 8
+     }
+    ]
+   }
+  },
+  "bax5vlmgvu@1": {
+   "rev": "62dd97991a",
+   "status": "proposta",
+   "proposedFrom": "16",
+   "rule": {
+    "answers": [
+     {
+      "value": 16
+     }
+    ]
+   }
+  },
+  "baxaivvdbk@1": {
+   "rev": "ff0c621e11",
+   "status": "proposta",
+   "proposedFrom": "30",
+   "rule": {
+    "answers": [
+     {
+      "value": 30
+     }
+    ]
+   }
+  },
+  "baxeg56nxm@1": {
+   "rev": "978427d398",
+   "status": "proposta",
+   "proposedFrom": "6/5",
+   "rule": {
+    "answers": [
+     {
+      "value": "6/5"
+     }
+    ]
+   }
+  },
+  "baxeliplwc@1": {
+   "rev": "567f2fe2de",
+   "status": "proposta",
+   "proposedFrom": "12,4",
+   "rule": {
+    "answers": [
+     {
+      "value": 12.4
+     }
+    ],
+    "tolerance": {
+     "abs": 0.05
+    }
+   }
+  },
+  "baxvygh632@1": {
+   "rev": "d2b13e5cd5",
+   "status": "proposta",
+   "proposedFrom": "8",
+   "rule": {
+    "answers": [
+     {
+      "value": 8
+     }
+    ]
+   }
+  },
+  "bayfapyoql@1": {
+   "rev": "a69d6d8191",
+   "status": "proposta",
+   "proposedFrom": "90 M",
+   "rule": {
+    "answers": [
+     {
+      "value": 90,
+      "unit": "M"
+     }
+    ],
+    "units": {
+     "required": true,
+     "accepted": {
+      "M": 1
+     }
+    }
+   }
+  },
+  "bayyqckt7i@1": {
+   "rev": "af7bf3c18d",
+   "status": "proposta",
+   "proposedFrom": "25",
+   "rule": {
+    "answers": [
+     {
+      "value": 25
+     }
+    ]
+   }
+  },
+  "bazkfy7v4r@1": {
+   "rev": "27c72749f1",
+   "status": "proposta",
+   "proposedFrom": "100",
+   "rule": {
+    "answers": [
+     {
+      "value": 100
+     }
+    ]
+   }
+  },
+  "bazv4d7ty6@1": {
+   "rev": "f5728c24ea",
+   "status": "proposta",
+   "proposedFrom": "12",
+   "rule": {
+    "answers": [
+     {
+      "value": 12
+     }
+    ]
+   }
+  }
+ }
+}

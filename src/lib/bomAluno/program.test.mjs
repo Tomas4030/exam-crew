@@ -118,8 +118,9 @@ test("1b. mesmo URL, conteúdo diferente: volta a mapeamento_em_revisao, guarda 
     assert.equal(snap.source.sha256, before.source.sha256);
     // E continua a ser a que vai para a exportação até nova aprovação.
     const ap = await approvedPrograms(dir);
-    assert.equal(ap["623"].status, "treino_validado");
-    assert.equal(ap["623"].source.sha256, before.source.sha256);
+    assert.equal(ap["623"]["2027"].status, "treino_validado");
+    assert.equal(ap["623"]["2027"].fromSnapshot, true);
+    assert.equal(ap["623"]["2027"].source.sha256, before.source.sha256);
     // Texto antigo e novo conservados (conteúdo endereçado por sha).
     assert.ok(files27.filter((f) => f.startsWith("623.texto-")).length >= 2);
 
@@ -143,7 +144,8 @@ test("2. approvedPrograms só devolve registos validados", async () => {
     await writeJsonAtomic(path.join(dir, "programa", "2026", "300.json"), mk("300", "treino_validado", 2026));
     const ap = await approvedPrograms(dir);
     assert.deepEqual(Object.keys(ap).sort(), ["300", "400"]);
-    assert.equal(ap["300"].year, 2027, "o ano mais recente");
+    assert.deepEqual(Object.keys(ap["300"]).sort(), ["2026", "2027"], "todos os anos aprovados");
+    assert.equal(ap["300"]["2027"].fromSnapshot, false);
     assert.equal((await approvedPrograms(path.join(dir, "inexistente"))).constructor, Object);
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -153,9 +155,9 @@ test("2. approvedPrograms só devolve registos validados", async () => {
 test("semente: 623 e 715 de 2027 em revisão, sem temas; idempotente; primeira obtenção não muda o estado", async () => {
   const dir = await tmp();
   try {
-    const s = await seedPrograms(dir, "responsavel");
+    const s = await seedPrograms(dir, "responsavel", undefined, { year: 2027 });
     assert.deepEqual(s.created.sort(), ["2027/623", "2027/715"]);
-    assert.deepEqual((await seedPrograms(dir, "responsavel")).created, []);
+    assert.deepEqual((await seedPrograms(dir, "responsavel", undefined, { year: 2027 })).created, []);
     const r = await readProgram(dir, 2027, "715");
     assert.equal(r.status, "mapeamento_em_revisao");
     assert.deepEqual(r.eligibleTopics, []);
@@ -196,4 +198,37 @@ test("sem pedidos de rede: o transporte por omissão recusa hosts não permitido
   await assert.rejects(() => defaultFetcher("https://example.org/x.pdf"), /Origem não autorizada/);
   await assert.rejects(() => defaultFetcher("http://eduqa.pt/x.pdf"), /Só HTTPS/);
   await assert.rejects(() => access(path.join(process.cwd(), "data", "bom-aluno", "programa")), /ENOENT/);
+});
+
+test("programa genérico por ano: catalogPrograms tem 2026 e 2027 (instantâneo) e não 2028; semente 2029; rulesVersion muda com os temas", async () => {
+  const { catalogPrograms } = await import("./export.ts");
+  const { rulesVersionOf } = await import("./program.ts");
+  const dir = await tmp();
+  try {
+    const mk = (year, status, topics = ["t1"]) => ({ code: "623", year, subjectId: null, status, source: { url: "u", entity: "EduQA", fetchedAt: null, page: null, excerpt: "", sha256: "a".repeat(64), etag: null, lastModified: null }, eligibleTopics: topics, excludedTopics: [{ id: "x", reason: "r" }], structure: { notes: "" }, duration: null, tolerance: null, materials: [], approvedBy: "r", approvedAt: "2026-12-01T00:00:00.000Z", history: [] });
+    await writeJsonAtomic(path.join(dir, "programa", "2026", "623.json"), mk(2026, "simulacao_validada"));
+    // 2027: voltou a revisão, com instantâneo aprovado anterior
+    await writeJsonAtomic(path.join(dir, "programa", "2027", "623.json"), { ...mk(2027, "mapeamento_em_revisao", ["t1", "t2"]), approvedBy: null, approvedAt: null });
+    await writeJsonAtomic(path.join(dir, "programa", "2027", "623.aprovado-1.json"), mk(2027, "treino_validado"));
+    // 2028: só documento
+    await writeJsonAtomic(path.join(dir, "programa", "2028", "623.json"), mk(2028, "documento_encontrado"));
+    const cp = await catalogPrograms(dir);
+    assert.deepEqual(Object.keys(cp["623"].years).sort(), ["2026", "2027"]);
+    assert.equal(cp["623"].years["2026"].fromSnapshot, false);
+    assert.equal(cp["623"].years["2027"].fromSnapshot, true);
+    assert.equal(cp["623"].years["2027"].status, "treino_validado");
+    assert.deepEqual(cp["623"].years["2027"].excludedTopics, ["x"]);
+    assert.match(cp["623"].years["2027"].rulesVersion, /^[0-9a-f]{12}$/);
+    const base = mk(2027, "treino_validado");
+    assert.notEqual(rulesVersionOf(base), rulesVersionOf({ ...base, eligibleTopics: ["t1", "t2"] }));
+    assert.equal(rulesVersionOf(base), rulesVersionOf({ ...base, eligibleTopics: [...base.eligibleTopics] }));
+    // semente genérica (nada fixo em 2027)
+    const s = await seedPrograms(dir, "responsavel", undefined, { year: 2029, codes: ["623", "715", "702"] });
+    assert.deepEqual(s.created.sort(), ["2029/623", "2029/702", "2029/715"]);
+    const r = await readProgram(dir, 2029, "715");
+    assert.match(r.source.url, /2028\/11\/IP-EX-FQA715-2029\.pdf$/);
+    assert.equal(r.status, "mapeamento_em_revisao");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

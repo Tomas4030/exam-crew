@@ -165,10 +165,17 @@ function ba_tm_participant($t, $right)
     $t->ok($t->save($v, $a, 2, array('kind' => 'choice', 'sel' => array('A')), 2));
     $t->ok($t->save($v, $a, 3, array('kind' => 'paper'), 3));
     $t->ok($t->deliver($v, $a));
+    ba_tm_record($a); // idempotente: se a entrega já registou, não muda nada
     return $v;
 }
 
-ba_test('comunidade · estatísticas: escondidas com 49, visíveis com 50; sem autoavaliação; só primeira resposta; por rev', function ($t) {
+/** Regista a primeira resposta da tentativa entregue nos agregados de dificuldade (C11). */
+function ba_tm_record($attemptId)
+{
+    ba_stats_record_delivery(ba_row('SELECT * FROM ba_attempts WHERE id = ?', array($attemptId)), null);
+}
+
+ba_test('comunidade · estatísticas: escondidas com 49, visíveis com 50; sem autoavaliação; só primeira resposta por família', function ($t) {
     $first = null;
     for ($i = 0; $i < 49; $i++) {
         $v = ba_tm_participant($t, $i < 40);
@@ -184,6 +191,7 @@ ba_test('comunidade · estatísticas: escondidas com 49, visíveis com 50; sem a
     $s2 = $t->start($first, array(array('baFX0001')));
     $t->ok($t->save($first, $s2['attempt'], 1, array('kind' => 'choice', 'sel' => array('A')), 1));
     $t->ok($t->deliver($first, $s2['attempt']));
+    ba_tm_record($s2['attempt']);
     ba_eq($t->ok($t->get('stats', array('subject' => '12-matematica-a')))['items'], array(), 'repetir não passa de 49');
     // o 50.º
     ba_participant_50($t);
@@ -196,24 +204,23 @@ function ba_participant_50($t)
     ba_eq(count($s['items']), 2, 'só as duas automáticas; a autoavaliação 0008 nunca aparece');
     ba_eq($s['items'][0]['id'], 'baFX0001', 'ordem fixa por id, sem ranking');
     ba_eq($s['items'][1]['id'], 'baFX0002');
-    $a = $s['items'][0]['revs'][0];
-    ba_eq($a['rev'], '93fe3ab4a0');
+    $a = $s['items'][0];
     ba_eq($a['participants'], 50);
+    ba_eq($a['level'], 'facil', '40 de 50 = 0,8');
+    ba_eq($s['items'][1]['level'], 'muito_dificil');
     // área = (40 + 0) / 100 = 0.4 ; 0001: (40 + 10*0.4)/60 = 0.7333 ; 0002: (0 + 4)/60 = 0.0667
     ba_eq($a['rate'], 0.733, 'suavização (acertos + k·área)/(n + k)');
-    ba_eq($s['items'][1]['revs'][0]['rate'], 0.067);
+    ba_eq($s['items'][1]['rate'], 0.067);
     ba_eq($s['area']['participants'], 50);
     ba_eq($s['area']['rate'], 0.4);
     ba_assert(strpos(json_encode($s), 'baFX0008') === false, 'sem autoavaliação');
-    ba_assert(!isset($a['correct']) && !isset($a['owner']), 'sem contagens brutas nem donos');
-    // com versões de correção diferentes cada rev precisa da sua própria amostra
-    // (LIMIT dentro de IN (...) não é aceite pelo MariaDB: escolhem-se primeiro os ids)
+    ba_assert(!isset($a['correct']) && !isset($a['owner']) && !isset($a['revs']), 'sem contagens brutas, donos nem revs');
+    // a família junta todas as versões e revisões: mudar a rev corrigida não separa a amostra
     $first10 = array_column(ba_rows('SELECT id FROM ba_attempts ORDER BY id LIMIT 10'), 'id');
     ba_exec("UPDATE ba_attempt_items SET graded_rev = 'novarev001' WHERE item_id = 'baFX0001' AND attempt_id IN ('"
         . implode("','", $first10) . "')");
     $s = $t->ok($t->get('stats', array('subject' => '12-matematica-a')));
-    ba_eq(count($s['items']), 1, '0001 separada por rev (40 + 10) deixa de ter amostra');
-    ba_eq($s['items'][0]['id'], 'baFX0002');
+    ba_eq(count($s['items']), 2, 'por família, a rev não separa');
     $t->err($t->get('stats', array('subject' => 'inexistente')), 404, 'disciplina_inexistente');
     $t->err($t->get('stats', array()), 400, 'pedido_invalido');
 }
@@ -226,7 +233,7 @@ ba_test('comunidade · estatísticas: o mínimo é configurável e a autoavalia�
     ba_eq(count($s['items']), 2);
     ba_assert(strpos(json_encode($s), 'baFX0008') === false, 'autoavaliação excluída');
     ba_eq($s['min'], 3);
-}, array('config' => array('community_min' => 3)));
+}, array('config' => array('community_min' => 3, 'stats_min_participants' => 3)));
 
 ba_test('comunidade · inscrição: desligada por omissão; ligada só com parâmetros fixos + disciplina + origem', function ($t) {
     $r = $t->ok($t->get('signup', array('origin' => 'resultado')));

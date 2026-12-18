@@ -9,6 +9,8 @@
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { renameWithRetry } from "../storage";
+import crypto from "node:crypto";
+import { stableStringify, validateSimulation, type SimStructure } from "./simulation";
 
 export const PROGRAM_STATUSES = ["documento_encontrado", "mapeamento_em_revisao", "treino_validado", "simulacao_validada"] as const;
 export type ProgramStatus = (typeof PROGRAM_STATUSES)[number];
@@ -63,6 +65,8 @@ export interface ProgramRecord {
   eligibleTopics: string[];
   excludedTopics: { id: string; reason: string }[];
   structure: { alternatives?: unknown[]; bestOf?: Record<string, unknown>; notes: string };
+  /** Estrutura oficial da simulação (C10); `structure` fica só como notas. */
+  simulation?: SimStructure | null;
   duration: string | number | null;
   tolerance: string | number | null;
   materials: string[];
@@ -191,28 +195,40 @@ export async function snapshotApproved(dataDir: string, record: ProgramRecord): 
 
 export const isValidated = (s: ProgramStatus) => s === "treino_validado" || s === "simulacao_validada";
 
+/** Programa aprovado de um ano: o registo corrente validado, ou o último instantâneo aprovado (`fromSnapshot`). */
+export type ApprovedProgram = ProgramRecord & { fromSnapshot: boolean };
+
 /**
- * Programas aprovados para a exportação (`programa.json`): { [codigo]: registo }.
- * Por código, o ano mais recente com versão aprovada. Se o registo corrente voltou a revisão por uma alteração
- * do documento, vale a última versão aprovada guardada (a regra anterior continua em vigor até nova aprovação).
- * Registos sem qualquer aprovação nunca entram.
+ * Programas aprovados para a exportação (`programa.json`, C9): { [codigo]: { [ano]: registo } }. Entram TODOS os anos
+ * com versão aprovada. Se o registo corrente voltou a revisão por uma alteração do documento, vale a última versão
+ * aprovada guardada (a regra anterior continua em vigor até nova aprovação). Registos sem aprovação nunca entram.
  */
-export async function approvedPrograms(dataDir: string): Promise<Record<string, ProgramRecord>> {
-  const best: Record<string, ProgramRecord> = {};
+export async function approvedPrograms(dataDir: string): Promise<Record<string, Record<string, ApprovedProgram>>> {
+  const out: Record<string, Record<string, ApprovedProgram>> = {};
   for (const rec of await listPrograms(dataDir)) {
-    let chosen: ProgramRecord | null = null;
-    if (isValidated(rec.status)) chosen = rec;
+    let chosen: ApprovedProgram | null = null;
+    if (isValidated(rec.status)) chosen = { ...rec, fromSnapshot: false };
     else {
       const snaps = await listApprovedSnapshots(dataDir, rec.year, rec.code);
       const last = snaps.at(-1);
       if (last) {
         const snap = await readJson<ProgramRecord | null>(last.file, null);
-        if (snap && isValidated(snap.status)) chosen = snap;
+        if (snap && isValidated(snap.status)) chosen = { ...snap, fromSnapshot: true };
       }
     }
-    if (chosen && (!best[chosen.code] || chosen.year > best[chosen.code].year)) best[chosen.code] = chosen;
+    if (chosen) (out[chosen.code] ||= {})[String(chosen.year)] = chosen;
   }
-  return best;
+  return out;
+}
+
+/** Versão das regras (sha1, 12 caracteres) de temas elegíveis, excluídos e estrutura da simulação. */
+export function rulesVersionOf(r: Pick<ProgramRecord, "eligibleTopics" | "excludedTopics"> & { simulation?: SimStructure | null }): string {
+  const body = stableStringify({
+    e: [...r.eligibleTopics].sort(),
+    x: r.excludedTopics.map((t) => t.id).sort(),
+    s: r.simulation ?? null,
+  });
+  return crypto.createHash("sha1").update(body).digest("hex").slice(0, 12);
 }
 
 /* ------------------------------------------------------------------ diff */
@@ -408,6 +424,7 @@ export interface TransitionInput {
   eligibleTopics?: string[];
   excludedTopics?: { id: string; reason: string }[];
   structure?: ProgramRecord["structure"];
+  simulation?: SimStructure | null;
   duration?: string | number | null;
   tolerance?: string | number | null;
   materials?: string[];
@@ -436,6 +453,7 @@ export function transitionProgram(dataDir: string, year: number, code: string, i
     if (input.eligibleTopics) next.eligibleTopics = [...new Set(input.eligibleTopics.map(String))];
     if (input.excludedTopics) next.excludedTopics = input.excludedTopics.map((t) => ({ id: String(t.id), reason: String(t.reason) }));
     if (input.structure) next.structure = input.structure;
+    if (input.simulation !== undefined) next.simulation = input.simulation;
     if (input.duration !== undefined) next.duration = input.duration;
     if (input.tolerance !== undefined) next.tolerance = input.tolerance;
     if (input.materials) next.materials = input.materials.map(String);
@@ -446,8 +464,11 @@ export function transitionProgram(dataDir: string, year: number, code: string, i
       next.approvedBy = by;
       next.approvedAt = at;
     }
-    if (input.to === "simulacao_validada" && (next.duration == null || String(next.structure.notes || "").trim() === "")) {
-      throw new Error("Simulação: indica a duração e as notas de estrutura antes de validar.");
+    if (input.to === "simulacao_validada") {
+      const v = validateSimulation(next.simulation, next.eligibleTopics);
+      if (!v.ok) throw new Error(`Simulação: a estrutura oficial não é válida. ${v.errors.slice(0, 5).join(" ")}`);
+      if (next.duration == null) next.duration = next.simulation!.durationMin;
+      if (next.tolerance == null) next.tolerance = next.simulation!.toleranceMin;
     }
     if (reopen) await snapshotApproved(dataDir, prev);
     if (reopen) {
@@ -475,6 +496,7 @@ export function saveMapping(dataDir: string, year: number, code: string, input: 
     if (input.eligibleTopics) next.eligibleTopics = [...new Set(input.eligibleTopics.map(String))];
     if (input.excludedTopics) next.excludedTopics = input.excludedTopics.map((t) => ({ id: String(t.id), reason: String(t.reason) }));
     if (input.structure) next.structure = input.structure;
+    if (input.simulation !== undefined) next.simulation = input.simulation;
     if (input.duration !== undefined) next.duration = input.duration;
     if (input.tolerance !== undefined) next.tolerance = input.tolerance;
     if (input.materials) next.materials = input.materials.map(String);
@@ -487,32 +509,35 @@ export function saveMapping(dataDir: string, year: number, code: string, input: 
 /* ------------------------------------------------------------------ seed */
 
 /**
- * Semente (ação explícita do responsável, nunca automática): cria 623 e 715 de 2027 em `mapeamento_em_revisao`,
+ * Semente (ação explícita do responsável, nunca automática): cria os códigos pedidos (omissão 623 e 715) do ano indicado em `mapeamento_em_revisao`,
  * com as URLs e os factos da especificação V7 §4 e `eligibleTopics` vazio (o mapeamento é decisão humana).
  * Não inventa percentagens nem domínios. Não sobrescreve registos existentes.
  */
-export function seedPrograms(dataDir: string, by: string, now: Clock = systemClock): Promise<{ created: string[]; skipped: string[] }> {
+export function seedPrograms(dataDir: string, by: string, now: Clock = systemClock, opt: { year?: number; codes?: string[] } = {}): Promise<{ created: string[]; skipped: string[] }> {
   return withLock(lockKey(dataDir), async () => {
     const at = now().toISOString();
+    const year = opt.year ?? now().getFullYear() + (now().getMonth() >= 7 ? 1 : 0);
+    if (!Number.isInteger(year) || year < 2000 || year > 2999) throw new Error("Ano inválido.");
+    const wanted = new Set((opt.codes?.length ? opt.codes : ["623", "715"]).map((c) => assertSafeId(String(c), "Código")));
     const seeds: (Pick<ProgramRecord, "code" | "year" | "subjectId" | "structure" | "materials"> & { url: string; excerpt: string })[] = [
       {
         code: "623",
-        year: 2027,
+        year,
         subjectId: null,
-        url: "https://eduqa.pt/wp-content/uploads/2026/11/IP-EX-HistA623-2027.pdf",
-        excerpt: "História A (623), 2027: um domínio do 10.º ano, dois do 11.º e três do 12.º (fonte: especificação V7, secção «Atualização anual»).",
+        url: `https://eduqa.pt/wp-content/uploads/${year - 1}/11/IP-EX-HistA623-${year}.pdf`,
+        excerpt: year === 2027 ? `História A (623), 2027: um domínio do 10.º ano, dois do 11.º e três do 12.º (fonte: especificação V7, secção «Atualização anual»).` : `História A (623), ${year}: por mapear a partir da Informação-Prova.`,
         structure: {
-          notes:
-            "Um domínio do 10.º, dois do 11.º e três do 12.º. Abrangem Europa medieval, Europa dos séculos XVII e XVIII, liberalismo, primeira metade do século XX, período da Segunda Guerra até ao início dos anos 80 e mundo contemporâneo. Usar a tabela integral do documento para mapear. Em 2026 a seleção era diferente (https://iave.pt/wp-content/uploads/2025/11/IP-EX-HistA623-2026.pdf).",
+          notes: year !== 2027 ? "Usar a tabela integral do documento para mapear os domínios." :
+            "Um domínio do 10.º, dois do 11.º e três do 12.º. Abrangem Europa medieval, Europa dos séculos XVII e XVIII, liberalismo, primeira metade do século XX, período da Segunda Guerra até ao início dos anos 80 e mundo contemporâneo. Usar a tabela integral do documento para mapear.",
         },
         materials: [],
       },
       {
         code: "715",
-        year: 2027,
+        year,
         subjectId: null,
-        url: "https://eduqa.pt/wp-content/uploads/2026/11/IP-EX-FQA715-2027.pdf",
-        excerpt: "Física e Química A (715), 2027: equilíbrio entre Física e Química e entre 10.º e 11.º; dimensão experimental (fonte: especificação V7).",
+        url: `https://eduqa.pt/wp-content/uploads/${year - 1}/11/IP-EX-FQA715-${year}.pdf`,
+        excerpt: year === 2027 ? `Física e Química A (715), 2027: equilíbrio entre Física e Química e entre 10.º e 11.º; dimensão experimental (fonte: especificação V7).` : `Física e Química A (715), ${year}: por mapear a partir da Informação-Prova.`,
         structure: {
           notes:
             "Equilíbrio entre Física e Química e entre 10.º e 11.º ano. Inclui dimensão experimental. Não impor percentagens oficiais inexistentes: só as que o documento indicar.",
@@ -522,7 +547,13 @@ export function seedPrograms(dataDir: string, by: string, now: Clock = systemClo
     ];
     const created: string[] = [];
     const skipped: string[] = [];
-    for (const s of seeds) {
+    // Códigos sem modelo conhecido: registo vazio, para o responsável preencher (nada fixo num ano).
+    for (const c of wanted) {
+      if (!seeds.some((x) => x.code === c)) {
+        seeds.push({ code: c, year, subjectId: null, url: "", excerpt: `Prova ${c}, ${year}: por preencher (documento ainda não encontrado).`, structure: { notes: "" }, materials: [] });
+      }
+    }
+    for (const s of seeds.filter((x) => wanted.has(x.code))) {
       const file = programFile(dataDir, s.year, s.code);
       if (await readJson<ProgramRecord | null>(file, null)) {
         skipped.push(`${s.year}/${s.code}`);

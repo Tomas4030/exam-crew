@@ -32,6 +32,66 @@
   function jset(k, v) { store(k, JSON.stringify(v)); }
   function noop() {}
 
+  /* ---------- texto guardado no navegador: por dono e com prazo (C13-C) ----------
+     Chaves: ba1:<dono>:att:<id>, ba1:<dono>:active, ba1:<dono>:log. Dono = «u<id da conta>» com sessão iniciada, senão
+     «v<12 primeiros caracteres do visitante>». Cada registo de tentativa tem savedAt/expiresAt: 90 dias depois da última
+     alteração (o registo local apaga-se à entrega; um rascunho não entregue nunca passa dos 90 dias). */
+  var LOCAL_TTL = 90 * 86400;
+  var OWNER = "x", VOWNER = "x";
+  function nowLocal() { return Math.floor(Date.now() / 1000); }
+  function visitorOwner() { return "v" + String(token || "").slice(0, 12); }
+  function setOwner(me) {
+    VOWNER = visitorOwner();
+    OWNER = me && me.user && me.user.id ? "u" + String(me.user.id) : VOWNER;
+  }
+  function OK(name, owner) { return (owner || OWNER) + ":" + name; }
+  function isExpired(rec) { return !!rec && typeof rec.expiresAt === "number" && rec.expiresAt <= nowLocal(); }
+  /** Registo local de uma tentativa; se expirou (ou não tem prazo válido) apaga-o e devolve null. */
+  function readAtt(id) {
+    var r = jget(OK("att:" + id));
+    if (!r || typeof r !== "object") return null;
+    if (isExpired(r)) { store(OK("att:" + id), null); return null; }
+    return r;
+  }
+  function getActive() {
+    var a = jget(OK("active"));
+    if (!a || !a.id) return null;
+    if (!readAtt(a.id)) { store(OK("active"), null); return null; }
+    return a;
+  }
+  function eachLocalKey(fn) {
+    var keys = [];
+    try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch (e) { /* sem acesso */ }
+    Object.keys(mem).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+    keys.forEach(function (k) { if (k && k.indexOf(PFX) === 0) fn(k.slice(PFX.length)); });
+  }
+  /** Chaves antigas (ba1:att:…, ba1:active, ba1:log) passam para o dono-visitante deste dispositivo. */
+  function migrateLegacy() {
+    eachLocalKey(function (k) {
+      if (!/^(att:|active$|log$)/.test(k)) return;
+      var v = store(k);
+      if (v !== null && store(OK(k, VOWNER)) === null) {
+        if (/^att:/.test(k)) { try { var o = JSON.parse(v); if (o && typeof o === "object" && typeof o.expiresAt !== "number") { o.savedAt = nowLocal(); o.expiresAt = o.savedAt + LOCAL_TTL; v = JSON.stringify(o); } } catch (e) { /* mantém */ } }
+        store(OK(k, VOWNER), v);
+      }
+      store(k, null);
+    });
+  }
+  /** Apaga os registos locais expirados (de qualquer dono) e os que não se leem. Corre no arranque. */
+  function sweepExpired() {
+    eachLocalKey(function (k) {
+      var m = /^[uvx][^:]*:att:/.exec(k);
+      if (!m) return;
+      var r = null;
+      try { r = JSON.parse(store(k)); } catch (e) { r = null; }
+      if (!r || typeof r !== "object" || isExpired(r)) store(k, null);
+    });
+  }
+  /** Apaga TODO o texto local de um dono (terminar sessão da conta). */
+  function wipeOwner(owner) {
+    eachLocalKey(function (k) { if (k.indexOf(owner + ":") === 0) store(k, null); });
+  }
+
   function add(e, c) {
     if (c === null || c === undefined || c === false) return;
     if (Array.isArray(c)) { c.forEach(function (x) { add(e, x); }); return; }
@@ -238,10 +298,12 @@
       return S.subjects;
     }).catch(function (e) { if (e && e.network) throw e; S.subjects = []; return S.subjects; });
   }
-  function loadOptions(sid) {
-    if (S.opts[sid]) return Promise.resolve(S.opts[sid]);
-    return api("options", { query: { subject: sid } }).then(function (r) {
-      S.opts[sid] = r;
+  /** Opções da disciplina; com «year» devolve também o programa desse ano (a omissão é o ano do exame). */
+  function loadOptions(sid, year) {
+    var ck = year ? sid + "|" + year : sid;
+    if (S.opts[ck]) return Promise.resolve(S.opts[ck]);
+    return api("options", { query: { subject: sid, year: year || null } }).then(function (r) {
+      S.opts[ck] = r;
       if (r.subject && typeof r.subject === "object" && r.subject.name) S.names[sid] = r.subject.name;
       return r;
     });
@@ -256,7 +318,7 @@
     setView(loading());
     loadSubjects().then(function (list) {
       if (tok !== routeTok) return;
-      var act = jget("active");
+      var act = getActive();
       var box = h("section", { class: "ba-panel" },
         h("h2", null, "Treino de exames nacionais"),
         h("p", { class: "ex-muted" }, "Escolhe a disciplina, carrega em «Começar» e treina com perguntas de exames anteriores. Corriges no fim, depois de entregar. Não precisas de conta."));
@@ -279,13 +341,19 @@
     }).catch(function (e) { if (tok === routeTok) errorView(e, function () { viewHome(tok); }); });
   }
 
-  function hasProgram(O) {
-    var pr = O && O.program;
-    if (!pr) return false;
-    if (typeof pr === "object" && (pr.available === false || !Object.keys(pr).length)) return false;
-    return true;
+  /** Programa validado do ano do exame (options.program.current) ou null. */
+  function currentProgram(O) { var pr = O && O.program; return pr && pr.current && pr.current.year ? pr.current : null; }
+  function programYears(O) {
+    var pr = O && O.program, ys = [];
+    if (pr && pr.current && pr.current.year) ys.push({ year: pr.current.year, archive: false, prog: pr.current });
+    if (pr && Array.isArray(pr.archive)) pr.archive.forEach(function (a) { if (a && a.year) ys.push({ year: a.year, archive: true, prog: a }); });
+    return ys;
   }
+  var LEVELS = [["facil", "Fácil"], ["intermedia", "Intermédia"], ["dificil", "Difícil"], ["muito_dificil", "Muito difícil"]];
+  function levelName(l) { var n = l; LEVELS.forEach(function (x) { if (x[0] === l) n = x[1]; }); return n; }
+  function progLabel(p) { return "Programa de " + p.year + (p.archive ? " (arquivo)" : ""); }
   function modeFor(req) {
+    if (req.source === "dificeis") return "treino";
     if (req.source === "prova") return "prova";
     if (req.source === "erros" || req.source === "revisoes") return "erros";
     if (req.source === "novas") return "novas";
@@ -332,13 +400,19 @@
     var topics = Array.isArray(O.topics) ? O.topics : [];
     var papers = Array.isArray(O.papers) ? O.papers : [];
     var mine = O.mine || {};
-    var prog = hasProgram(O);
+    var cur = currentProgram(O), pyears = programYears(O);
+    var examYear = O.program && O.program.examYear;
+    var prog = !!cur;
+    var OO = O; // opções do ano de programa escolhido (contagens, notas, simulação)
     var req0 = (R && R.request) || {};
-    var F = { scope: req0.scope || (prog ? "programa" : "livre"), fmt: req0.fmt || "ambos", n: Number(req0.n) || 10, source: req0.source || "misto", topics: {}, paper: req0.paper || "", other: false };
+    var F = { scope: req0.scope === "programa" && !prog ? "livre" : (req0.scope || (prog ? "programa" : "livre")), year: req0.year || (cur ? cur.year : null),
+      fmt: req0.fmt || "ambos", n: Number(req0.n) || 10, source: req0.source || "misto", topics: {}, paper: req0.paper || "", other: false, levels: {} };
+    if (F.scope === "programa" && !F.year) F.scope = "livre";
     (req0.topics || []).forEach(function (t) { F.topics[t] = true; });
-    var quick = Object.assign({ subject: sid, scope: F.scope, topics: [], fmt: "ambos", source: "misto", n: 10 }, req0, { subject: sid });
+    function withYear(r) { var o = Object.assign({}, r); if (o.scope === "programa") o.year = o.year || F.year; else delete o.year; return o; }
+    var quick = withYear(Object.assign({ subject: sid, scope: F.scope, topics: [], fmt: "ambos", source: "misto", n: 10 }, req0, { subject: sid, scope: F.scope }));
     var quickLabel = "Começar treino de " + quick.n + " " + pl(quick.n, "pergunta", "perguntas");
-    var quickWhy = (R && R.reason) || "Treino misto com perguntas variadas" + (prog ? " do programa deste ano." : ".");
+    var quickWhy = (R && R.reason) || "Treino misto com perguntas variadas" + (F.scope === "programa" ? " do programa de " + F.year + "." : ".");
     var tCard = null, pCard = null;
     if (p.p) {
       pCard = paperFor(O, p.p, sid);
@@ -362,7 +436,7 @@
     var msg = h("div", { class: "ba-msg", role: "alert", "aria-live": "assertive" });
     var shortHost = h("div", { class: "ba-shorthost" });
     var ctx = { msg: msg, shortHost: shortHost, sid: sid };
-    var act = jget("active");
+    var act = getActive();
 
     var quickBtn = h("button", { type: "button", class: "ex-btn ba-big", onclick: function () { begin(quick, quickBtn, ctx); } }, quickLabel);
     var box = h("section", { class: "ba-panel ba-start" },
@@ -385,9 +459,16 @@
     var paperSel = h("select", { class: "ba-select", "aria-label": "Prova" });
     var paperRow = h("div", { class: "ba-paper" }, paperSel);
     var topicBlock = h("fieldset", { class: "ba-fs" }, h("legend", null, "Temas"));
+    var scopeNote = h("p", { class: "ex-muted ba-sm ba-scopenote", "aria-live": "polite" });
+    var diffNote = h("p", { class: "ex-muted ba-sm ba-diffnote", "aria-live": "polite" });
+    var diffBlock = h("fieldset", { class: "ba-fs ba-diff" }, h("legend", null, "Dificuldade (segundo os outros alunos)"));
+    var diffBoxes = {}, diffCounts = {};
+    var hardInput = null, hardCount = null;
+    var simHost = h("div", { class: "ba-fs ba-simhost" });
     var fmtBlock, nBlock;
 
     function selectedTopics() { return Object.keys(F.topics).filter(function (k) { return F.topics[k]; }); }
+    function selectedLevels() { return LEVELS.map(function (x) { return x[0]; }).filter(function (l) { return F.levels[l]; }); }
     function available() {
       if (!topics.length) return null;
       var sel = selectedTopics(), tot = 0;
@@ -395,10 +476,38 @@
       return tot;
     }
     function maxN() { var a = available(); return Math.max(1, Math.min(120, a === null ? 120 : a)); }
+    function diffInfo() {
+      var d = (OO && OO.difficulty) || O.difficulty || null;
+      if (!d) return { available: false, min: 50, levels: {}, unclassified: 0 };
+      return F.scope === "programa" && d.program ? d.program : d;
+    }
+    function refreshScope() {
+      var mp = F.scope === "programa" && OO.program ? Number(OO.program.mixedPending) || 0 : 0;
+      scopeNote.textContent = mp > 0 ? (mp === 1 ? "1 pergunta fica de fora por misturar temas do programa de " + F.year + " com temas que não são desse programa."
+        : mp + " perguntas ficam de fora por misturarem temas do programa de " + F.year + " com temas que não são desse programa.") + " Entram quando os temas forem revistos." : "";
+    }
+    function refreshDiff() {
+      var d = diffInfo(), on = !!d.available, lv = d.levels || {};
+      LEVELS.forEach(function (x) {
+        var n = Number(lv[x[0]]) || 0, cb = diffBoxes[x[0]];
+        diffCounts[x[0]].textContent = "(" + n + ")";
+        cb.disabled = !on || n < 1;
+        if (cb.disabled) { cb.checked = false; F.levels[x[0]] = false; }
+        cb.parentNode.classList.toggle("is-off", cb.disabled);
+      });
+      var hard = (Number(lv.dificil) || 0) + (Number(lv.muito_dificil) || 0);
+      hardCount.textContent = "(" + hard + ")";
+      hardInput.disabled = !on || hard < 1;
+      hardInput.parentNode.classList.toggle("is-off", hardInput.disabled);
+      if (hardInput.disabled && F.source === "dificeis") { F.source = "misto"; var mi = $("input[name=ba-src][value=misto]", srcBlock); if (mi) mi.checked = true; }
+      diffNote.textContent = on ? "Só entram as perguntas com pelo menos " + d.min + " alunos; " + (Number(d.unclassified) || 0) + " ainda não têm nível."
+        : "Ainda sem dados suficientes (mínimo " + (d.min || 50) + " alunos).";
+    }
     function refresh() {
       var isProva = F.source === "prova";
       topicBlock.hidden = isProva || !topics.length;
       fmtBlock.hidden = isProva; nBlock.hidden = isProva; paperRow.hidden = !isProva;
+      diffBlock.hidden = isProva;
       var a = available();
       availEl.textContent = !isProva && a !== null ? a + " " + pl(a, "pergunta disponível", "perguntas disponíveis") + " com estas escolhas." : "";
       $$("button", nPills).forEach(function (b) { b.setAttribute("aria-pressed", String(!F.other && Number(b.getAttribute("data-n")) === F.n)); });
@@ -409,12 +518,27 @@
         var t = null; topics.forEach(function (x) { if (x.id === el.getAttribute("data-tcount")) t = x; });
         el.textContent = "(" + topicCount(t, F.fmt) + ")";
       });
+      refreshScope(); refreshDiff(); refreshSim();
+    }
+    /** Mudou o ano de programa: pede as opções desse ano (notas e estatísticas dependem do programa). */
+    function onScope() {
+      if (F.scope !== "programa") { OO = O; refresh(); return; }
+      if (cur && F.year === cur.year) { OO = O; refresh(); return; }
+      loadOptions(sid, F.year).then(function (r) { OO = r; refresh(); }).catch(function () { OO = O; refresh(); });
     }
 
-    // Âmbito
-    body.appendChild(h("fieldset", { class: "ba-fs" }, h("legend", null, "O que queres treinar"),
-      radio("ba-scope", "programa", "Preparação anual (matéria do programa deste ano)", F.scope === "programa", !prog, function () { F.scope = "programa"; }, prog ? "" : "(sem programa aprovado)"),
-      radio("ba-scope", "livre", "Estudo livre (toda a matéria desta disciplina)", F.scope !== "programa", false, function () { F.scope = "livre"; })));
+    // Âmbito: sempre com o ano visível
+    var scopeBlock = h("fieldset", { class: "ba-fs ba-scope" }, h("legend", null, "O que queres treinar"));
+    pyears.forEach(function (py) {
+      scopeBlock.appendChild(radio("ba-scope", "programa:" + py.year,
+        py.archive ? "Programa de " + py.year + " (arquivo)" : "Programa do exame de " + py.year,
+        F.scope === "programa" && F.year === py.year, false, function () { F.scope = "programa"; F.year = py.year; onScope(); },
+        py.archive ? "(matéria de um programa de arquivo)" : "(matéria do programa em vigor)"));
+    });
+    if (!prog) scopeBlock.appendChild(h("p", { class: "ex-note ba-sm" }, "Ainda não há programa validado para o exame de " + (examYear || "este ano") + "." + (pyears.length ? " Podes treinar com um programa de arquivo ou em estudo livre." : " Usa o estudo livre.")));
+    scopeBlock.appendChild(radio("ba-scope", "livre", "Estudo livre (toda a matéria desta disciplina)", F.scope !== "programa", false, function () { F.scope = "livre"; onScope(); }));
+    scopeBlock.appendChild(scopeNote);
+    body.appendChild(scopeBlock);
     // Formato
     fmtBlock = h("fieldset", { class: "ba-fs" }, h("legend", null, "Tipo de perguntas"),
       radio("ba-fmt", "escolha", "Escolha múltipla", F.fmt === "escolha", false, function () { F.fmt = "escolha"; refresh(); }),
@@ -450,6 +574,14 @@
       topicBlock.appendChild(h("button", { type: "button", class: "ex-btn-light ba-sm", onclick: function () { F.topics = {}; $$("input[type=checkbox]", topicHost).forEach(function (c) { c.checked = false; }); refresh(); } }, "Limpar temas"));
       body.appendChild(topicBlock);
     }
+    // Dificuldade (quatro níveis; só ativa com estatísticas suficientes)
+    LEVELS.forEach(function (x) {
+      var cb = h("input", { type: "checkbox", value: x[0], disabled: true, onchange: function () { F.levels[x[0]] = cb.checked; } });
+      diffBoxes[x[0]] = cb; diffCounts[x[0]] = h("small", { class: "ex-muted" }, "");
+      diffBlock.appendChild(h("label", { class: "ba-check is-off" }, cb, h("span", null, x[1] + " ", diffCounts[x[0]])));
+    });
+    diffBlock.appendChild(diffNote);
+    body.appendChild(diffBlock);
     // Fonte
     var srcBlock = h("fieldset", { class: "ba-fs" }, h("legend", null, "De onde vêm as perguntas"));
     function src(v, label, count, hint) {
@@ -461,6 +593,9 @@
     src("erros", "Os meus erros por rever", Number(mine.pendingErrors) || 0);
     src("guardadas", "As que guardei", Number(mine.saved) || 0);
     src("revisoes", "Revisões previstas", Number(mine.dueReviews) || 0);
+    hardCount = h("small", { class: "ex-muted" }, "");
+    hardInput = h("input", { type: "radio", name: "ba-src", value: "dificeis", disabled: true, onchange: function () { F.source = "dificeis"; refresh(); } });
+    srcBlock.appendChild(h("label", { class: "ba-check is-off" }, hardInput, h("span", null, "Difíceis para a comunidade ", hardCount)));
     if (papers.length) {
       srcBlock.appendChild(radio("ba-src", "prova", "Uma prova de um ano, completa", F.source === "prova", false, function () { F.source = "prova"; if (!F.paper) F.paper = papers[0].file; paperSel.value = F.paper; refresh(); }));
       papers.forEach(function (x) {
@@ -470,19 +605,28 @@
       srcBlock.appendChild(paperRow);
     }
     body.appendChild(srcBlock);
-    // Simulação (só se disponível)
-    var sim = O.simulation;
-    if (sim && sim.available) {
-      var simBtn = h("button", { type: "button", class: "ex-btn-light", onclick: function () { simulate(sid, simBtn, ctx); } }, "Simular prova");
-      body.appendChild(h("div", { class: "ba-fs" }, h("p", { class: "ba-legend" }, "Simulação"), h("p", { class: "ex-muted" }, "Uma prova completa nas condições do exame, com o tempo oficial."), simBtn));
+    // Simulação: só se o servidor a der como disponível (estrutura validada e perguntas suficientes)
+    body.appendChild(simHost);
+    function refreshSim() {
+      clear(simHost);
+      var sm = (F.scope === "programa" ? OO.simulation : O.simulation) || null;
+      if (!sm || !sm.available) return;
+      var simBtn = h("button", { type: "button", class: "ex-btn-light", onclick: function () { viewSimIntro(sid, sm); } }, "Simular prova de " + sm.year);
+      simHost.appendChild(h("p", { class: "ba-legend" }, "Simulação"));
+      simHost.appendChild(h("p", { class: "ex-muted" }, "Uma prova completa nas condições do exame, com o tempo oficial" + (sm.synthetic ? " (" + (sm.label || "ensaio") + ")" : "") + "."));
+      simHost.appendChild(simBtn);
     }
     var goBtn = h("button", { type: "button", class: "ex-btn", onclick: function () { begin(buildReq(), goBtn, ctx); } }, "Começar com estas opções");
     body.appendChild(h("div", { class: "ba-row" }, goBtn));
     function buildReq() {
       var r = { subject: sid, scope: F.scope, topics: selectedTopics(), fmt: F.fmt, source: F.source, n: F.n };
+      if (F.scope === "programa") r.year = F.year;
+      var lv = selectedLevels();
+      if (lv.length && F.source !== "prova") r.difficulty = lv;
       if (F.source === "prova") {
         var pp = null; papers.forEach(function (x) { if (x.file === F.paper) pp = x; });
         r.paper = F.paper; r.topics = []; r.fmt = "ambos"; r.n = Math.min(120, (pp && pp.count) || F.n);
+        delete r.difficulty;
       }
       return r;
     }
@@ -522,33 +666,75 @@
       })) : null));
     var hd = $("h3", host); if (hd) { hd.setAttribute("tabindex", "-1"); hd.focus(); }
   }
-  function simulate(sid, btn, ctx) {
-    setBusy(btn, true, "A preparar a simulação…");
-    api("simulate", { body: { subject: sid } }).then(function (r) {
-      setBusy(btn, false);
-      if (r && Array.isArray(r.items) && r.items.length) return createAttempt({ subject: sid, scope: "livre", topics: [], fmt: "ambos", source: "prova", n: r.items.length, simulation: true }, r, btn, ctx);
-      flash(ctx, "A simulação não devolveu perguntas.");
-      return null;
-    }).catch(function (e) { setBusy(btn, false); flash(ctx, e.code === "simulacao_indisponivel" ? "A simulação não está disponível para esta disciplina." : e.message); });
+  /** Ecrã prévio da simulação: regras da prova antes de o relógio começar. */
+  function viewSimIntro(sid, sm) {
+    var msg = h("div", { class: "ba-msg", role: "alert", "aria-live": "assertive" });
+    var go = h("button", { type: "button", class: "ex-btn ba-big", onclick: function () { simulate(sid, sm, go, msg); } }, "Começar a simulação");
+    var mats = Array.isArray(sm.materials) && sm.materials.length ? sm.materials.join(", ") : "nenhum material indicado";
+    setView(h("section", { class: "ba-panel ba-simintro" },
+      h("p", { class: "ba-kicker" }, subjectName(sid) + " · Simulação · Programa de " + sm.year),
+      h("h2", null, "Simular a prova de " + sm.year),
+      sm.synthetic ? h("p", { class: "ex-note", role: "note" }, (sm.label || "Ensaio") + ": estrutura de teste, não é a prova oficial.") : null,
+      h("ul", { class: "ba-facts" },
+        h("li", null, h("strong", null, "Duração: "), sm.durationMin + " " + pl(sm.durationMin, "minuto", "minutos")),
+        h("li", null, h("strong", null, "Tolerância: "), sm.toleranceMin + " " + pl(sm.toleranceMin, "minuto", "minutos") + " depois do fim do tempo. Dentro da tolerância ainda podes entregar; ao fim dela a prova é entregue automaticamente com as respostas guardadas."),
+        h("li", null, h("strong", null, "Materiais: "), mats),
+        h("li", null, h("strong", null, "Cotação total: "), ptsText(sm.totalPoints)),
+        h("li", null, h("strong", null, "Grupos e cotações: "), simStructText(sm.structure))),
+      h("p", { class: "ex-muted" }, "O relógio só começa quando carregares em «Começar a simulação». A correção só aparece depois de entregares. A classificação de 0 a 20 só aparece quando não houver respostas por avaliar."),
+      h("div", { class: "ba-row" }, go, h("a", { class: "ex-btn-light", href: "#d=" + encodeURIComponent(sid) }, "Voltar")),
+      msg));
   }
-  function createAttempt(req, sel, btn, ctx) {
-    var topicsMeta = (req.topics || []).slice(0, 15);
-    var meta = { source: req.source, scope: req.scope, fmt: req.fmt, n: (sel.items || []).length, topics: topicsMeta };
-    if (req.paper) meta.paper = req.paper;
-    if (req.simulation) meta.simulation = true;
-    var explain = sel.explain || "";
-    return api("start", { body: { subject: req.subject, mode: modeFor(req), items: sel.items, meta: meta } }).then(function (res) {
-      jset("active", { id: res.attempt, subject: res.subject || req.subject });
-      var lg = jget("log") || []; lg.push({ id: res.attempt, subject: res.subject || req.subject, ts: Math.floor(Date.now() / 1000) }); jset("log", lg.slice(-100));
-      jset("att:" + res.attempt, { id: res.attempt, subject: res.subject || req.subject, seq: 0, cur: 1, recs: {} });
-      track("treino_inicio");
-      replaceHash({ d: req.subject, a: res.attempt });
-      openSession({ attempt: res.attempt, subject: res.subject || req.subject, createdAt: res.createdAt, items: res.items, answers: [], lastSeq: 0 }, { explain: explain, fresh: true });
+  function simStructText(st) {
+    if (!st || !Array.isArray(st.groups) || !st.groups.length) return "a prova tem grupos com cotações por pergunta. O quadro «Estrutura da prova» mostra tudo no topo da sessão.";
+    var parts = st.groups.map(function (g) {
+      var s = g.label + ": " + g.questions + " " + pl(g.questions, "questão", "questões") + ", " + ptsText(g.points);
+      if (g.choose) s += " (respondes a " + g.choose.answer + " de " + g.choose.of + ")";
+      return s;
+    });
+    var out = parts.join("; ") + ".";
+    if (st.bestOf) out += " Contam as " + st.bestOf.count + " melhores de " + st.bestOf.from + " questões" + (st.bestOf.note ? " (" + st.bestOf.note + ")" : "") + ".";
+    if (st.scale && st.scale.max) out += " Classificação final de 0 a " + String(num(st.scale.max)).replace(".", ",") + ".";
+    return out;
+  }
+  function simulate(sid, sm, btn, msg) {
+    setBusy(btn, true, "A preparar a simulação…");
+    api("simulate", { body: { subject: sid, year: sm.year } }).then(function (r) {
+      setBusy(btn, false);
+      if (r && Array.isArray(r.items) && r.items.length) return startedAttempt(r, sid, null);
+      msg.textContent = "A simulação não devolveu perguntas.";
+      return null;
     }).catch(function (e) {
       setBusy(btn, false);
-      if (ctx) flash(ctx, e.message);
+      msg.textContent = e.code === "simulacao_indisponivel" ? e.message : (e.message || "Não foi possível preparar a simulação.");
+    });
+  }
+  function createAttempt(req, sel, btn, ctx) {
+    var meta = sel.meta && typeof sel.meta === "object" ? Object.assign({}, sel.meta) : { source: req.source, scope: req.scope, fmt: req.fmt, n: (sel.items || []).length, topics: (req.topics || []).slice(0, 15) };
+    if (req.paper) meta.paper = req.paper;
+    var body = { subject: req.subject, mode: sel.mode || modeFor(req), items: sel.items, meta: meta };
+    if (req.scope === "programa" && req.year) { meta.scope = "programa"; meta.year = req.year; body.program = { year: req.year }; }
+    var explain = sel.explain || "";
+    return api("start", { body: body }).then(function (res) {
+      startedAttempt(res, req.subject, explain);
+    }).catch(function (e) {
+      setBusy(btn, false);
+      var m = e.message;
+      if (e.code === "programa_indisponivel") m += " Escolhe «Estudo livre» ou um programa de arquivo.";
+      if (ctx) flash(ctx, m);
       else errorView(e);
     });
+  }
+  /** Tentativa criada (treino ou simulação): regista o registo local e abre a sessão. */
+  function startedAttempt(res, subject, explain) {
+    var sid = res.subject || subject;
+    jset(OK("active"), { id: res.attempt, subject: sid });
+    var lg = jget(OK("log")) || []; lg.push({ id: res.attempt, subject: sid, ts: nowLocal() }); jset(OK("log"), lg.slice(-100));
+    var t0 = nowLocal();
+    jset(OK("att:" + res.attempt), { id: res.attempt, subject: sid, seq: 0, cur: 1, recs: {}, savedAt: t0, expiresAt: t0 + LOCAL_TTL });
+    track("treino_inicio");
+    replaceHash({ d: sid, a: res.attempt });
+    openSession({ attempt: res.attempt, subject: sid, createdAt: res.createdAt, items: res.items, answers: [], lastSeq: 0, program: res.program, simulation: res.simulation }, { explain: explain || "", fresh: true });
   }
 
   /* ================= 4. treino em curso ================= */
@@ -565,7 +751,7 @@
     if (!a || a.kind === "blank") return "blank";
     if (a.kind === "paper") return "paper";
     var ui = it.ui || {}, tot, got;
-    if (a.kind === "text") return String(a.text || "").trim() ? "answered" : "blank";
+    if (a.kind === "text" || a.kind === "numeric") return String(a.text || "").trim() ? "answered" : "blank";
     if (a.kind === "choice") return a.sel && a.sel.length ? "answered" : "blank";
     if (a.kind === "parts") {
       tot = (ui.parts || []).length;
@@ -598,7 +784,7 @@
       var r = A.recs[k];
       if (r.a || r.f || r.d || r.dirty) recs[k] = { a: r.a, f: !!r.f, seq: r.seq, dirty: !!r.dirty, d: r.d || undefined };
     });
-    jset("att:" + A.id, { id: A.id, subject: A.subject, seq: A.seq, cur: A.cur, deliverKey: A.deliverKey, deliverPending: !!A.deliverPending, recs: recs });
+    jset(OK("att:" + A.id), { id: A.id, subject: A.subject, seq: A.seq, cur: A.cur, deliverKey: A.deliverKey, deliverPending: !!A.deliverPending, recs: recs, savedAt: A.changedAt, expiresAt: A.changedAt + LOCAL_TTL });
   }
   function persistSoon() { if (!A) return; clearTimeout(A.pt); A.pt = setTimeout(persistNow, 250); }
 
@@ -625,6 +811,7 @@
     if ("a" in patch) r.a = patch.a;
     if ("f" in patch) r.f = patch.f;
     if ("a" in patch || "f" in patch) { r.seq = ++A.seq; r.dirty = true; }
+    A.changedAt = nowLocal();
     persistSoon();
     refreshNav(pos);
     refreshProgress();
@@ -673,6 +860,7 @@
   function saveFailed(me, e, pos) {
     if (me !== A) return "retry";
     if (e.network) { setStatus("offline", "Sem ligação: guardado neste dispositivo"); schedRetry(); return "retry"; }
+    if (e.status === 409 && e.code === "tempo_esgotado") { setTimeout(function () { if (me === A) autoDeliver(); }, 0); return "skip"; }
     if (e.status === 409 && e.code === "entregue") { lockSession("delivered"); return "retry"; }
     if (e.status === 409 && e.code === "expirada") { lockSession("expired"); return "retry"; }
     if (e.status === 404 && e.code === "tentativa_inexistente") { lockSession("lost"); return "retry"; }
@@ -720,8 +908,8 @@
       if (tok !== routeTok) return;
       if (st.status === "delivered") { viewResult(st.attempt, null, { d: st.subject || p.d, a: st.attempt }); return; }
       if (st.status === "expired") {
-        store("att:" + st.attempt, null);
-        var act = jget("active"); if (act && act.id === st.attempt) store("active", null);
+        store(OK("att:" + st.attempt), null);
+        var act = jget(OK("active")); if (act && act.id === st.attempt) store(OK("active"), null);
         setView(h("section", { class: "ba-panel", role: "alert" }, h("h2", null, "Este treino expirou"),
           h("p", null, "Esta tentativa expirou por inatividade e já não pode ser retomada."), h("a", { class: "ex-btn", href: "#d=" + encodeURIComponent(st.subject || p.d || "") }, "Começar outro treino")));
         return;
@@ -730,8 +918,8 @@
     }).catch(function (e) {
       if (tok !== routeTok) return;
       if (e.code === "tentativa_inexistente") {
-        store("att:" + p.a, null);
-        var a2 = jget("active"); if (a2 && a2.id === p.a) store("active", null);
+        store(OK("att:" + p.a), null);
+        var a2 = jget(OK("active")); if (a2 && a2.id === p.a) store(OK("active"), null);
         setView(h("section", { class: "ba-panel", role: "alert" }, h("h2", null, "Treino não encontrado"),
           h("p", null, "Esta tentativa não existe neste dispositivo. Pode ter sido feita noutro browser ou ter sido apagada."),
           h("a", { class: "ex-btn", href: p.d ? "#d=" + encodeURIComponent(p.d) : "#" }, "Começar um treino")));
@@ -744,16 +932,18 @@
   function openSession(st, o) {
     stopSession();
     o = o || {};
-    var local = jget("att:" + st.attempt) || {};
+    var local = readAtt(st.attempt) || {};
     var me = A = {
       id: st.attempt, subject: st.subject, createdAt: st.createdAt, items: st.items, byPos: {}, recs: {}, seq: 0, cur: 1,
       deliverKey: local.deliverKey || null, deliverPending: !!local.deliverPending, locked: false, frozen: false,
-      panes: {}, navBtns: {}, scroll: {}, syncs: {}, el: {}
+      panes: {}, navBtns: {}, scroll: {}, syncs: {}, el: {}, changedAt: typeof local.savedAt === "number" ? local.savedAt : nowLocal(),
+      program: st.program || null, sim: st.simulation || null
     };
     st.items.forEach(function (it) { me.byPos[it.pos] = it; });
     var maxSeq = Math.max(local.seq || 0, st.lastSeq || 0);
     (st.answers || []).forEach(function (a) {
-      me.recs[a.pos] = { a: a.answer, f: !!a.flagged, seq: a.seq, dirty: false };
+      // texto expirado no servidor (90 dias): nunca se restaura; a pergunta fica em branco
+      me.recs[a.pos] = { a: a.textExpired ? { kind: "blank" } : a.answer, f: !!a.flagged, seq: a.seq, dirty: false };
       maxSeq = Math.max(maxSeq, a.seq || 0);
     });
     // O local fica se tem alterações ainda por enviar e mais recentes que o servidor.
@@ -766,7 +956,7 @@
     });
     me.seq = maxSeq;
     me.cur = Math.min(Math.max(1, local.cur || 1), st.items.length);
-    jset("active", { id: me.id, subject: me.subject });
+    jset(OK("active"), { id: me.id, subject: me.subject });
     var node = buildSession(o);
     setView(node, { focus: false });
     me.tick = setInterval(updTimer, 1000);
@@ -781,12 +971,39 @@
 
   function updTimer() {
     if (!A || !A.el.timer) return;
-    A.el.timer.textContent = fmtDur(nowSrv() - A.createdAt);
+    var sm = A.sim;
+    if (!sm || !sm.endsAt) { A.el.timer.textContent = fmtDur(nowSrv() - A.createdAt); return; }
+    // simulação: contagem decrescente até endsAt; depois, tolerância até deadlineAt; no prazo, entrega automática
+    var now = nowSrv(), left = sm.endsAt - now;
+    if (left > 0) {
+      A.el.timer.textContent = fmtDur(left);
+      A.el.timer.setAttribute("aria-label", "Tempo restante da simulação");
+      A.el.timer.classList.toggle("is-warn", left <= 300);
+      if (left <= 300 && !A.warned5) { A.warned5 = true; say("Faltam 5 minutos."); }
+      return;
+    }
+    var tol = Math.max(0, (sm.deadlineAt || sm.endsAt) - now);
+    A.el.timer.classList.add("is-warn");
+    A.el.timer.setAttribute("aria-label", "Tolerância restante");
+    if (tol > 0) {
+      A.el.timer.textContent = "+" + fmtDur(tol);
+      if (!A.tolShown) {
+        A.tolShown = true;
+        clear(A.el.simnote);
+        A.el.simnote.appendChild(h("div", { class: "ba-lock", role: "alert" }, h("p", null, h("strong", null, "O tempo terminou."),
+          " Estás na tolerância: tens mais " + sm.toleranceMin + " " + pl(sm.toleranceMin, "minuto", "minutos") + " (contagem junto ao cronómetro) para acabar e entregar. Ao fim da tolerância a prova é entregue sozinha com as respostas guardadas.")));
+        say("O tempo terminou. Estás na tolerância; a prova é entregue automaticamente quando ela acabar.");
+      }
+      return;
+    }
+    A.el.timer.textContent = "0:00";
+    autoDeliver();
   }
 
   function buildSession(o) {
     var N = A.items.length, el = A.el;
-    el.timer = h("span", { class: "ba-timer", role: "timer", "aria-label": "Tempo decorrido" }, "0:00");
+    el.timer = h("span", { class: "ba-timer", role: "timer", "aria-label": A.sim ? "Tempo restante da simulação" : "Tempo decorrido" }, "0:00");
+    el.simnote = h("div", { class: "ba-simnote" });
     el.save = h("span", { class: "ba-save is-saved" }, "");
     el.prog = h("span", { class: "ba-progtext" });
     el.bar = h("span", { class: "ex-bar ba-progbar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(N), "aria-valuenow": "0", "aria-label": "Perguntas respondidas" }, h("span"));
@@ -809,14 +1026,57 @@
     var explain = o.explain ? h("details", { class: "ba-explain" }, h("summary", null, "Porquê estas perguntas?"), h("p", null, o.explain)) : null;
     return h("section", { class: "ba-session" },
       h("div", { class: "ba-bar" },
-        h("div", { class: "ba-bar-t" }, h("h2", null, subjectName(A.subject)), h("span", { class: "ex-muted" }, " · Treino")),
+        h("div", { class: "ba-bar-t" }, h("h2", null, subjectName(A.subject)), h("span", { class: "ex-muted" }, " · " + (A.sim ? "Simulação" : "Treino") + (A.program ? " · " + progLabel(A.program) : ""))),
         h("div", { class: "ba-bar-p" }, el.prog, el.bar),
         h("div", { class: "ba-bar-r" }, el.timer, el.save, el.finish)),
-      el.lock, el.pending, el.confirm,
+      el.lock, el.simnote, el.pending, el.confirm,
+      A.sim ? simStructure(A.sim) : null,
       explain,
       h("nav", { class: "ba-nav", "aria-label": "Navegar entre perguntas" }, ol, legend),
       el.qwrap,
       h("div", { class: "ba-foot" }, el.prev, el.next));
+  }
+
+  /** Quadro da estrutura da prova: grupos, cotações, escolha e melhores N (vem do servidor). */
+  function simStructure(sm) {
+    var rows = (sm.groups || []).map(function (g) {
+      var tot = 0; (g.slots || []).forEach(function (x) { tot += Number(x.points) || 0; });
+      var line = g.label + " · " + (g.slots || []).length + " " + pl((g.slots || []).length, "pergunta", "perguntas") + " · " + ptsText(tot) + " no total";
+      if (g.choose) line += " · responde a " + g.choose.answer + " (contam as " + g.choose.answer + " primeiras que responderes)";
+      return h("li", null, line);
+    });
+    var best = sm.bestOf ? h("p", { class: "ex-muted ba-sm" }, "Melhores " + sm.bestOf.count + ": só contam as " + sm.bestOf.count + " melhores cotações entre " + sm.bestOf.from.length + " perguntas (" + sm.bestOf.from.join(", ") + ").") : null;
+    return h("details", { class: "ba-explain ba-simstruct", open: true },
+      h("summary", null, "Estrutura da prova"),
+      h("p", null, (sm.label ? sm.label + " · " : "") + "Duração " + sm.durationMin + " min · tolerância " + sm.toleranceMin + " min · cotação total " + ptsText(sm.totalPoints) +
+        (sm.materials && sm.materials.length ? " · materiais: " + sm.materials.join(", ") : "") + "."),
+      h("ul", null, rows), best);
+  }
+  /** Fim do prazo (fim + tolerância): entrega com o que está guardado; o servidor entrega por nós se já passou. */
+  function autoDeliver() {
+    var me = A;
+    if (!me || me.locked || me.autoing) return;
+    me.autoing = true;
+    freeze(true);
+    clear(me.el.pending);
+    me.el.pending.appendChild(h("p", { class: "ba-pending", role: "status" }, "O tempo terminou. A entregar a prova com as respostas guardadas…"));
+    say("O tempo terminou. A prova está a ser entregue.");
+    if (!me.deliverKey) me.deliverKey = randKey();
+    flush().then(function () {
+      if (me !== A || me.locked) return null;
+      return api("deliver", { body: { attempt: me.id, deliverKey: me.deliverKey, auto: true } });
+    }).then(function (result) {
+      if (!result || me !== A) return;
+      (S.autoIds = S.autoIds || {})[me.id] = true;
+      if (result.simulation) result.simulation.autoDelivered = true;
+      onDelivered(result);
+    }).catch(function (e) {
+      me.autoing = false;
+      if (me !== A) return;
+      if (e.status === 409 && e.code === "expirada") { lockSession("expired"); return; }
+      if (e.network) { clear(me.el.pending); me.el.pending.appendChild(h("p", { class: "ba-lock", role: "alert" }, "Sem ligação: a entrega automática repete-se assim que houver.")); return; }
+      clear(me.el.pending); me.el.pending.appendChild(h("p", { class: "ba-lock", role: "alert" }, "Não foi possível entregar: " + e.message));
+    });
   }
 
   function refreshNav(pos) {
@@ -902,6 +1162,7 @@
     });
     pane.appendChild(h("div", { class: "ba-qhead" },
       h("h3", { id: "ba-qh-" + pos, tabindex: "-1" }, "Pergunta " + pos + " de " + N),
+      it.slot && it.slot.groupLabel ? h("span", { class: "ba-pts ba-group" }, it.slot.groupLabel) : null,
       h("span", { class: "ba-pts" }, ptsText(it.points)),
       flagBtn));
 
@@ -987,6 +1248,8 @@
         });
       }
       ans.appendChild(rows);
+    } else if (ev === "numeric") {
+      ans.appendChild(buildNumeric(it, pos, syncs));
     } else if (ev === "order") {
       ans.appendChild(h("p", { class: "ex-hint" }, "Clica nas opções pela ordem certa. Clica numa já numerada para a desfazer, e as seguintes também."));
       var olo = h("ol", { class: "ex-opts", "data-order": "1", role: "group", "aria-label": "Ordenar" }), obtn = {};
@@ -1021,6 +1284,38 @@
     }
     ans.appendChild(h("div", { class: "ba-qerr", role: "alert" }));
     return pane;
+  }
+
+  /* ---------- resposta numérica: campo curto, unidade opcional (a correção é determinística no servidor) ---------- */
+  function buildNumeric(it, pos, syncs) {
+    var ui = it.ui || {}, units = Array.isArray(ui.units) ? ui.units.filter(function (u) { return typeof u === "string" && u; }) : [], id = "ba-num-" + pos;
+    var inp = h("input", { type: "text", id: id, class: "ba-num ba-numinput", inputmode: "decimal", maxlength: "64", autocomplete: "off", spellcheck: "false", "aria-describedby": id + "-help" });
+    var sel = null;
+    if (units.length) {
+      sel = h("select", { class: "ba-select ba-unitsel", "aria-label": "Unidade" }, units.map(function (u) { return h("option", { value: u }, u); }), h("option", { value: "" }, "sem unidade"));
+    }
+    function compose() {
+      var v = inp.value.trim();
+      if (v === "") return { kind: "blank" };
+      var u = sel ? sel.value : "";
+      return { kind: "numeric", text: u ? v + " " + u : v };
+    }
+    function push() { if (A.locked || A.frozen) return; change(pos, { a: compose() }, 500); }
+    inp.addEventListener("input", push);
+    if (sel) sel.addEventListener("change", push);
+    var help = h("p", { id: id + "-help", class: "ex-muted ba-sm" }, "Escreve só o número (por exemplo 2,5 ou 3,0 × 10^-2). " +
+      (units.length ? "Escolhe a unidade ao lado. " : "") + "Também podes usar frações (1/2). Fica guardada automaticamente.");
+    syncs.push(function () {
+      var a = A.recs[pos] ? A.recs[pos].a : null, want = a && a.kind === "numeric" ? String(a.text || "") : "", u = "";
+      if (sel && want) {
+        var best = "";
+        units.forEach(function (x) { if (want.slice(-(x.length + 1)) === " " + x && x.length > best.length) best = x; });
+        if (best) { u = best; want = want.slice(0, want.length - best.length - 1); }
+      }
+      if (document.activeElement !== inp && inp.value.trim() !== want.trim()) inp.value = want;
+      if (sel && document.activeElement !== sel && (want || u)) sel.value = u;
+    });
+    return h("div", { class: "ba-numeric" }, h("label", { class: "ba-lab", for: id }, "A tua resposta (número)"), h("div", { class: "ba-row" }, inp, sel), help);
   }
 
   /* ---------- resposta escrita: editor livre com ferramentas por disciplina ---------- */
@@ -1211,10 +1506,10 @@
       box = h("div", { class: "ba-lock", role: "alert" },
         h("p", null, h("strong", null, "Esta tentativa já foi entregue."), " Isto acontece quando a entregaste noutro separador. Já não podes alterar as respostas, e as alterações que ainda não tinham sido enviadas não foram guardadas."),
         h("button", { type: "button", class: "ex-btn", onclick: function () { route(); } }, "Ver o resultado"));
-      store("active", null);
+      store(OK("active"), null);
     } else if (kind === "expired") {
       box = h("div", { class: "ba-lock", role: "alert" }, h("p", null, h("strong", null, "Esta tentativa expirou por inatividade."), " Já não pode ser alterada."), h("a", { class: "ex-btn", href: "#d=" + encodeURIComponent(subj) }, "Começar outro treino"));
-      store("active", null);
+      store(OK("active"), null);
     } else {
       box = h("div", { class: "ba-lock", role: "alert" }, h("p", null, h("strong", null, "Esta tentativa já não existe."), " Pode ter sido apagada ou pertencer a outro visitante."), h("a", { class: "ex-btn", href: "#d=" + encodeURIComponent(subj) }, "Começar outro treino"));
     }
@@ -1314,8 +1609,8 @@
   function onDelivered(result) {
     var id = A.id, subj = A.subject;
     stopSessionKeep();
-    store("att:" + id, null);
-    var act = jget("active"); if (act && act.id === id) store("active", null);
+    store(OK("att:" + id), null);
+    var act = jget(OK("active")); if (act && act.id === id) store(OK("active"), null);
     track("treino_entregue");
     replaceHash({ d: subj, a: id });
     viewResult(id, result, { d: subj, a: id });
@@ -1350,8 +1645,8 @@
     setView(loading("A carregar o resultado…"));
     api("review", { query: { attempt: id } }).then(function (rv) {
       if (tok !== routeTok) return;
-      R = { id: id, subject: p.d || "", result: rv.result || result, items: rv.items || [], selfEstimate: rv.selfEstimate || 0, filter: "all", cur: 0, tracked: false };
-      if (!R.subject) { var a = jget("active"); R.subject = a && a.subject || ""; }
+      R = { id: id, subject: p.d || "", result: rv.result || result, items: rv.items || [], selfEstimate: rv.selfEstimate || 0, filter: "all", cur: 0, tracked: false, program: rv.program || null, sim: rv.simulation || null };
+      if (!R.subject) { var a = jget(OK("active")); R.subject = a && a.subject || ""; }
       renderResult();
     }).catch(function (e) {
       if (tok !== routeTok) return;
@@ -1383,8 +1678,8 @@
     var todo = items.filter(needsSelf).length;
     var pts = r.points || {};
     var box = h("section", { class: "ba-panel ba-result" },
-      h("p", { class: "ba-kicker" }, subjectName(R.subject) + " · Resultado"),
-      h("h2", null, autoTotal > 0 ? "Acertaste " + ok + " de " + autoTotal : "Treino entregue"),
+      h("p", { class: "ba-kicker" }, subjectName(R.subject) + " · " + (R.result && R.result.simulation ? "Simulação" : "Resultado") + (R.program ? " · " + progLabel(R.program) : "")),
+      h("h2", null, R.result && R.result.simulation ? "Simulação entregue" : autoTotal > 0 ? "Acertaste " + ok + " de " + autoTotal : "Treino entregue"),
       autoTotal > 0 ? h("p", { class: "ba-big-sub" }, Math.round(100 * ok / autoTotal) + "% nas perguntas de correção automática" + (pend ? ", sem contar as " + pend + " por avaliar" : "") + ".") : null,
       h("ul", { class: "ba-facts" },
         h("li", null, h("span", { class: "ba-sym ok", "aria-hidden": "true" }, "✓"), " " + ok + " " + pl(ok, "certa", "certas")),
@@ -1392,8 +1687,9 @@
         h("li", null, h("span", { class: "ba-sym neutral", "aria-hidden": "true" }, "–"), " " + (c.blank || 0) + " em branco"),
         pend ? h("li", null, h("span", { class: "ba-sym pend", "aria-hidden": "true" }, "◷"), " " + pend + " por avaliar (escrita ou papel)") : null),
       typeof pts.auto_max === "number" && pts.auto_max > 0 ? h("p", null, "Pontos nas perguntas de correção automática: " + String(pts.auto_scored).replace(".", ",") + " de " + String(pts.auto_max).replace(".", ",") + ".") : null,
-      r.final ? h("p", null, h("strong", null, "Pontuação final: " + String(r.final.score).replace(".", ",") + " de " + String(r.final.max).replace(".", ",") + " pontos.")) :
-        h("p", { class: "ex-note" }, "Ainda não há nota final: há respostas por avaliar. Avalia-as comparando com os critérios; a correção automática não as conta como erros."),
+      r.simulation ? simResult(r.simulation, items, !!(S.autoIds && S.autoIds[R.id])) : null,
+      r.final && !r.simulation ? h("p", null, h("strong", null, "Pontuação final: " + String(r.final.score).replace(".", ",") + " de " + String(r.final.max).replace(".", ",") + " pontos.")) :
+        r.simulation ? null : h("p", { class: "ex-note" }, "Ainda não há nota final: há respostas por avaliar. Avalia-as comparando com os critérios; a correção automática não as conta como erros."),
       R.selfEstimate > 0 || items.some(function (it) { return it.selfassess && it.selfassess.score !== null && it.selfassess.score !== undefined; }) ?
         h("p", null, "Estimativa da tua autoavaliação: " + String(R.selfEstimate).replace(".", ",") + " pontos. É uma estimativa tua, à parte da correção automática.") : null,
       r.duration ? h("p", { class: "ex-muted" }, "Tempo: " + fmtDur(r.duration) + ".") : null,
@@ -1411,6 +1707,27 @@
       if (!sg || !sg.enabled || !sg.href) return;
       signupHost.appendChild(h("a", { href: sg.href, onclick: function () { track("inscricao_clique"); } }, sg.label || "Inscrição"));
     });
+  }
+  /** Resultado da simulação: pontos, pendentes, escolha e melhores N aplicados; 0–20 só sem pendentes. */
+  function simResult(sm, items, auto) {
+    function posOf(sid) { var p = null; (items || []).forEach(function (it) { if (it.slot && it.slot.id === sid) p = it.pos; }); return p === null ? sid : "pergunta " + p; }
+    function posList(ids) { return (ids || []).map(posOf).join(", ") || "nenhuma"; }
+    var pend = Number(sm.pendingPoints) || 0, out = h("div", { class: "ba-simresult" });
+    out.appendChild(h("p", null, h("strong", null, "Pontos: " + String(sm.earned).replace(".", ",") + " de " + String(sm.max).replace(".", ",") + ".")));
+    if (pend > 0) {
+      out.appendChild(h("p", { class: "ex-note" }, ptsText(pend) + " ainda por avaliar. Avalia as respostas escritas ou em papel (ou volta a avaliar as que marcaste «Não consigo avaliar»): a classificação de 0 a " + String(sm.scaleMax).replace(".", ",") +
+        " só aparece quando todas estiverem avaliadas."));
+    } else if (sm.scaled !== null && sm.scaled !== undefined) {
+      out.appendChild(h("p", null, h("strong", null, "Classificação: " + String(sm.scaled).replace(".", ",") + " (de 0 a " + String(sm.scaleMax).replace(".", ",") + ").")));
+    }
+    (sm.chooseApplied || []).forEach(function (c) {
+      out.appendChild(h("p", { class: "ex-muted ba-sm" }, "Grupo com escolha (" + c.group + ", responde a " + c.choose + "): contam " + posList(c.counted) + "; ignoradas: " + posList(c.ignored) + "."));
+    });
+    if (sm.bestOfApplied) out.appendChild(h("p", { class: "ex-muted ba-sm" }, "Melhores " + sm.bestOfApplied.count + ": contam " + posList(sm.bestOfApplied.counted) + "; ignoradas: " + posList(sm.bestOfApplied.ignored) + "."));
+    var cant = (items || []).some(function (it) { return it.selfassess && it.selfassess.cant && (it.selfassess.score === null || it.selfassess.score === undefined); });
+    if (cant) out.appendChild(h("p", { class: "ex-note" }, "Há respostas que não conseguiste avaliar; a classificação final só aparece quando todas estiverem avaliadas. Podes voltar a avaliá-las na revisão."));
+    if (sm.autoDelivered || auto) out.appendChild(h("p", { class: "ex-note" }, "A prova foi entregue automaticamente quando o tempo (com a tolerância) terminou, com as respostas que estavam guardadas."));
+    return out;
   }
   function loadSignup() {
     if (S.signup !== undefined) return Promise.resolve(S.signup);
@@ -1473,6 +1790,15 @@
     });
     return ol;
   }
+  /** Resposta(s) aceite(s) de uma regra numérica, para a revisão. */
+  function numRef(rule) {
+    if (!rule || !Array.isArray(rule.answers)) return h("span");
+    var txt = rule.answers.map(function (x) { return String(x.value).replace(".", ",") + (x.unit ? " " + x.unit : ""); }).join(" ou ");
+    var extra = [];
+    if (rule.tolerance && (rule.tolerance.abs || rule.tolerance.rel)) extra.push("tolerância " + (rule.tolerance.abs ? "± " + String(rule.tolerance.abs).replace(".", ",") : "") + (rule.tolerance.rel ? " " + (rule.tolerance.rel * 100) + " %" : ""));
+    if (rule.rounding && rule.rounding.required) extra.push("arredondamento: " + rule.rounding.digits + (rule.rounding.mode === "sig" ? " algarismos significativos" : " casas decimais"));
+    return h("p", null, badge("ok", "✓", "Resposta aceite: " + txt + (extra.length ? " (" + extra.join("; ") + ")" : "")));
+  }
   function reviewAnswer(it) {
     var ui = it.ui || {}, a = it.answer || { kind: "blank" }, key = it.key || {}, out = h("div", { class: "ba-yours" });
     if (it.eval === "choice" && ui.parts) {
@@ -1494,6 +1820,10 @@
             mine ? badge(good ? "ok" : "no", good ? "✓" : "✗", "A tua resposta: " + mine) : badge("neutral", "–", "Sem resposta"),
             !good ? badge("ok", "✓", "Resposta certa: " + (right === undefined ? "?" : right)) : null)));
       });
+    } else if (it.eval === "numeric") {
+      out.appendChild(h("p", { class: "ba-lab" }, "A tua resposta (número)"));
+      out.appendChild(h("div", { class: "ba-yourtext ba-yournum" }, a.kind === "numeric" && String(a.text || "").trim() ? String(a.text) : "Sem resposta"));
+      out.appendChild(numRef(key.numeric));
     } else if (it.eval === "order") {
       var seq = a.kind === "order" && a.seq ? a.seq : [], ks = (key.answer || []).map(String);
       out.appendChild(h("p", null, h("strong", null, "A tua ordem: "), seq.length ? seq.join(" → ") : "sem resposta"));
@@ -1502,6 +1832,7 @@
         return h("li", null, h("div", { class: "ex-opt" }, h("span", { class: "ex-l" }, o.l), h("span", { class: "ex-otext", html: o.html })));
       })));
     } else {
+      if (key.numeric) out.appendChild(numRef(key.numeric));
       if (it.textExpired) out.appendChild(h("p", { class: "ex-note" }, it.message || "O texto desta resposta foi eliminado ao fim de 90 dias. O teu progresso continua disponível."));
       else if (a.kind === "text") {
         out.appendChild(h("p", { class: "ba-lab" }, "A tua resposta (entregue)"));
@@ -1524,6 +1855,8 @@
       it.detail ? " · " + it.detail : "",
       v === "assessed" ? " · " + String(sa.score).replace(".", ",") + " de " + String(num(it.points)).replace(".", ",") + " pontos (estimativa tua)" : "",
       sa && sa.cant ? " · marcaste «Não consigo avaliar»" : ""));
+    if (it.difficulty && it.difficulty.text) sec.appendChild(h("p", { class: "ex-muted ba-diffline" }, h("strong", null, levelName(it.difficulty.level) + ": "), it.difficulty.text));
+    if (it.slot && it.slot.groupLabel) sec.appendChild(h("p", { class: "ex-muted ba-sm" }, it.slot.groupLabel + " · cotação " + ptsText(it.slot.points)));
     if (it.revChanged) sec.appendChild(h("p", { class: "ex-note" }, "O critério desta pergunta foi atualizado depois de a entregares. A tua correção automática manteve a versão em que respondeste."));
     // enunciado
     var tmp = h("div", { html: it.html || "" }), doc = h("div", { class: "ba-doc" }), stmt = h("div", { class: "ba-stmt" }), found = false;
@@ -1573,7 +1906,10 @@
         it.selfassess = { score: r.score, cant: !!r.cant };
         recomputeSelf();
         say(r.cant ? "Marcado como «Não consigo avaliar»." : "Autoavaliação guardada: " + r.score + " pontos.");
-        R.cur = it.pos; renderReview();
+        R.cur = it.pos;
+        if (R.result && R.result.simulation) {
+          api("review", { query: { attempt: R.id } }).then(function (rv) { if (rv && rv.result) R.result = rv.result; }).catch(noop).then(function () { renderReview(); });
+        } else renderReview();
       }).catch(function (e) { setBusy(btn, false); stat.textContent = e.message; });
     }
     var saveBtn = h("button", { type: "button", class: "ex-btn", onclick: function () {
@@ -1622,7 +1958,7 @@
   }
 
   /* ---------- histórico ---------- */
-  var MODES = { treino: "Treino misto", tema: "Por tema", erros: "Erros", novas: "Perguntas novas", guardadas: "Guardadas", prova: "Prova" };
+  var MODES = { treino: "Treino misto", tema: "Por tema", erros: "Erros", novas: "Perguntas novas", guardadas: "Guardadas", prova: "Prova", simulacao: "Simulação" };
   var STAT = { in_progress: "Em curso", delivered: "Entregue", expired: "Expirado" };
   function viewHistory(p, tok) {
     setView(loading("A carregar o histórico…"));
@@ -1636,7 +1972,7 @@
         var c = a.counts, pend = c ? (c.pending || 0) + (c.paper || 0) : 0;
         return h("li", { class: "ba-histitem" },
           h("div", null,
-            h("strong", null, subjectName(a.subject)), " · " + (MODES[a.mode] || a.mode) + " · " + (STAT[a.status] || a.status),
+            h("strong", null, subjectName(a.subject)), " · " + (MODES[a.mode] || a.mode) + (a.program ? " · " + progLabel(a.program) : "") + " · " + (STAT[a.status] || a.status),
             h("div", { class: "ex-muted" }, fmtDate(a.deliveredAt || a.createdAt, true) + " · " + a.items + " " + pl(a.items, "pergunta", "perguntas")),
             c ? h("div", null, c.correct + " " + pl(c.correct, "certa", "certas") + ", " + c.wrong + " " + pl(c.wrong, "errada", "erradas") + ", " + c.blank + " em branco" + (pend ? ", " + pend + " por avaliar" : "") + (a.final ? " · pontuação final " + String(a.final.score).replace(".", ",") + " de " + String(a.final.max).replace(".", ",") : "")) : null,
             a.textExpired ? h("div", { class: "ex-note" }, a.message || "O texto desta resposta foi eliminado ao fim de 90 dias. O teu progresso continua disponível.") :
@@ -1681,6 +2017,7 @@
   function viewConta(p, tok) {
     setView(loading());
     api("me").then(function (me) {
+      setOwner(me);
       if (tok !== routeTok) return;
       contaView(me || {}, p, tok);
     }).catch(function (e) {
@@ -1817,7 +2154,7 @@
       }
       // importar
       var consent = h("input", { type: "checkbox", id: "ba-consent" });
-var log = (jget("log") || []).slice(-100), checks = [];
+      var log = (jget(OK("log", VOWNER)) || []).slice(-100), checks = [];
       var logBox = h("div", { class: "ba-topics", hidden: !log.length });
       log.slice().reverse().forEach(function (e) {
         var cb = h("input", { type: "checkbox", checked: true, "data-id": e.id });
@@ -1850,7 +2187,7 @@ var log = (jget("log") || []).slice(-100), checks = [];
       } }, "Exportar os meus dados");
       box.appendChild(h("div", { class: "ba-fs" }, h("h3", null, "Os teus dados"), h("p", { class: "ex-muted" }, "Podes descarregar tudo o que guardámos sobre ti, num ficheiro."), expBtn));
       // sair e apagar
-      var outBtn = h("button", { type: "button", class: "ex-btn-light", onclick: function () { act(outBtn, function () { return api("logout", { body: {} }).then(function () { refresh(); }); }); } }, "Terminar sessão");
+      var outBtn = h("button", { type: "button", class: "ex-btn-light", onclick: function () { act(outBtn, function () { return api("logout", { body: {} }).then(function () { wipeOwner("u" + String(user.id)); refresh(); }); }); } }, "Terminar sessão");
       var conf = h("input", { type: "text", id: "ba-del", class: "ba-num", autocomplete: "off", "aria-describedby": "ba-del-h" });
       var delBtn = h("button", { type: "button", class: "ex-btn ba-danger", disabled: true, onclick: function () {
         act(delBtn, function () { return api("account_delete", { body: { confirm: "APAGAR" } }).then(function () {
@@ -1870,5 +2207,14 @@ var log = (jget("log") || []).slice(-100), checks = [];
   }
 
   /* ================= arranque ================= */
-  route();
+  // dono do texto local (conta ou visitante), migração das chaves antigas e limpeza do que expirou; só depois a rota
+  function boot() {
+    ensureVisitor().then(function () { return api("me").catch(function () { return null; }); }).then(function (me) {
+      setOwner(me);
+    }, function () { setOwner(null); }).then(function () {
+      migrateLegacy(); sweepExpired();
+      route();
+    });
+  }
+  boot();
 })();

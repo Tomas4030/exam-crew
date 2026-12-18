@@ -1,10 +1,10 @@
 {
- "when": "2026-12-17T18:44:03.114Z",
+ "when": "2026-12-17T21:14:10.277Z",
  "results": [
   {
    "name": "início: a tentativa fica no fragmento (#a=)",
    "ok": true,
-   "detail": "0c8047e8e7d4dfa4b97bc6c5b94de792"
+   "detail": "209b82810a56461f8a995063be0c47d0"
   },
   {
    "name": "10 perguntas na navegação",
@@ -44,7 +44,7 @@
   {
    "name": "resultado: «Acertaste X de Y»",
    "ok": true,
-   "detail": "Acertaste 1 de 6"
+   "detail": "Acertaste 3 de 8"
   },
   {
    "name": "save depois da entrega: 409",
@@ -84,7 +84,7 @@
   {
    "name": "histórico lista o treino entregue",
    "ok": true,
-   "detail": "História A · Perguntas novas · Entregue | 17/12/2026, 18:43 · 10 perguntas | 1 certa, 5 erradas, 0 em branco, 4 por avaliar"
+   "detail": "História A · Perguntas novas · Entregue | 17/12/2026, 21:08 · 10 perguntas | 3 certas, 5 erradas, 0 em branco, 2 por avaliar"
   },
   {
    "name": "eventos treino_inicio/treino_entregue/revisao_aberta enviados",
@@ -169,7 +169,7 @@
   {
    "name": "resultado sem nota final quando há por avaliar",
    "ok": true,
-   "detail": "FISICA E QUIMICA A · RESULTADO | Treino entregue | ✓ 0 certas | ✗ 0 erradas | – 8 em branco | ◷ 2 por avaliar (escrita ou papel) | Ainda não há nota final: há respostas por avaliar. Avalia-as comparando com os critérios;"
+   "detail": "FISICA E QUIMICA A · RESULTADO · PROGRAMA DE 2027 | Treino entregue | ✓ 0 certas | ✗ 0 erradas | – 8 em branco | ◷ 2 por avaliar (escrita ou papel) | Ainda não há nota final: há respostas por avaliar. Avalia-as comparand"
   },
   {
    "name": "revisão mostra o texto entregue",
@@ -194,7 +194,7 @@
   {
    "name": "alterar a resposta da pergunta 2",
    "ok": true,
-   "detail": "true,false,false,false → false,true,false,false"
+   "detail": "true,false,false,false,false,true,false,false,false,false,true,false,false,false,false → false,true,false,false,false,true,false,false,false,false,true,false,false,false,false"
   },
   {
    "name": "omissões contadas (esperado N-2)",
@@ -204,7 +204,7 @@
   {
    "name": "entrega com 25 perguntas: resultado com denominador",
    "ok": true,
-   "detail": "Acertaste 2 de 25"
+   "detail": "Acertaste 0 de 25"
   },
   {
    "name": "revisão: o número 21 abre a pergunta 21",
@@ -254,12 +254,12 @@
   {
    "name": "falha de rede: envio fica pendente com deliverKey guardada",
    "ok": true,
-   "detail": "ff682df24c7544ba30eb7d4045e03847"
+   "detail": "008a676bc60493e894e75c19bfab31b6"
   },
   {
    "name": "repetição usa a MESMA deliverKey",
    "ok": true,
-   "detail": "1 pedido(s) deliver, chaves: ff682df24c7544ba30eb7d4045e03847"
+   "detail": "1 pedido(s) deliver, chaves: 008a676bc60493e894e75c19bfab31b6"
   },
   {
    "name": "antes de repetir verificou com state",
@@ -317,9 +317,364 @@
    "detail": ""
   },
   {
+   "name": "âmbito: «Programa do exame de 2027», «Programa de 2026 (arquivo)» e «Estudo livre»",
+   "ok": true,
+   "detail": "O que queres treinar Programa do exame de 2027 (matéria do programa em vigor) Programa de 2026 (arquivo) (matéria de um programa de arquivo) Estudo livre (toda a matéria desta disciplina) 32 perguntas"
+  },
+  {
+   "name": "por omissão fica escolhido o programa de 2027",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "nunca «deste ano» sem ano no ecrã de início",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "nota discreta dos itens mistos (mixedPending)",
+   "ok": true,
+   "detail": "32 perguntas ficam de fora por misturarem temas do programa de 2027 com temas que não são desse programa. Entram quando os temas forem revistos."
+  },
+  {
+   "name": "sessão mostra «Programa de 2027»",
+   "ok": true,
+   "detail": "Física e Química A · Treino · Programa de 2027"
+  },
+  {
+   "name": "o pedido start leva o ano (program.year 2027)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "estado do servidor: program.year 2027, sem arquivo",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "resultado mostra o ano do programa",
+   "ok": true,
+   "detail": "FÍSICA E QUÍMICA A · RESULTADO · PROGRAMA DE 2027"
+  },
+  {
+   "name": "histórico mostra «Programa de 2027»",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "programa de arquivo: «Programa de 2026 (arquivo)» na sessão",
+   "ok": true,
+   "detail": "Física e Química A · Treino · Programa de 2026 (arquivo)"
+  },
+  {
+   "name": "estado do servidor: program.year 2026, archive true",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sem programa de 2027: nota com o ano, arquivo 2026 visível, estudo livre por omissão",
+   "ok": true,
+   "detail": "O que queres treinar Programa de 2026 (arquivo) (matéria de um programa de arquivo) Ainda não há programa validado para o exame de 2027. Podes treinar com um programa de arquivo ou em estudo livre. Estudo livre (toda a matéria desta discipl"
+  },
+  {
+   "name": "estudo livre: a sessão não mostra programa",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sem simulação validada (História A): não há botão «Simular»",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "simulação disponível (2027): botão «Simular prova de 2027»",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "API: simulação B criada com 3 grupos e prazo",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "ecrã prévio: duração, tolerância, materiais, cotação total e aviso de ensaio",
+   "ok": true,
+   "detail": "FÍSICA E QUÍMICA A · SIMULAÇÃO · PROGRAMA DE 2027 Simular a prova de 2027 Ensaio (estrutura sintética): estrutura de teste, não é a prova oficial. Duração: 1 minuto Tolerância: 1 minuto depois do fim "
+  },
+  {
+   "name": "cabeçalho: «Simulação · Programa de 2027»",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "contagem decrescente (≤ 1:00)",
+   "ok": true,
+   "detail": "1:00"
+  },
+  {
+   "name": "a contagem desce",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "11 posições (4 + 3 + 4)",
+   "ok": true,
+   "detail": "11"
+  },
+  {
+   "name": "quadro «Estrutura da prova»: grupos, escolha e melhores 2",
+   "ok": true,
+   "detail": "Estrutura da prova Ensaio (estrutura sintética) · Duração 1 min · tolerância 1 min · cotação total 100 pontos · materiais: calculadora gráfica, régua. Grupo I · 4 perguntas · 32 pontos no total Grupo II · 3 perguntas · 60 pontos no total · responde a 2 (contam"
+  },
+  {
+   "name": "cada pergunta mostra o seu grupo",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "aviso ao entrar na tolerância",
+   "ok": true,
+   "detail": "60 s"
+  },
+  {
+   "name": "na tolerância o cronómetro mostra a contagem da tolerância (+m:ss)",
+   "ok": true,
+   "detail": "+0:59"
+  },
+  {
+   "name": "entrega automática no prazo (fim + tolerância)",
+   "ok": true,
+   "detail": "120 s"
+  },
+  {
+   "name": "resultado: «Simulação entregue», pontos de 100 e entrega automática explicada",
+   "ok": true,
+   "detail": "FÍSICA E QUÍMICA A · SIMULAÇÃO · PROGRAMA DE 2027 Simulação entregue 40% nas perguntas de correção automática, sem contar as 6 por avaliar. ✓ 2 certas ✗ 3 erradas – 0 em branco ◷ 6 por avaliar (escrita ou papel) Pontos nas perguntas de correção automática: 16 de 44. Pontos: 16 de 100. 56 pontos ainda por avaliar. Avalia as respostas escritas ou em papel (ou volta a avaliar as que marcaste «Não consigo avaliar»): a classificação de 0 a 20 só aparece quando todas estiverem avaliadas. Grupo com escolha (g2, responde a 2): contam pergunta 5, pergunta 6; ignoradas: pergunta 7. Melhores 2: contam pergunta 9, pergunta 10; ignoradas: pergunta 11. A prova foi entregue automaticamente quando o tempo ("
+  },
+  {
+   "name": "pendentes: sem classificação 0–20 e explicação",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "escolha e melhores N aplicados no resultado",
+   "ok": true,
+   "detail": " pergunta 5, pergunta 6; ignoradas: pergunta 7. Melhores 2: contam pergunta 9, pergunta 10; ignoradas: pergunta 11. A prova foi entregue automaticamente quando o tempo (com a tolerância) terminou, com as respostas que estavam guardadas. Tempo: 2:00. Rever as respostas Rever os 3 erros Avaliar as 6 por avaliar Outro treino O meu histórico · Guardar e continuar noutro dispositivo"
+  },
+  {
+   "name": "API: gravar depois do prazo → 409 tempo_esgotado",
+   "ok": true,
+   "detail": "{\"ok\":false,\"error\":\"tempo_esgotado\",\"message\":\"O tempo da simulação terminou. A prova foi entregue automaticamente com as respostas guardadas.\",\"delivered\":tru"
+  },
+  {
+   "name": "API: a simulação B ficou entregue pelo servidor (autoDelivered)",
+   "ok": true,
+   "detail": "{\"earned\":0,\"max\":100,\"pendingPoints\":0,\"chooseApplied\":[{\"group\":\"g2\",\"choose\":2,\"counted\":[],\"ignored\":[]}],\"bestOfApp"
+  },
+  {
+   "name": "API: entrega manual em branco sem pendentes",
+   "ok": true,
+   "detail": "{\"earned\":0,\"max\":100,\"pendingPoints\":0,\"chooseApplied\":[{\"group\":\"g2\",\"choose\":2,\"counted\":[],\"ignored\":[]}],\"bestOfApplied\":{\"count\":2,\"counted\":[\"c2\",\"c3\"],\""
+  },
+  {
+   "name": "sem pendentes: «Classificação: … (de 0 a 20)»",
+   "ok": true,
+   "detail": "FÍSICA E QUÍMICA A · SIMULAÇÃO · PROGRAMA DE 2027 Simulação entregue 0% nas perguntas de correção automática. ✓ 0 certas ✗ 0 erradas – 11 em branco Pontos nas perguntas de correção automática: 0 de 44. Pontos: 0 de 100. Classificação: 0 (de"
+  },
+  {
+   "name": "no prazo, sem ligação: mensagem de entrega automática pendente",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "com ligação: a prova fica entregue e o resultado aparece",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "a entrega automática é assinalada no resultado (com 409 a gravar se a gravação tardia chegou primeiro: 1)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "chave com dono: ba1:v<visitante>:att:<id>",
+   "ok": true,
+   "detail": "ba1:va2afb475d6c8:att:8628f4aab968ac8040c7c5dc3e878834"
+  },
+  {
+   "name": "registo local com savedAt/expiresAt a 90 dias",
+   "ok": true,
+   "detail": "7776000"
+  },
+  {
+   "name": "sem chaves antigas sem dono",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "texto local por enviar e dentro do prazo é restaurado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "texto local expirado não é restaurado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "o registo expirado foi apagado no arranque (não sobra o texto)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "leitura de um registo expirado: sem «Tens um treino por terminar» e registo apagado",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "chaves antigas migradas para o dono (com prazo de 90 dias) e apagadas",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "conta A criada, confirmada e com sessão",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "com sessão iniciada o texto fica sob a chave da conta (ba1:u<id>:att:…)",
+   "ok": true,
+   "detail": "ba1:uba2165ef7cdd23f77aeac52b7837c675:att:4d37458b55ffd57638fdd98a6484b1d1"
+  },
+  {
+   "name": "«Terminar sessão» apaga o texto local dessa conta",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "conta B com sessão no mesmo navegador",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "aluno B: sem «Tens um treino por terminar» nem o texto do aluno A",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "aluno B abre a tentativa de A: não existe para ele e não aparece texto de A",
+   "ok": true,
+   "detail": "Treino não encontrado Esta tentativa não existe neste dispositivo. Pode ter sido feita noutro browser ou ter sido apagad"
+  },
+  {
+   "name": "as chaves de A continuam separadas (prefixo próprio) e B não as usa",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "filtro com os quatro níveis e contagens",
+   "ok": true,
+   "detail": "Dificuldade (segundo os outros alunos) Fácil (15) Intermédia (15) Difícil (15) Muito difícil (15) Só entram as perguntas com pelo menos 50 alunos; 299 ainda não têm nível."
+  },
+  {
+   "name": "níveis ativos com estatísticas e «Difíceis para a comunidade» ativo com contagem",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "o pedido leva os níveis escolhidos",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "revisão: «X % acertaram à primeira (N alunos)» e o nível",
+   "ok": true,
+   "detail": "Muito difícil: 10 % acertaram à primeira (100 alunos)"
+  },
+  {
+   "name": "«Difíceis para a comunidade»: pedido com source dificeis e sessão aberta",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "sem dados: níveis desativados e nota «Ainda sem dados suficientes (mínimo 50 alunos)»",
+   "ok": true,
+   "detail": "Dificuldade (segundo os outros alunos) Fácil (0) Intermédia (0) Difícil (0) Muito difícil (0) Ainda sem dados suficientes (mínimo 50 alunos)."
+  },
+  {
+   "name": "API: pedir dificuldade sem dados → 409 dificuldade_indisponivel",
+   "ok": true,
+   "detail": "dificuldade_indisponivel"
+  },
+  {
+   "name": "a prova tem 2 perguntas de resposta numérica",
+   "ok": true,
+   "detail": "7,8"
+  },
+  {
+   "name": "a que tem unidade mostra a lista de unidades (m/s, km/h, sem unidade)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "campo de texto curto, inputmode decimal, máximo 64 e ajuda de formato",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "a resposta segue como {kind:numeric,text:«2,5 m/s»}",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "2,5 m/s: correta, resposta e resposta aceite visíveis",
+   "ok": true,
+   "detail": "✓\nCorreta | A tua resposta (número) 2,5 m/s ✓ Resposta aceite: 2,5 m/s (tolerância ± 0,05)"
+  },
+  {
+   "name": "3,1 com 2 casas pedidas: errada com detail «arredondamento pedido: 2 casas»",
+   "ok": true,
+   "detail": "✗\nIncorreta\n· arredondamento pedido: 2 casas"
+  },
+  {
+   "name": "2,5 sem unidade: errada com «unidade em falta»",
+   "ok": true,
+   "detail": "✗\nIncorreta\n· unidade em falta"
+  },
+  {
+   "name": "3,14 (2 casas): correta",
+   "ok": true,
+   "detail": "✓\nCorreta"
+  },
+  {
+   "name": "antes: o estado de revisões foi lido",
+   "ok": true,
+   "detail": "[{\"ok\":true,\"due\":[],\"upcoming\":[{\"itemId\":\"baarc7jwpt\",\"v\":1,\"fmt\":\"escolha\",\"topics\":[{\"id\":\"fisic"
+  },
+  {
+   "name": "a revisão aponta para a página pública da pergunta",
+   "ok": true,
+   "detail": "http://127.0.0.1:8795/exercicios/11-ano/fisica-e-quimica-a/2020-epoca-especial/#pergunta-5"
+  },
+  {
+   "name": "rever no treino não altera revisões nem contadores",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "a página pública (com a solução visível) não chama a API do treino",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "depois de consultar a página pública: sem novo acerto e sem erro retirado (reviews e contadores iguais)",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "rede: o app só pede 127.0.0.1 (e o CDN do MathJax)",
    "ok": true,
-   "detail": "127.0.0.1:8795, cdn.jsdelivr.net"
+   "detail": "127.0.0.1:8795, cdn.jsdelivr.net, www.googletagmanager.com, pagead2.googlesyndication.com"
   },
   {
    "name": "consola sem erros da aplicação",
@@ -327,5 +682,5 @@
    "detail": "[]"
   }
  ],
- "consoleIgnored": 81
+ "consoleIgnored": 241
 }

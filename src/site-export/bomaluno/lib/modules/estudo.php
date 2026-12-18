@@ -160,6 +160,8 @@ function ba_estudo_subject($subjectId)
             'number' => isset($it['number']) ? $it['number'] : null,
             'fmt' => isset($it['fmt']) ? (string)$it['fmt'] : 'escolha',
             'eval' => isset($it['eval']) ? (string)$it['eval'] : '',
+            'group' => isset($it['group']) ? (string)$it['group'] : '',
+            'grade' => isset($it['grade']) ? $it['grade'] : null,
             'pos' => $pos,
         );
         if (!isset($papers[$file])) {
@@ -199,14 +201,36 @@ function ba_estudo_subject($subjectId)
     return $c[$ck];
 }
 
-/** Programa validado da disciplina ou null. Só treino_validado e simulacao_validada contam. */
-function ba_estudo_program($code)
+/**
+ * Ano do exame (contrato C9): o ano civil, se a data (Europe/Lisbon) for anterior a `exam_year_rollover` (MM-DD, omissão
+ * 08-01); a partir dela, o ano seguinte. Passa de 2027 para 2028, 2029... sem mexer no código.
+ */
+function ba_exam_year($now)
+{
+    $c = ba_config();
+    $r = '08-01';
+    if (isset($c['exam_year_rollover']) && is_string($c['exam_year_rollover'])
+        && preg_match('/^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/', $c['exam_year_rollover'])) {
+        $r = $c['exam_year_rollover'];
+    }
+    $d = new DateTime('@' . (int)$now);
+    $d->setTimezone(new DateTimeZone('Europe/Lisbon'));
+    $y = (int)$d->format('Y');
+    return $d->format('m-d') < $r ? $y : $y + 1;
+}
+
+/** Programa validado de (código, ano) ou null (ano null = ano do exame). Só treino_validado e simulacao_validada contam. */
+function ba_estudo_program($code, $year = null)
 {
     $all = ba_catalog_programs();
-    if ($code === '' || !isset($all[$code]) || !is_array($all[$code])) {
+    if ($code === '' || !isset($all[$code])) {
         return null;
     }
-    $p = $all[$code];
+    $year = $year === null ? ba_exam_year(ba_now()) : (int)$year;
+    if (!isset($all[$code]['years'][(string)$year])) {
+        return null;
+    }
+    $p = $all[$code]['years'][(string)$year];
     $st = isset($p['status']) ? (string)$p['status'] : '';
     if (!in_array($st, array('treino_validado', 'simulacao_validada'), true)) {
         return null;
@@ -220,10 +244,94 @@ function ba_estudo_program($code)
     if (!$el) {
         return null;
     }
-    return array('code' => (string)$code, 'year' => isset($p['year']) ? $p['year'] : null, 'status' => $st,
-        'eligibleTopics' => array_keys($el));
+    $ex = array();
+    if (isset($p['excludedTopics']) && is_array($p['excludedTopics'])) {
+        foreach ($p['excludedTopics'] as $t) {
+            $ex[(string)$t] = true;
+        }
+    }
+    foreach ($ex as $t => $_) {
+        unset($el[$t]); // um tema excluído nunca é elegível
+    }
+    if (!$el) {
+        return null;
+    }
+    $sim = (isset($p['simulation']) && is_array($p['simulation'])) ? $p['simulation'] : null;
+    $rv = isset($p['rulesVersion']) && is_string($p['rulesVersion']) && $p['rulesVersion'] !== ''
+        ? $p['rulesVersion']
+        : substr(sha1(ba_json_encode(array(array_keys($el), array_keys($ex), $sim))), 0, 12);
+    return array('code' => (string)$code, 'year' => (int)$year, 'status' => $st, 'rulesVersion' => $rv,
+        'approvedAt' => isset($p['approvedAt']) ? $p['approvedAt'] : null, 'fromSnapshot' => !empty($p['fromSnapshot']),
+        'eligibleTopics' => array_keys($el), 'excludedTopics' => array_keys($ex), 'simulation' => $sim,
+        'simulationCheck' => isset($p['simulationCheck']) ? $p['simulationCheck'] : null);
 }
 
+/** Todos os anos com programa validado da disciplina: year => programa (do mais recente para o mais antigo). */
+function ba_estudo_program_years($code)
+{
+    $all = ba_catalog_programs();
+    $out = array();
+    if (isset($all[$code])) {
+        foreach (array_keys($all[$code]['years']) as $y) {
+            $p = ba_estudo_program($code, (int)$y);
+            if ($p) {
+                $out[(int)$y] = $p;
+            }
+        }
+    }
+    krsort($out);
+    return $out;
+}
+
+/** 409 programa_indisponivel com o ano efetivo e a lista de anos de arquivo. */
+function ba_estudo_program_unavailable($code, $year)
+{
+    $arch = array_keys(ba_estudo_program_years($code));
+    $msg = 'Ainda não há um programa anual validado para ' . $year . '.';
+    if ($arch) {
+        $msg .= ' Há programas de arquivo: ' . implode(', ', $arch) . '.';
+    }
+    ba_fail('programa_indisponivel', $msg . ' Podes usar o estudo livre.', 409, array('year' => (int)$year, 'archive' => $arch));
+}
+
+/** Regra de matéria (C9): todos os temas do item são elegíveis e nenhum é excluído; sem temas fica de fora. */
+function ba_estudo_item_in_program($topics, $prog)
+{
+    if (!$topics) {
+        return false;
+    }
+    $el = array_flip($prog['eligibleTopics']);
+    $ex = array_flip($prog['excludedTopics']);
+    foreach ($topics as $t) {
+        if (!isset($el[(string)$t]) || isset($ex[(string)$t])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** Item misto: tem pelo menos um tema elegível e não cumpre a regra (fica de fora, contado em mixedPending). */
+function ba_estudo_item_mixed($topics, $prog)
+{
+    if (ba_estudo_item_in_program($topics, $prog)) {
+        return false;
+    }
+    $el = array_flip($prog['eligibleTopics']);
+    foreach ($topics as $t) {
+        if (isset($el[(string)$t])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function ba_estudo_program_public($prog, $examYear)
+{
+    return array('code' => $prog['code'], 'year' => $prog['year'], 'status' => $prog['status'], 'rulesVersion' => $prog['rulesVersion'],
+        'approvedAt' => $prog['approvedAt'], 'fromSnapshot' => $prog['fromSnapshot'], 'archive' => $prog['year'] !== (int)$examYear,
+        'eligibleTopics' => $prog['eligibleTopics'], 'excludedTopics' => $prog['excludedTopics'],
+        'hasSimulation' => $prog['simulation'] !== null);
+}
 // --- histórico do dono e motor de revisão ---------------------------------------------
 
 function ba_estudo_history($ownerId, $subjectId)
@@ -404,6 +512,10 @@ function ba_estudo_state($owner, $subjectId, $now)
 function ba_estudo_parse($in, $sd)
 {
     $scope = isset($in['scope']) ? $in['scope'] : 'livre';
+    if (isset($in['source']) && $in['source'] === 'prova') {
+        // resolver uma prova anterior é estudo livre: a prova tem as suas próprias regras, não as do programa anual
+        $scope = 'livre';
+    }
     if (!is_string($scope) || !in_array($scope, array('livre', 'programa'), true)) {
         ba_fail('pedido_invalido', 'O âmbito é inválido.', 400);
     }
@@ -412,12 +524,38 @@ function ba_estudo_parse($in, $sd)
         ba_fail('pedido_invalido', 'O tipo de resposta é inválido.', 400);
     }
     $source = isset($in['source']) ? $in['source'] : 'misto';
-    if (!is_string($source) || !in_array($source, array('misto', 'novas', 'erros', 'guardadas', 'revisoes', 'prova'), true)) {
+    if (!is_string($source) || !in_array($source, array('misto', 'novas', 'erros', 'guardadas', 'revisoes', 'prova', 'dificeis'), true)) {
         ba_fail('pedido_invalido', 'A origem das perguntas é inválida.', 400);
     }
+    $levels = null;
     if (isset($in['difficulty']) && $in['difficulty'] !== null && $in['difficulty'] !== '' && $in['difficulty'] !== array()
         && $in['difficulty'] !== 'todas') {
-        ba_fail('dificuldade_indisponivel', 'O filtro de dificuldade ainda não está disponível: faltam dados suficientes de outros alunos.', 409);
+        $dl = is_array($in['difficulty']) ? array_values($in['difficulty']) : array($in['difficulty']);
+        $levels = array();
+        foreach ($dl as $l) {
+            if (!is_string($l) || !in_array($l, array('facil', 'intermedia', 'dificil', 'muito_dificil'), true)) {
+                ba_fail('pedido_invalido', 'O nível de dificuldade é inválido.', 400);
+            }
+            $levels[$l] = true;
+        }
+        $levels = array_keys($levels);
+    }
+    if ($source === 'dificeis') { // «difíceis» = dificil + muito_dificil (interseção com o filtro, se existir)
+        $hard = array('dificil', 'muito_dificil');
+        $levels = $levels === null ? $hard : array_values(array_intersect($levels, $hard));
+        if (!$levels) {
+            ba_fail('pedido_invalido', 'O filtro de dificuldade não é compatível com as perguntas difíceis.', 400);
+        }
+    }
+    $year = null;
+    if (isset($in['year']) && $in['year'] !== null && $in['year'] !== '') {
+        $year = $in['year'];
+        if (is_string($year) && preg_match('/^[0-9]{4}$/', $year)) {
+            $year = (int)$year;
+        }
+        if (!is_int($year) || $year < 1900 || $year > 2200) {
+            ba_fail('pedido_invalido', 'O ano do programa é inválido.', 400);
+        }
     }
     $topics = array();
     if (isset($in['topics']) && $in['topics'] !== null) {
@@ -468,12 +606,13 @@ function ba_estudo_parse($in, $sd)
     }
     $seed = ba_in_int($in, 'seed', 0, 2147483647, false);
     return array('subject' => $sd['subject']['id'], 'scope' => $scope, 'topics' => array_keys($topics), 'fmt' => $fmt,
-        'source' => $source, 'paper' => $paper, 'n' => $n, 'years' => $years, 'seed' => $seed);
+        'source' => $source, 'paper' => $paper, 'n' => $n, 'years' => $years, 'seed' => $seed,
+        'year' => $year, 'difficulty' => $levels);
 }
 
 function ba_estudo_mode_for($source)
 {
-    $m = array('misto' => 'treino', 'novas' => 'novas', 'erros' => 'erros', 'revisoes' => 'erros', 'guardadas' => 'guardadas', 'prova' => 'prova');
+    $m = array('misto' => 'treino', 'novas' => 'novas', 'erros' => 'erros', 'revisoes' => 'erros', 'guardadas' => 'guardadas', 'prova' => 'prova', 'dificeis' => 'treino');
     return $m[$source];
 }
 
@@ -487,30 +626,43 @@ function ba_estudo_has_topic($e, $set)
     return false;
 }
 
-/** Âmbito (programa/livre), temas e anos. Devolve array(entries, topicSet|null). */
+/**
+ * Âmbito (programa/livre), temas e anos. Devolve array(entries, topicSet|null, mixedPending, program|null).
+ * Modo programa: o ano pedido (ou o ano do exame); regra «todos os temas elegíveis e nenhum excluído».
+ */
 function ba_estudo_scoped($st, $req)
 {
     $sd = $st['sd'];
-    $allowed = null;
+    $prog = null;
     if ($req['scope'] === 'programa') {
-        $p = ba_estudo_program($sd['code']);
-        if (!$p) {
-            ba_fail('programa_indisponivel', 'Ainda não há um programa anual validado para esta disciplina. Podes usar o estudo livre.', 409);
+        $year = (isset($req['year']) && $req['year'] !== null) ? (int)$req['year'] : ba_exam_year($st['now']);
+        $prog = ba_estudo_program($sd['code'], $year);
+        if (!$prog) {
+            ba_estudo_program_unavailable($sd['code'], $year);
         }
-        $allowed = array_flip($p['eligibleTopics']);
     }
     $sel = $req['topics'] ? array_flip($req['topics']) : null;
     $eff = null;
-    if ($allowed !== null && $sel !== null) {
-        $eff = array_intersect_key($allowed, $sel);
-    } elseif ($allowed !== null) {
-        $eff = $allowed;
+    if ($prog !== null) {
+        $allowed = array_flip($prog['eligibleTopics']);
+        $eff = $sel !== null ? array_intersect_key($allowed, $sel) : $allowed;
     } elseif ($sel !== null) {
         $eff = $sel;
     }
+    $mixed = 0;
     $out = array();
     foreach ($sd['usable'] as $e) {
-        if ($eff !== null && !ba_estudo_has_topic($e, $eff)) {
+        if ($prog !== null) {
+            if (!ba_estudo_item_in_program($e['topics'], $prog)) {
+                if (ba_estudo_item_mixed($e['topics'], $prog)) {
+                    $mixed++;
+                }
+                continue;
+            }
+            if ($sel !== null && !ba_estudo_has_topic($e, $sel)) {
+                continue;
+            }
+        } elseif ($eff !== null && !ba_estudo_has_topic($e, $eff)) {
             continue;
         }
         if ($req['years'] !== null && ($e['year'] === null || $e['year'] < $req['years'][0] || $e['year'] > $req['years'][1])) {
@@ -518,9 +670,31 @@ function ba_estudo_scoped($st, $req)
         }
         $out[] = $e;
     }
-    return array($out, $eff);
+    return array($out, $eff, $mixed, $prog);
 }
 
+/** Filtra por níveis de dificuldade (C11). 409 dificuldade_indisponivel se não houver itens classificados no âmbito. */
+function ba_estudo_difficulty_filter($entries, $levels)
+{
+    $fams = array();
+    foreach ($entries as $e) {
+        $fams[] = $e['id'];
+    }
+    $sum = function_exists('ba_difficulty_summary') ? ba_difficulty_summary($fams) : array('available' => false, 'min' => 50);
+    if (empty($sum['available']) || !function_exists('ba_difficulty_of')) {
+        ba_fail('dificuldade_indisponivel', 'Ainda não há perguntas classificadas por dificuldade neste âmbito: cada pergunta precisa de pelo menos '
+            . (int)$sum['min'] . ' alunos que a tenham respondido à primeira.', 409, array('min' => (int)$sum['min']));
+    }
+    $d = ba_difficulty_of($fams);
+    $want = array_flip($levels);
+    $out = array();
+    foreach ($entries as $e) {
+        if (isset($d[$e['id']]) && isset($want[$d[$e['id']]['level']])) {
+            $out[] = $e;
+        }
+    }
+    return $out;
+}
 function ba_estudo_source_pool($st, $req, $entries)
 {
     $seen = $st['hist']['seen'];
@@ -542,6 +716,9 @@ function ba_estudo_source_pool($st, $req, $entries)
                 break;
             case 'guardadas':
                 $ok = isset($st['saved'][$id]);
+                break;
+            case 'dificeis':
+                $ok = true; // já filtrado por nível em ba_estudo_pool_info
                 break;
             default:
                 $ok = false;
@@ -585,12 +762,16 @@ function ba_estudo_pool_info($st, $req)
 {
     if ($req['source'] === 'prova') {
         $pool = isset($st['sd']['fileItems'][$req['paper']]) ? $st['sd']['fileItems'][$req['paper']] : array();
-        return array('pool' => $pool, 'fmtPool' => $pool, 'counts' => ba_estudo_counts($pool), 'eff' => null);
+        return array('pool' => $pool, 'fmtPool' => $pool, 'counts' => ba_estudo_counts($pool), 'eff' => null, 'mixedPending' => 0);
     }
     $sc = ba_estudo_scoped($st, $req);
-    $pool = ba_estudo_source_pool($st, $req, $sc[0]);
+    $scoped = $sc[0];
+    if (isset($req['difficulty']) && $req['difficulty'] !== null) {
+        $scoped = ba_estudo_difficulty_filter($scoped, $req['difficulty']);
+    }
+    $pool = ba_estudo_source_pool($st, $req, $scoped);
     $fmtPool = ba_estudo_fmt_filter($pool, $req['fmt']);
-    return array('pool' => $pool, 'fmtPool' => $fmtPool, 'counts' => ba_estudo_counts($pool), 'eff' => $sc[1]);
+    return array('pool' => $pool, 'fmtPool' => $fmtPool, 'counts' => ba_estudo_counts($pool), 'eff' => $sc[1], 'mixedPending' => $sc[2]);
 }
 
 // --- escolha equilibrada --------------------------------------------------------------
@@ -758,7 +939,7 @@ function ba_estudo_run($st, $req, $seed)
     $avail = $info['fmtPool'];
     $cur = count($avail);
     $res = array('enough' => false, 'items' => array(), 'composition' => null, 'explain' => '', 'counts' => $counts, 'cur' => $cur,
-        'excluded' => 0, 'request' => $req);
+        'excluded' => 0, 'request' => $req, 'mixedPending' => $info['mixedPending']);
     $seen = $st['hist']['seen'];
     $picked = array(); // [entry, kind]
 
@@ -794,6 +975,25 @@ function ba_estudo_run($st, $req, $seed)
     if ($source === 'novas') {
         foreach (ba_estudo_variety($st, $avail, $n, $seed, $eff) as $e) {
             $picked[] = array($e, 'novas');
+        }
+    } elseif ($source === 'dificeis') {
+        $un = array();
+        $sn = array();
+        foreach ($avail as $e) {
+            if (isset($seen[$e['id']])) {
+                $sn[] = $e;
+            } else {
+                $un[] = $e;
+            }
+        }
+        $first = ba_estudo_variety($st, $un, $n, $seed, $eff);
+        foreach ($first as $e) {
+            $picked[] = array($e, 'auto');
+        }
+        if (count($picked) < $n) {
+            foreach (ba_estudo_variety($st, $sn, $n - count($picked), $seed, $eff) as $e) {
+                $picked[] = array($e, 'auto');
+            }
         }
     } elseif ($source === 'erros') {
         $rows = array();
@@ -917,6 +1117,9 @@ function ba_estudo_explain($st, $req, $comp, $n)
     if ($source === 'guardadas') {
         return ba_estudo_pl($n, 'pergunta guardada', 'perguntas guardadas') . ' por ti.';
     }
+    if ($source === 'dificeis') {
+        return ba_estudo_pl($n, 'pergunta difícil', 'perguntas difíceis') . ': a maioria dos outros alunos errou à primeira tentativa; as que ainda não viste vêm primeiro.';
+    }
     if (!$st['hist']['seen']) {
         return 'Primeiro treino: ' . ba_estudo_pl($n, 'pergunta nova', 'perguntas novas') . ' distribuídas por vários temas e áreas.';
     }
@@ -955,6 +1158,12 @@ function ba_estudo_alt_request($req, $over)
     }
     if ($r['seed'] !== null) {
         $out['seed'] = $r['seed'];
+    }
+    if (isset($r['year']) && $r['year'] !== null) {
+        $out['year'] = $r['year'];
+    }
+    if (isset($r['difficulty']) && $r['difficulty'] !== null && $r['source'] !== 'dificeis') {
+        $out['difficulty'] = $r['difficulty'];
     }
     return $out;
 }
@@ -1054,6 +1263,12 @@ function ba_estudo_select_response($st, $req, $seed)
         if ($r['years'] !== null) {
             $meta['years'] = $r['years'];
         }
+        if ($r['scope'] === 'programa') {
+            $meta['year'] = (isset($r['year']) && $r['year'] !== null) ? (int)$r['year'] : ba_exam_year($st['now']);
+        }
+        if (isset($r['difficulty']) && $r['difficulty'] !== null) {
+            $meta['difficulty'] = $r['difficulty'];
+        }
         if (strlen(ba_json_encode($meta)) > 1800) {
             $meta['topics'] = count($r['topics']);
         }
@@ -1069,7 +1284,7 @@ function ba_estudo_select_response($st, $req, $seed)
     return array('enough' => false,
         'available' => array('escolha' => $run['counts']['escolha'], 'escrita' => $run['counts']['escrita'], 'total' => $run['counts']['total']),
         'message' => ba_estudo_shortfall_message($run, $alts), 'alternatives' => $alts, 'seed' => $seed,
-        'mode' => ba_estudo_mode_for($req['source']));
+        'mode' => ba_estudo_mode_for($req['source']), 'mixedPending' => $run['mixedPending']);
 }
 
 /** Gancho do núcleo (catalog.php): ba_select($owner, $subjectId, $mode, $criteria). */
@@ -1119,7 +1334,35 @@ function ba_act_estudo_options($ctx)
     $st = ba_estudo_state($ctx['owner'], $subjectId, $ctx['now']);
     $sd = $st['sd'];
     $s = $sd['subject'];
-    $prog = ba_estudo_program($sd['code']);
+    $examYear = ba_exam_year($ctx['now']);
+    $wantYear = $examYear;
+    if (isset($ctx['in']['year']) && $ctx['in']['year'] !== '') {
+        if (!preg_match('/^[0-9]{4}$/', (string)$ctx['in']['year'])) {
+            ba_fail('pedido_invalido', 'O ano do programa é inválido.', 400);
+        }
+        $wantYear = (int)$ctx['in']['year'];
+    }
+    $prog = ba_estudo_program($sd['code'], $wantYear);
+    $allYears = ba_estudo_program_years($sd['code']);
+    $archive = array();
+    foreach ($allYears as $y => $p) {
+        if ($y !== $wantYear) {
+            $archive[] = ba_estudo_program_public($p, $examYear);
+        }
+    }
+    $mixed = 0;
+    $progScope = null;
+    if ($prog) {
+        $fam = array();
+        foreach ($sd['usable'] as $e) {
+            if (ba_estudo_item_in_program($e['topics'], $prog)) {
+                $fam[] = $e['id'];
+            } elseif (ba_estudo_item_mixed($e['topics'], $prog)) {
+                $mixed++;
+            }
+        }
+        $progScope = $fam;
+    }
     $elig = $prog ? array_flip($prog['eligibleTopics']) : array();
     $topics = array();
     foreach ($sd['topics'] as $t) {
@@ -1161,12 +1404,16 @@ function ba_act_estudo_options($ctx)
         }
     }
     sort($savedIds);
-    $sim = ba_estudo_simulation_status($prog);
+    $sim = ba_estudo_simulation_status($prog, $sd);
+    $allFam = array_keys($sd['usable']);
+    $dsum = ba_estudo_difficulty_info($allFam);
+    $dsum['program'] = $progScope !== null ? ba_estudo_difficulty_info($progScope) : null;
     return array(
         'subject' => array('id' => $s['id'], 'name' => $s['name'], 'grade' => $s['grade'], 'url' => $s['url']),
         'topics' => array_values($topics),
         'papers' => $papers,
-        'program' => $prog,
+        'program' => array('examYear' => $examYear, 'current' => $prog ? ba_estudo_program_public($prog, $examYear) : null,
+            'archive' => $archive, 'mixedPending' => $mixed),
         'mine' => array(
             'seen' => count($st['hist']['seen']),
             'pendingErrors' => count($st['rev']['pendMap']),
@@ -1175,9 +1422,24 @@ function ba_act_estudo_options($ctx)
             'savedIds' => $savedIds,
         ),
         'simulation' => $sim,
-        'difficulty' => array('available' => false,
-            'reason' => 'Ainda não há dados suficientes de outros alunos para indicar a dificuldade das perguntas.'),
+        'difficulty' => $dsum,
     );
+}
+
+/** Resumo de dificuldade de um conjunto de famílias (C11), com razão quando ainda não há dados. */
+function ba_estudo_difficulty_info($families)
+{
+    if (!function_exists('ba_difficulty_summary')) {
+        return array('available' => false, 'min' => 50, 'levels' => array('facil' => 0, 'intermedia' => 0, 'dificil' => 0, 'muito_dificil' => 0),
+            'unclassified' => count($families),
+            'reason' => 'Ainda não há dados suficientes de outros alunos para indicar a dificuldade das perguntas.');
+    }
+    $d = ba_difficulty_summary($families);
+    if (empty($d['available'])) {
+        $d['reason'] = 'Ainda não há dados suficientes de outros alunos para indicar a dificuldade das perguntas (mínimo de '
+            . (int)$d['min'] . ' por pergunta).';
+    }
+    return $d;
 }
 
 function ba_act_estudo_reviews($ctx)
@@ -1267,7 +1529,7 @@ function ba_act_estudo_recommend($ctx)
     $sd = $st['sd'];
     $now = $ctx['now'];
     $seed = ba_estudo_derive_seed($ctx['owner'], $now);
-    $prog = ba_estudo_program($sd['code']);
+    $prog = ba_estudo_program($sd['code'], ba_exam_year($now));
     $scope = $prog ? 'programa' : 'livre';
     $finish = function ($fit, $kind, $label, $reason) use ($seed) {
         $req = ba_estudo_alt_request($fit[0], array('seed' => $seed));
@@ -1346,40 +1608,74 @@ function ba_act_estudo_recommend($ctx)
         'reason' => 'Já viste todas as perguntas disponíveis neste âmbito. Podes resolver uma prova anterior ou rever as guardadas.');
 }
 
-// --- simulação (só bloqueio e ponto de extensão) --------------------------------------
+// --- simulação -------------------------------------------------------------------------
 
-function ba_estudo_simulation_status($prog)
+/**
+ * Estado da simulação de um programa (C10). Só `available` com: simulacao_validada + estrutura válida (ba_simulation_validate)
+ * + (synthetic => allow_synthetic_simulation) + perguntas suficientes agora (ba_simulation_availability). $sd: dados da disciplina.
+ */
+function ba_estudo_simulation_status($prog, $sd = null)
 {
     if (!$prog) {
         return array('available' => false, 'reason' => 'Não há um programa anual validado para esta disciplina.');
     }
     if ($prog['status'] !== 'simulacao_validada') {
-        return array('available' => false,
+        return array('available' => false, 'year' => $prog['year'],
             'reason' => 'A estrutura da prova (duração, materiais e cotações) ainda não está validada. Podes treinar ou resolver uma prova anterior.');
     }
-    return array('available' => true, 'reason' => 'Estrutura da prova validada.');
+    if (!function_exists('ba_simulation_validate') || empty($prog['simulation'])) {
+        return array('available' => false, 'year' => $prog['year'], 'reason' => 'A estrutura oficial da prova ainda não está carregada.');
+    }
+    $sim = $prog['simulation'];
+    $problems = ba_simulation_validate($sim, $prog['eligibleTopics']);
+    if ($problems) {
+        return array('available' => false, 'year' => $prog['year'], 'reason' => 'A estrutura da prova não é válida: ' . $problems[0]);
+    }
+    $cfg = ba_config();
+    $synthetic = !empty($sim['synthetic']);
+    if ($synthetic && empty($cfg['allow_synthetic_simulation'])) {
+        return array('available' => false, 'year' => $prog['year'], 'synthetic' => true,
+            'reason' => 'Esta estrutura é um ensaio com dados sintéticos e não está disponível.');
+    }
+    $info = array('year' => $prog['year'], 'durationMin' => (int)$sim['durationMin'], 'toleranceMin' => (int)$sim['toleranceMin'],
+        'totalPoints' => ba_num($sim['totalPoints']), 'materials' => array_values($sim['materials']), 'synthetic' => $synthetic,
+        'label' => $synthetic ? 'Ensaio (estrutura sintética)' : 'Simulação oficial', 'structure' => ba_simulation_public_structure($sim));
+    if ($sd !== null) {
+        $av = ba_simulation_availability($sim, $sd, $prog);
+        if (!$av['ok']) {
+            return array_merge(array('available' => false, 'reason' => 'Não há perguntas suficientes para compor a simulação: ' . $av['problems'][0]), $info);
+        }
+    }
+    return array_merge(array('available' => true, 'reason' => 'Estrutura da prova validada.'), $info);
 }
 
 /**
- * PONTO DE EXTENSÃO: quando existir ba_simulation_build($owner, $subjectId, $program, $in), é chamada depois de todas as
- * verificações e devolve o corpo da resposta (a estrutura validada ainda não existe, por isso nada é inventado).
- * Uma série de escolhas múltiplas nunca é apresentada como simulação.
+ * Cria uma simulação: o servidor compõe a prova (ba_simulation_build em lib/modules/simulacao.php). O cliente não envia
+ * perguntas. Uma série de escolhas múltiplas nunca é apresentada como simulação.
  */
 function ba_act_estudo_simulate($ctx)
 {
     $in = $ctx['in'];
     $subjectId = ba_in_token($in, 'subject');
     $sd = ba_estudo_subject($subjectId);
-    $prog = ba_estudo_program($sd['code']);
-    $sim = ba_estudo_simulation_status($prog);
-    if (!$sim['available']) {
-        ba_fail('simulacao_indisponivel', 'A simulação ainda não está disponível para esta disciplina: ' . $sim['reason'], 409);
+    $year = ba_exam_year($ctx['now']);
+    if (isset($in['year']) && $in['year'] !== null && $in['year'] !== '') {
+        $y = $in['year'];
+        if (is_string($y) && preg_match('/^[0-9]{4}$/', $y)) {
+            $y = (int)$y;
+        }
+        if (!is_int($y) || $y < 1900 || $y > 2200) {
+            ba_fail('pedido_invalido', 'O ano do programa é inválido.', 400);
+        }
+        $year = $y;
     }
+    $prog = ba_estudo_program($sd['code'], $year);
     if ((isset($in['fmt']) && $in['fmt'] === 'escolha') || (isset($in['series']) && $in['series'] === 'escolha')) {
         ba_fail('simulacao_nao_aplicavel', 'Uma série de escolhas múltiplas não é uma simulação. Usa o treino por perguntas.', 422);
     }
-    if (function_exists('ba_simulation_build')) {
-        return call_user_func('ba_simulation_build', $ctx['owner'], $subjectId, $prog, $in);
+    $sim = ba_estudo_simulation_status($prog, $sd);
+    if (!$sim['available']) {
+        ba_fail('simulacao_indisponivel', 'A simulação ainda não está disponível para esta disciplina: ' . $sim['reason'], 409);
     }
-    ba_fail('simulacao_por_implementar', 'A estrutura validada da simulação ainda não está carregada.', 501);
+    return ba_simulation_build($ctx['owner'], $subjectId, $prog, $in);
 }

@@ -6,7 +6,7 @@ import { convertImages, imagePrepStatus, mediaName, prepareImages, pruneCache, u
 import crypto from "crypto";
 import { buildSite, webpName, type SiteFile } from "@/lib/siteExport/pages";
 import { loadIdentity, saveIdentity } from "@/lib/bomAluno/identity";
-import { bomAlunoFiles, catalogPrograms } from "@/lib/bomAluno/export";
+import { bomAlunoFiles, catalogNumericRules, catalogPrograms } from "@/lib/bomAluno/export";
 import { dataDir } from "@/lib/bomAluno/identity";
 import { PACK_FORMAT, packSite, verifyPacked } from "@/lib/siteExport/packed";
 import { auditSite, deleteScript, diffFiles, fileHashes, readBaseline, savePending, clearPending, type ExportManifest } from "@/lib/siteExport/manifest";
@@ -113,8 +113,9 @@ export async function GET(request: Request) {
   }
   if (bomAluno) {
     try {
-      const ba = bomAlunoFiles(papers, taxonomy, identity, { base, programs: await catalogPrograms(dataDir()) });
+      const ba = bomAlunoFiles(papers, taxonomy, identity, { base, programs: await catalogPrograms(dataDir()), numericRules: await catalogNumericRules(dataDir()) });
       files.push(...ba.files);
+      for (const w of ba.report.warnings) console.warn("[site-export] bom aluno:", w);
       console.log("[site-export] bom aluno:", JSON.stringify(ba.report));
     } catch (e) {
       return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });

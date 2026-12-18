@@ -53,7 +53,7 @@ C:/xampp/php/php.exe -S 127.0.0.1:8795 -t <pasta> scripts/bom-aluno/php-router.p
 
 ## Migrações
 
-- Uma por ficheiro em `lib/migrations/` (001 núcleo, 002 estudo, 003 conta, 004 comunidade). Cada uma aplicada fica registada em `ba_meta` (`migration:<n>`); o PHP aplica todas as que faltam, por ordem, no primeiro pedido. Aplicar duas vezes não muda nada.
+- Uma por ficheiro em `lib/migrations/` (001 núcleo, 002 estudo, 003 conta, 004 comunidade, 005 regras congeladas e prazos das tentativas, 006 primeira tentativa por família e estatísticas agregadas). Cada uma aplicada fica registada em `ba_meta` (`migration:<n>`); o PHP aplica todas as que faltam, por ordem, no primeiro pedido. Aplicar duas vezes não muda nada.
 - Antes de uma exportação com migrações novas: copiar `_dados/bomaluno.sqlite` (ou `mysqldump`) para fora da pasta pública. O PHP também deixa uma cópia `.pre-vN.bak` (ver retenção).
 - Nada foi publicado: a 003 foi alterada no lugar durante a V1. Bases de ensaio criadas antes de 17-12 têm de ser recriadas.
 
@@ -75,7 +75,17 @@ C:/xampp/php/php.exe -S 127.0.0.1:8795 -t <pasta> scripts/bom-aluno/php-router.p
 - O limite de tentativas por email (`login_email`) permite a alguém atrasar o login de outro email durante 15 minutos (aceite).
 - Limites por IP usam `REMOTE_ADDR`; atrás de proxy ou CDN é preciso decidir `X-Forwarded-For`.
 - Relatos: os comentários ficam em texto bruto (emails e telefones removidos). Quem os mostrar tem de escapar o texto. A exportação é `php lib/export-relatos.php`; a importação no ExamCrew é idempotente e não cria trabalhos sem aprovação.
-- Estatísticas coletivas só com 50 ou mais participantes por item e versão, sem autoavaliação. Com visitantes falsos é possível deduzir o resultado de um aluno anónimo; o impacto é baixo.
+- Estatísticas coletivas e dificuldade: contam só a primeira resposta corrigida automaticamente de cada dono a cada família de perguntas (todas as versões), nunca a autoavaliação. Só aparecem com 50 ou mais participantes; níveis por taxa de acerto à primeira: ≥ 0,75 fácil, ≥ 0,50 intermédia, ≥ 0,25 difícil, abaixo muito difícil (configuráveis em `difficulty_thresholds`). As tabelas `ba_item_first` e `ba_item_stats` não guardam texto e não são apagadas pela retenção.
+- `php lib/cli.php stats-rebuild` reconstrói as estatísticas a partir das tentativas que ainda existem (as já apagadas pela retenção deixam de contar). Em MySQL/MariaDB corre numa transação longa: fazer fora de horas.
+- Com muitos visitantes falsos é possível mexer nos rótulos de dificuldade ou deduzir o resultado de um aluno anónimo; o impacto é baixo e os limites de ritmo por IP travam o volume.
+
+## Programa anual, simulação e correção numérica
+
+- Ano do exame: `exam_year_rollover` (omissão `"08-01"`, hora de Lisboa). Até essa data o ano do exame é o ano civil; a partir dela é o seguinte. Funciona para qualquer ano sem mudar código.
+- Programas: aprovados no ExamCrew (`/bom-aluno/programa`) por ano e código de prova. Só `treino_validado` e `simulacao_validada` entram na exportação; um ano sem programa validado oferece estudo livre e os anos anteriores aparecem como arquivo. O ano e os temas ficam congelados no início de cada tentativa (`ba_attempt_rules`).
+- Simulação: a estrutura oficial (grupos, posições, cotações, escolha de k em n, melhores N, duração, tolerância, materiais, escala) é guardada no programa do ano e só fica disponível com estado `simulacao_validada`, estrutura válida e perguntas suficientes. A composição, o tempo e a entrega automática são do servidor. Estruturas marcadas `synthetic` (ensaio) só aparecem com `allow_synthetic_simulation => true`; em produção deixar `false`. Nenhuma estrutura oficial real foi validada até agora.
+- Correção numérica: regras em `data/bom-aluno/correcao-numerica.json`, propostas em `/bom-aluno/numerica` e aprovadas uma a uma pelo responsável. Sem regra aprovada, a pergunta fica em autoavaliação. A resposta numérica (até 64 caracteres) não é texto livre e não entra na retenção de 90 dias.
+- `docs/bom-aluno/correcao-numerica-propostas.json`: as 163 propostas geradas a partir das provas locais (17/18-12), guardadas só para revisão. Nenhuma está aprovada e a exportação não lê este ficheiro. Para ativar uma regra, revê-la e aprová-la em `/bom-aluno/numerica`.
 
 ## Serviços externos (bloqueados por dados do responsável)
 

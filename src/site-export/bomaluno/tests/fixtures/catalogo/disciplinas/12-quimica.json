@@ -1,0 +1,352 @@
+{
+    "subject": {
+        "id": "12-quimica",
+        "grade": 12,
+        "slug": "quimica",
+        "name": "Química",
+        "code": "142",
+        "url": "/exercicios/12-ano/quimica/",
+        "indexFile": "disciplinas/12-quimica.json"
+    },
+    "topics": [
+        {
+            "id": "qa",
+            "title": "Tema QA",
+            "theme": "Química",
+            "grade": 12,
+            "url": "/exercicios/12-ano/quimica/qa/"
+        },
+        {
+            "id": "qb",
+            "title": "Tema QB",
+            "theme": "Química",
+            "grade": 12,
+            "url": "/exercicios/12-ano/quimica/qb/"
+        },
+        {
+            "id": "qc",
+            "title": "Tema QC",
+            "theme": "Química",
+            "grade": 12,
+            "url": "/exercicios/12-ano/quimica/qc/"
+        }
+    ],
+    "items": [
+        {
+            "id": "baFX0301",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 1,
+            "topics": [
+                "qb"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-1",
+            "rev": "67b4ed71ee"
+        },
+        {
+            "id": "baFX0302",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 2,
+            "topics": [
+                "qa"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-2",
+            "rev": "7f485e908f"
+        },
+        {
+            "id": "baFX0303",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 3,
+            "topics": [
+                "qb"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-3",
+            "rev": "e877eb2c15"
+        },
+        {
+            "id": "baFX0304",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 4,
+            "topics": [
+                "qa"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-4",
+            "rev": "6783b23326"
+        },
+        {
+            "id": "baFX0305",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 5,
+            "topics": [
+                "qb"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-5",
+            "rev": "c5a67aacac"
+        },
+        {
+            "id": "baFX0306",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 6,
+            "topics": [
+                "qa"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-6",
+            "rev": "ba7cd10305"
+        },
+        {
+            "id": "baFX0307",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 7,
+            "topics": [
+                "qb"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-7",
+            "rev": "cadd9aaa8f"
+        },
+        {
+            "id": "baFX0308",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 8,
+            "topics": [
+                "qa"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-8",
+            "rev": "f3d61b6233"
+        },
+        {
+            "id": "baFX0309",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 9,
+            "topics": [
+                "qa",
+                "qc"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-9",
+            "rev": "38d55861cf"
+        },
+        {
+            "id": "baFX0310",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 10,
+            "topics": [
+                "qc"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-10",
+            "rev": "2cee3cdf1d"
+        },
+        {
+            "id": "baFX0311",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 11,
+            "topics": [
+                "qb"
+            ],
+            "grade": 12,
+            "fmt": "escrita",
+            "eval": "self",
+            "excl": [],
+            "points": 20,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-11",
+            "rev": "b9cda96d84"
+        },
+        {
+            "id": "baFX0312",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 12,
+            "topics": [
+                "qa"
+            ],
+            "grade": 12,
+            "fmt": "escrita",
+            "eval": "self",
+            "excl": [],
+            "points": 20,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-12",
+            "rev": "a3cc8d6fc4"
+        },
+        {
+            "id": "baFX0313",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 13,
+            "topics": [
+                "qb"
+            ],
+            "grade": 12,
+            "fmt": "escrita",
+            "eval": "self",
+            "excl": [],
+            "points": 20,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-13",
+            "rev": "afcf4536c2"
+        },
+        {
+            "id": "baFX0314",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 14,
+            "topics": [
+                "qa"
+            ],
+            "grade": 12,
+            "fmt": "escrita",
+            "eval": "self",
+            "excl": [],
+            "points": 20,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-14",
+            "rev": "d6eef7bce3"
+        },
+        {
+            "id": "baFX0315",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 15,
+            "topics": [
+                "qa"
+            ],
+            "grade": 12,
+            "fmt": "escrita",
+            "eval": "numeric",
+            "excl": [],
+            "points": 12,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-15",
+            "rev": "fb9bf7e461"
+        }
+    ]
+}

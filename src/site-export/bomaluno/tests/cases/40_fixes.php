@@ -96,7 +96,7 @@ ba_test('2 · a cópia feita ao migrar é criada com o relógio do serviço e de
     ba_db(); // migra de novo: faz a cópia antes
     $baks = ba_tf_bak_files($t);
     ba_eq(count($baks), 1);
-    ba_assert(preg_match('/\.pre-v4\.bak$/', $baks[0]) === 1, 'nome .pre-v<n>.bak: ' . $baks[0]);
+    ba_assert(preg_match('/\.pre-v' . ba_t_latest_schema() . '\.bak$/', $baks[0]) === 1, 'nome .pre-v<n>.bak (n = schema atual): ' . $baks[0]);
     ba_eq(filemtime($t->dir . '/_dados/' . $baks[0]), BA_T0, 'data da cópia = relógio do serviço');
     $t->at(BA_T0 + 7 * 86400 - 1);
     ba_purge();

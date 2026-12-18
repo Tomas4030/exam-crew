@@ -1,0 +1,739 @@
+{
+    "paper": {
+        "key": "exame|12|142|2026|1-fase",
+        "label": "Exame 142 · 2026 · 1.ª fase",
+        "url": "/exercicios/12-ano/quimica/2026-1-fase/",
+        "year": 2026,
+        "phase": "1-fase",
+        "code": "142"
+    },
+    "items": {
+        "baFX0301@1": {
+            "id": "baFX0301",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 1,
+            "topics": [
+                "qb"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-1",
+            "rev": "67b4ed71ee",
+            "html": "<p>Enunciado baFX0301 v1 (pergunta 1).</p>",
+            "ui": {
+                "options": [
+                    {
+                        "l": "A",
+                        "html": "<p>Opção A</p>"
+                    },
+                    {
+                        "l": "B",
+                        "html": "<p>Opção B</p>"
+                    },
+                    {
+                        "l": "C",
+                        "html": "<p>Opção C</p>"
+                    },
+                    {
+                        "l": "D",
+                        "html": "<p>Opção D</p>"
+                    }
+                ],
+                "multi": false,
+                "parts": null
+            },
+            "key": {
+                "answer": [
+                    "A"
+                ]
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0301-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0301-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-1",
+                "label": "Prova 2026, pergunta 1"
+            }
+        },
+        "baFX0302@1": {
+            "id": "baFX0302",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 2,
+            "topics": [
+                "qa"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-2",
+            "rev": "7f485e908f",
+            "html": "<p>Enunciado baFX0302 v1 (pergunta 2).</p>",
+            "ui": {
+                "options": [
+                    {
+                        "l": "A",
+                        "html": "<p>Opção A</p>"
+                    },
+                    {
+                        "l": "B",
+                        "html": "<p>Opção B</p>"
+                    },
+                    {
+                        "l": "C",
+                        "html": "<p>Opção C</p>"
+                    },
+                    {
+                        "l": "D",
+                        "html": "<p>Opção D</p>"
+                    }
+                ],
+                "multi": false,
+                "parts": null
+            },
+            "key": {
+                "answer": [
+                    "A"
+                ]
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0302-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0302-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-2",
+                "label": "Prova 2026, pergunta 2"
+            }
+        },
+        "baFX0303@1": {
+            "id": "baFX0303",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 3,
+            "topics": [
+                "qb"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-3",
+            "rev": "e877eb2c15",
+            "html": "<p>Enunciado baFX0303 v1 (pergunta 3).</p>",
+            "ui": {
+                "options": [
+                    {
+                        "l": "A",
+                        "html": "<p>Opção A</p>"
+                    },
+                    {
+                        "l": "B",
+                        "html": "<p>Opção B</p>"
+                    },
+                    {
+                        "l": "C",
+                        "html": "<p>Opção C</p>"
+                    },
+                    {
+                        "l": "D",
+                        "html": "<p>Opção D</p>"
+                    }
+                ],
+                "multi": false,
+                "parts": null
+            },
+            "key": {
+                "answer": [
+                    "A"
+                ]
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0303-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0303-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-3",
+                "label": "Prova 2026, pergunta 3"
+            }
+        },
+        "baFX0304@1": {
+            "id": "baFX0304",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 4,
+            "topics": [
+                "qa"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-4",
+            "rev": "6783b23326",
+            "html": "<p>Enunciado baFX0304 v1 (pergunta 4).</p>",
+            "ui": {
+                "options": [
+                    {
+                        "l": "A",
+                        "html": "<p>Opção A</p>"
+                    },
+                    {
+                        "l": "B",
+                        "html": "<p>Opção B</p>"
+                    },
+                    {
+                        "l": "C",
+                        "html": "<p>Opção C</p>"
+                    },
+                    {
+                        "l": "D",
+                        "html": "<p>Opção D</p>"
+                    }
+                ],
+                "multi": false,
+                "parts": null
+            },
+            "key": {
+                "answer": [
+                    "A"
+                ]
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0304-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0304-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-4",
+                "label": "Prova 2026, pergunta 4"
+            }
+        },
+        "baFX0305@1": {
+            "id": "baFX0305",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 5,
+            "topics": [
+                "qb"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-5",
+            "rev": "c5a67aacac",
+            "html": "<p>Enunciado baFX0305 v1 (pergunta 5).</p>",
+            "ui": {
+                "options": [
+                    {
+                        "l": "A",
+                        "html": "<p>Opção A</p>"
+                    },
+                    {
+                        "l": "B",
+                        "html": "<p>Opção B</p>"
+                    },
+                    {
+                        "l": "C",
+                        "html": "<p>Opção C</p>"
+                    },
+                    {
+                        "l": "D",
+                        "html": "<p>Opção D</p>"
+                    }
+                ],
+                "multi": false,
+                "parts": null
+            },
+            "key": {
+                "answer": [
+                    "A"
+                ]
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0305-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0305-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-5",
+                "label": "Prova 2026, pergunta 5"
+            }
+        },
+        "baFX0306@1": {
+            "id": "baFX0306",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 6,
+            "topics": [
+                "qa"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-6",
+            "rev": "ba7cd10305",
+            "html": "<p>Enunciado baFX0306 v1 (pergunta 6).</p>",
+            "ui": {
+                "options": [
+                    {
+                        "l": "A",
+                        "html": "<p>Opção A</p>"
+                    },
+                    {
+                        "l": "B",
+                        "html": "<p>Opção B</p>"
+                    },
+                    {
+                        "l": "C",
+                        "html": "<p>Opção C</p>"
+                    },
+                    {
+                        "l": "D",
+                        "html": "<p>Opção D</p>"
+                    }
+                ],
+                "multi": false,
+                "parts": null
+            },
+            "key": {
+                "answer": [
+                    "A"
+                ]
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0306-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0306-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-6",
+                "label": "Prova 2026, pergunta 6"
+            }
+        },
+        "baFX0307@1": {
+            "id": "baFX0307",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 7,
+            "topics": [
+                "qb"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-7",
+            "rev": "cadd9aaa8f",
+            "html": "<p>Enunciado baFX0307 v1 (pergunta 7).</p>",
+            "ui": {
+                "options": [
+                    {
+                        "l": "A",
+                        "html": "<p>Opção A</p>"
+                    },
+                    {
+                        "l": "B",
+                        "html": "<p>Opção B</p>"
+                    },
+                    {
+                        "l": "C",
+                        "html": "<p>Opção C</p>"
+                    },
+                    {
+                        "l": "D",
+                        "html": "<p>Opção D</p>"
+                    }
+                ],
+                "multi": false,
+                "parts": null
+            },
+            "key": {
+                "answer": [
+                    "A"
+                ]
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0307-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0307-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-7",
+                "label": "Prova 2026, pergunta 7"
+            }
+        },
+        "baFX0308@1": {
+            "id": "baFX0308",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 8,
+            "topics": [
+                "qa"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-8",
+            "rev": "f3d61b6233",
+            "html": "<p>Enunciado baFX0308 v1 (pergunta 8).</p>",
+            "ui": {
+                "options": [
+                    {
+                        "l": "A",
+                        "html": "<p>Opção A</p>"
+                    },
+                    {
+                        "l": "B",
+                        "html": "<p>Opção B</p>"
+                    },
+                    {
+                        "l": "C",
+                        "html": "<p>Opção C</p>"
+                    },
+                    {
+                        "l": "D",
+                        "html": "<p>Opção D</p>"
+                    }
+                ],
+                "multi": false,
+                "parts": null
+            },
+            "key": {
+                "answer": [
+                    "A"
+                ]
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0308-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0308-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-8",
+                "label": "Prova 2026, pergunta 8"
+            }
+        },
+        "baFX0309@1": {
+            "id": "baFX0309",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 9,
+            "topics": [
+                "qa",
+                "qc"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-9",
+            "rev": "38d55861cf",
+            "html": "<p>Enunciado baFX0309 v1 (pergunta 9).</p>",
+            "ui": {
+                "options": [
+                    {
+                        "l": "A",
+                        "html": "<p>Opção A</p>"
+                    },
+                    {
+                        "l": "B",
+                        "html": "<p>Opção B</p>"
+                    },
+                    {
+                        "l": "C",
+                        "html": "<p>Opção C</p>"
+                    },
+                    {
+                        "l": "D",
+                        "html": "<p>Opção D</p>"
+                    }
+                ],
+                "multi": false,
+                "parts": null
+            },
+            "key": {
+                "answer": [
+                    "A"
+                ]
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0309-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0309-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-9",
+                "label": "Prova 2026, pergunta 9"
+            }
+        },
+        "baFX0310@1": {
+            "id": "baFX0310",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 10,
+            "topics": [
+                "qc"
+            ],
+            "grade": 12,
+            "fmt": "escolha",
+            "eval": "choice",
+            "excl": [],
+            "points": 8,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-10",
+            "rev": "2cee3cdf1d",
+            "html": "<p>Enunciado baFX0310 v1 (pergunta 10).</p>",
+            "ui": {
+                "options": [
+                    {
+                        "l": "A",
+                        "html": "<p>Opção A</p>"
+                    },
+                    {
+                        "l": "B",
+                        "html": "<p>Opção B</p>"
+                    },
+                    {
+                        "l": "C",
+                        "html": "<p>Opção C</p>"
+                    },
+                    {
+                        "l": "D",
+                        "html": "<p>Opção D</p>"
+                    }
+                ],
+                "multi": false,
+                "parts": null
+            },
+            "key": {
+                "answer": [
+                    "A"
+                ]
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0310-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0310-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-10",
+                "label": "Prova 2026, pergunta 10"
+            }
+        },
+        "baFX0311@1": {
+            "id": "baFX0311",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 11,
+            "topics": [
+                "qb"
+            ],
+            "grade": 12,
+            "fmt": "escrita",
+            "eval": "self",
+            "excl": [],
+            "points": 20,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-11",
+            "rev": "b9cda96d84",
+            "html": "<p>Enunciado baFX0311 v1 (pergunta 11).</p>",
+            "ui": {
+                "lines": 12,
+                "paper": true
+            },
+            "key": null,
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0311-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0311-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-11",
+                "label": "Prova 2026, pergunta 11"
+            }
+        },
+        "baFX0312@1": {
+            "id": "baFX0312",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 12,
+            "topics": [
+                "qa"
+            ],
+            "grade": 12,
+            "fmt": "escrita",
+            "eval": "self",
+            "excl": [],
+            "points": 20,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-12",
+            "rev": "a3cc8d6fc4",
+            "html": "<p>Enunciado baFX0312 v1 (pergunta 12).</p>",
+            "ui": {
+                "lines": 12,
+                "paper": true
+            },
+            "key": null,
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0312-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0312-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-12",
+                "label": "Prova 2026, pergunta 12"
+            }
+        },
+        "baFX0313@1": {
+            "id": "baFX0313",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 13,
+            "topics": [
+                "qb"
+            ],
+            "grade": 12,
+            "fmt": "escrita",
+            "eval": "self",
+            "excl": [],
+            "points": 20,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-13",
+            "rev": "afcf4536c2",
+            "html": "<p>Enunciado baFX0313 v1 (pergunta 13).</p>",
+            "ui": {
+                "lines": 12,
+                "paper": true
+            },
+            "key": null,
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0313-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0313-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-13",
+                "label": "Prova 2026, pergunta 13"
+            }
+        },
+        "baFX0314@1": {
+            "id": "baFX0314",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 14,
+            "topics": [
+                "qa"
+            ],
+            "grade": 12,
+            "fmt": "escrita",
+            "eval": "self",
+            "excl": [],
+            "points": 20,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-14",
+            "rev": "d6eef7bce3",
+            "html": "<p>Enunciado baFX0314 v1 (pergunta 14).</p>",
+            "ui": {
+                "lines": 12,
+                "paper": true
+            },
+            "key": null,
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0314-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0314-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-14",
+                "label": "Prova 2026, pergunta 14"
+            }
+        },
+        "baFX0315@1": {
+            "id": "baFX0315",
+            "v": 1,
+            "paper": "exame|12|142|2026|1-fase",
+            "file": "exame-142-2026-1-fase",
+            "year": 2026,
+            "phase": "1-fase",
+            "kind": "exame",
+            "group": "grupo_i",
+            "number": 15,
+            "topics": [
+                "qa"
+            ],
+            "grade": 12,
+            "fmt": "escrita",
+            "eval": "numeric",
+            "excl": [],
+            "points": 12,
+            "anchor": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-15",
+            "rev": "fb9bf7e461",
+            "html": "<p>Enunciado baFX0315 v1 (pergunta 15).</p>",
+            "ui": {
+                "numeric": true,
+                "units": null
+            },
+            "key": {
+                "numeric": {
+                    "answers": [
+                        {
+                            "value": 2.5
+                        }
+                    ],
+                    "tolerance": {
+                        "abs": 0.01
+                    }
+                }
+            },
+            "solutionHtml": "<p>SOLUCAO-SECRETA-baFX0315-v1</p>",
+            "criterionHtml": "<p>CRITERIO-SECRETO-baFX0315-v1</p>",
+            "source": {
+                "url": "/exercicios/12-ano/quimica/2026-1-fase/#pergunta-15",
+                "label": "Prova 2026, pergunta 15"
+            }
+        }
+    }
+}

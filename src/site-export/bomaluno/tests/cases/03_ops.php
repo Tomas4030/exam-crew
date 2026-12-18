@@ -272,7 +272,7 @@ ba_test('catálogo: lê provas/<file>.json.gz e prefere-o ao .json', function ($
     $t->ok($t->save($v, $s['attempt'], 1, array('kind' => 'choice', 'sel' => array('D')), 1));
     ba_eq($t->deliver($v, $s['attempt'])[1]['items'][0]['verdict'], 'correct', '.gz tem prioridade');
     // programas aprovados: ponto de leitura
-    ba_eq(ba_catalog_programs()['635']['status'], 'treino_validado');
+    ba_eq(ba_catalog_programs()['635']['years']['2027']['status'], 'treino_validado');
 }, array());
 
 ba_test('catálogo: ficheiro em falta dá erro claro (503), sem stack trace', function ($t) {

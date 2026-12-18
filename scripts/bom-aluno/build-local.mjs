@@ -4,6 +4,7 @@
 //   node --import ./scripts/bom-aluno/register.mjs scripts/bom-aluno/build-local.mjs --out <dir> [--estatico]
 //        [--base /exercicios/] [--origin https://www.examesnacionais.com.pt] [--bomaluno] [--force]
 //        [--identidade <pasta>]   (livros de identidade e âncoras, só lidos; por omissão data/bom-aluno)
+//        [--dados-bomaluno <pasta>]   (programas anuais e regras numéricas, só lidos; por omissão data/bom-aluno)
 //
 // Writes <dir>/<base>/… (document root = <dir>) plus <dir>/_build/audit.json with the audit and the counts, and the
 // identity/anchor books this build would keep in <dir>/_build/ (the real ones in data/bom-aluno/ are only read).
@@ -50,9 +51,13 @@ if (flag("bomaluno")) siteOpt.bomAluno = true;
 let files = pages.buildSite(papers, taxonomy, siteOpt);
 if (flag("bomaluno")) {
   const { bomAlunoFiles } = await import("../../src/lib/bomAluno/export.ts");
+  const baData = path.resolve(opt("dados-bomaluno", path.join(repo, "data", "bom-aluno")));
   let programs = {};
-  try { programs = await (await import("../../src/lib/bomAluno/export.ts")).catalogPrograms(path.join(repo, "data", "bom-aluno")); } catch (e) { console.warn("programas:", e.message); }
-  const ba = bomAlunoFiles(papers, taxonomy, identity, { base, programs });
+  try { programs = await (await import("../../src/lib/bomAluno/export.ts")).catalogPrograms(baData); } catch (e) { console.warn("programas:", e.message); }
+  let numericRules = {};
+  try { numericRules = await (await import("../../src/lib/bomAluno/export.ts")).catalogNumericRules(baData); } catch (e) { console.warn("correção numérica:", e.message); }
+  const ba = bomAlunoFiles(papers, taxonomy, identity, { base, programs, numericRules });
+  for (const w of ba.report.warnings) console.warn("aviso:", w);
   files = [...files, ...ba.files];
   console.log("catálogo:", JSON.stringify(ba.report));
 }

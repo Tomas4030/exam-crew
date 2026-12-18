@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { ProgramRecord, ProgramStatus } from "@/lib/bomAluno/program";
+import { summarizeSimulation, validateSimulation, type SimStructure } from "@/lib/bomAluno/simulation";
 
 const LABEL: Record<ProgramStatus, string> = {
   documento_encontrado: "Documento encontrado",
@@ -23,11 +24,13 @@ const safeHref = (u: string) => (/^https:\/\//i.test(u) ? u : undefined);
 
 export default function ProgramaClient() {
   const [programs, setPrograms] = useState<ProgramRecord[]>([]);
-  const [exportable, setExportable] = useState<{ code: string; year: number; status: string }[]>([]);
+  const [exportable, setExportable] = useState<{ code: string; year: number; status: string; fromSnapshot?: boolean }[]>([]);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
   const [by, setBy] = useState("");
+  const [seedYear, setSeedYear] = useState(String(new Date().getFullYear() + (new Date().getMonth() >= 7 ? 1 : 0)));
+  const [seedCodes, setSeedCodes] = useState("623, 715");
 
   const load = useCallback(async () => {
     try {
@@ -75,15 +78,24 @@ export default function ProgramaClient() {
             Responsável (regista as decisões)
             <input className={`${input} mt-1 w-56`} value={by} onChange={(e) => setBy(e.target.value)} placeholder="o teu nome" />
           </label>
+          <label className="text-sm text-[#53617f]">
+            Ano do exame
+            <input className={`${input} mt-1 w-24`} value={seedYear} onChange={(e) => setSeedYear(e.target.value)} inputMode="numeric" />
+          </label>
+          <label className="text-sm text-[#53617f]">
+            Códigos das provas
+            <input className={`${input} mt-1 w-40`} value={seedCodes} onChange={(e) => setSeedCodes(e.target.value)} />
+          </label>
           <button
             className={btn}
-            disabled={busy || !by.trim()}
+            disabled={busy || !by.trim() || !/^\d{4}$/.test(seedYear.trim())}
             onClick={async () => {
-              const r = await post({ action: "seed", by });
+              const codes = seedCodes.split(/[\s,;]+/).filter(Boolean);
+              const r = await post({ action: "seed", by, year: Number(seedYear), codes });
               if (r) setInfo(`Semente: criados ${r.created.join(", ") || "nenhum"}; já existiam ${r.skipped.join(", ") || "nenhum"}.`);
             }}
           >
-            Criar semente (623 e 715 de 2027)
+            Criar semente ({seedCodes.trim() || "—"} de {seedYear})
           </button>
           <button
             className={btnPrimary}
@@ -98,7 +110,7 @@ export default function ProgramaClient() {
           </button>
         </div>
         <p className="mt-3 text-xs text-[#53617f]">
-          Exportáveis agora: {exportable.length ? exportable.map((e) => `${e.code}/${e.year} (${e.status})`).join(", ") : "nenhum"}.
+          Exportáveis agora: {exportable.length ? exportable.map((e) => `${e.code}/${e.year} (${e.status}${e.fromSnapshot ? ", instantâneo aprovado" : ""})`).join(", ") : "nenhum"}.
         </p>
       </section>
 
@@ -115,6 +127,7 @@ function ProgramCard({ p, by, busy, post }: { p: ProgramRecord; by: string; busy
   const [notes, setNotes] = useState(p.structure.notes);
   const [duration, setDuration] = useState(p.duration == null ? "" : String(p.duration));
   const [materials, setMaterials] = useState(p.materials.join(", "));
+  const [simText, setSimText] = useState(p.simulation ? JSON.stringify(p.simulation, null, 2) : "");
   const next = NEXT[p.status];
   const validated = p.status === "treino_validado" || p.status === "simulacao_validada";
   const lastChange = [...p.history].reverse().find((h) => h.diff);
@@ -125,6 +138,19 @@ function ProgramCard({ p, by, busy, post }: { p: ProgramRecord; by: string; busy
     duration: duration.trim() || null,
     materials: materials.split(",").map((s) => s.trim()).filter(Boolean),
   };
+  const simDisabled = p.status === "simulacao_validada";
+  const sim = (() => {
+    if (!simText.trim()) return { empty: true as const };
+    try {
+      const parsed = JSON.parse(simText) as SimStructure;
+      const v = validateSimulation(parsed, fields.eligibleTopics);
+      return { empty: false as const, parsed, v, json: true as const };
+    } catch (e) {
+      return { empty: false as const, json: false as const, parseError: e instanceof Error ? e.message : String(e) };
+    }
+  })();
+  const simPayload = sim.empty ? { simulation: null } : sim.json ? { simulation: sim.parsed } : {};
+  const simBlocked = !sim.empty && !sim.json;
   const href = safeHref(p.source.url);
 
   return (
@@ -193,19 +219,51 @@ function ProgramCard({ p, by, busy, post }: { p: ProgramRecord; by: string; busy
         </label>
       </div>
 
+      <div className="mt-6 rounded-lg border border-[#e3e8f2] p-4">
+        <p className="text-sm font-semibold text-[#07122f]">
+          Estrutura oficial da simulação{sim.empty ? "" : sim.json && sim.parsed.synthetic ? " · ENSAIO (sintética, não oficial)" : ""}
+        </p>
+        <p className="mt-1 text-xs text-[#53617f]">
+          JSON: version, durationMin, toleranceMin, totalPoints, scale, materials, groups (slots com id, points, fmt, eval, topics, grade; choose) e bestOf.
+          Só uma estrutura válida permite «Simulação validada». Os temas dos slots têm de estar nos temas elegíveis.
+        </p>
+        <textarea className={`${input} mt-2 font-mono text-xs`} rows={10} value={simText} disabled={simDisabled} onChange={(e) => setSimText(e.target.value)} spellCheck={false} />
+        {!simDisabled && sim.empty && (
+          <button
+            className={`${btn} mt-2`}
+            onClick={() =>
+              setSimText(JSON.stringify({ version: 1, durationMin: 120, toleranceMin: 30, totalPoints: 200, scale: { max: 20, decimals: 1 }, materials: [], groups: [{ id: "g1", label: "Grupo I", slots: [{ id: "g1-1", points: 200 }] }] }, null, 2))
+            }
+          >
+            Inserir modelo
+          </button>
+        )}
+        {!sim.empty && !sim.json && <p className="mt-2 text-sm text-red-700">JSON inválido: {sim.parseError}</p>}
+        {!sim.empty && sim.json && !sim.v.ok && (
+          <ul className="mt-2 list-disc pl-5 text-sm text-red-700">
+            {sim.v.errors.map((e, i) => <li key={i}>{e}</li>)}
+          </ul>
+        )}
+        {!sim.empty && sim.json && sim.v.ok && (
+          <ul className="mt-2 list-disc pl-5 text-sm text-green-800">
+            {summarizeSimulation(sim.parsed).map((l, i) => <li key={i}>{l}</li>)}
+          </ul>
+        )}
+      </div>
+
       <div className="mt-4 flex flex-wrap gap-2">
         {!validated && (
-          <button className={btn} disabled={busy || !by.trim()} onClick={() => post({ action: "mapping", ...ids, ...fields })}>
+          <button className={btn} disabled={busy || !by.trim() || simBlocked} onClick={() => post({ action: "mapping", ...ids, ...fields, ...simPayload })}>
             Guardar mapeamento
           </button>
         )}
         {next && !validated && (
-          <button className={btnPrimary} disabled={busy || !by.trim()} onClick={() => post({ action: "transition", ...ids, ...fields, to: next })}>
+          <button className={btnPrimary} disabled={busy || !by.trim() || simBlocked} onClick={() => post({ action: "transition", ...ids, ...fields, ...simPayload, to: next })}>
             Passar a «{LABEL[next]}»
           </button>
         )}
         {next && validated && (
-          <button className={btnPrimary} disabled={busy || !by.trim()} onClick={() => post({ action: "transition", ...ids, to: next })}>
+          <button className={btnPrimary} disabled={busy || !by.trim() || simBlocked} onClick={() => post({ action: "transition", ...ids, ...simPayload, to: next })}>
             Passar a «{LABEL[next]}»
           </button>
         )}

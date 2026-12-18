@@ -158,9 +158,72 @@ function ba_act_start($ctx)
             ba_fail('item_excluido', 'Uma das perguntas pedidas está excluída do treino.', 422, array('id' => $it['id'], 'v' => $it['v']));
         }
         $full = ba_catalog_item_full($idx['file'], $it['id'], $it['v']);
-        $rows[] = array($pos, $idx, $full);
+        $rows[] = array($pos, $idx, $full, null);
     }
 
+    // Modo programa: o servidor recalcula a elegibilidade de cada item para (código, ano) e congela as regras.
+    $rules = null;
+    $progReq = ba_start_program_request($in, $now);
+    if ($progReq !== null) {
+        $code = isset($sub['subject']['code']) ? (string)$sub['subject']['code'] : '';
+        $prog = ba_estudo_program($code, $progReq['year']);
+        if (!$prog) {
+            ba_estudo_program_unavailable($code, $progReq['year']);
+        }
+        foreach ($rows as $r) {
+            if (!ba_estudo_item_in_program($r[1]['topics'], $prog)) {
+                ba_fail('fora_do_programa', 'Uma das perguntas pedidas não pertence ao programa de ' . $prog['year'] . '.', 409,
+                    array('id' => $r[1]['id'], 'v' => (int)$r[1]['v'], 'year' => $prog['year']));
+            }
+        }
+        $rules = array('kind' => 'programa', 'program_code' => $code, 'program_year' => $prog['year'], 'rules_version' => $prog['rulesVersion'],
+            'ends_at' => null, 'deadline_at' => null,
+            'rules_json' => ba_json_encode(array('code' => $code, 'year' => $prog['year'], 'status' => $prog['status'],
+                'rulesVersion' => $prog['rulesVersion'], 'fromSnapshot' => $prog['fromSnapshot'])));
+    }
+    return ba_attempt_create($ctx['owner'], $subject, $in['mode'], $meta, $rows, $now, $rules);
+}
+
+/** Pedido de modo programa no `start`: `program:{year?}` ou meta.scope = programa (+ meta.year). Devolve array(year) ou null. */
+function ba_start_program_request($in, $now)
+{
+    $year = null;
+    $on = false;
+    if (isset($in['program'])) {
+        if (!is_array($in['program'])) {
+            ba_fail('pedido_invalido', 'O campo «program» é inválido.', 400);
+        }
+        $on = true;
+        if (isset($in['program']['year'])) {
+            $year = $in['program']['year'];
+        }
+    } elseif (isset($in['meta']) && is_array($in['meta']) && isset($in['meta']['scope']) && $in['meta']['scope'] === 'programa') {
+        $on = true;
+        if (isset($in['meta']['year'])) {
+            $year = $in['meta']['year'];
+        }
+    }
+    if (!$on) {
+        return null;
+    }
+    if ($year === null) {
+        $year = ba_exam_year($now);
+    }
+    if (is_string($year) && preg_match('/^\d{4}$/', $year)) {
+        $year = (int)$year; // «2027» em texto, como no select, simulate e options
+    }
+    if (!is_int($year) || $year < 1900 || $year > 2200) {
+        ba_fail('pedido_invalido', 'O ano do programa é inválido.', 400);
+    }
+    return array('year' => $year);
+}
+
+/**
+ * Cria a tentativa (comum ao `start` e à simulação). $rows: array(pos, idx, full, pontos|null); $rules: linha de
+ * ba_attempt_rules (sem attempt_id) ou null. Devolve o corpo da resposta do `start`.
+ */
+function ba_attempt_create($owner, $subject, $mode, $meta, $rows, $now, $rules)
+{
     $attId = ba_new_id();
     $catVersion = ba_catalog_version();
     $db = ba_db();
@@ -168,36 +231,85 @@ function ba_act_start($ctx)
     try {
         ba_exec('INSERT INTO ba_attempts (id, owner_id, subject, mode, meta, status, catalog_version, created_at, last_activity, last_seq, item_count)
                  VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-            array($attId, $ctx['owner']['id'], $subject, $in['mode'], $meta, 'in_progress', $catVersion, $now, $now, 0, count($rows)));
+            array($attId, $owner['id'], $subject, $mode, $meta, 'in_progress', $catVersion, $now, $now, 0, count($rows)));
         foreach ($rows as $r) {
             $idx = $r[1];
             $full = $r[2];
+            $pts = isset($r[3]) && $r[3] !== null ? (float)$r[3] : (float)$idx['points'];
             ba_exec('INSERT INTO ba_attempt_items (attempt_id, pos, item_id, v, rev, file, eval, fmt, shape, points) VALUES (?,?,?,?,?,?,?,?,?,?)',
                 array($attId, $r[0], $idx['id'], (int)$idx['v'], (string)$idx['rev'], $idx['file'], $idx['eval'], $idx['fmt'],
-                    ba_item_shape($full), (float)$idx['points']));
+                    ba_item_shape($full), $pts));
+        }
+        if ($rules !== null) {
+            ba_exec('INSERT INTO ba_attempt_rules (attempt_id, kind, program_code, program_year, rules_version, ends_at, deadline_at, auto_delivered, rules_json)
+                     VALUES (?,?,?,?,?,?,?,?,?)',
+                array($attId, $rules['kind'], $rules['program_code'], $rules['program_year'], $rules['rules_version'],
+                    $rules['ends_at'], $rules['deadline_at'], 0, $rules['rules_json']));
         }
         $db->commit();
     } catch (Exception $e) {
         $db->rollBack();
         throw $e;
     }
-    return array(
+    $out = array(
         'attempt' => $attId,
         'subject' => $subject,
-        'mode' => $in['mode'],
+        'mode' => $mode,
         'createdAt' => $now,
         'catalogVersion' => $catVersion,
         'items' => ba_attempt_public_items($attId),
     );
+    $att = ba_row('SELECT * FROM ba_attempts WHERE id = ?', array($attId));
+    return array_merge($out, ba_attempt_extras($att, $now));
 }
 
+// --- regras congeladas (programa, simulação) ------------------------------------------
+
+/** Linha de ba_attempt_rules (com rules decodificado em 'rules') ou null. */
+function ba_attempt_rules_row($attId)
+{
+    $r = ba_row('SELECT * FROM ba_attempt_rules WHERE attempt_id = ?', array($attId));
+    if (!$r) {
+        return null;
+    }
+    $j = json_decode($r['rules_json'], true);
+    $r['rules'] = is_array($j) ? $j : array();
+    return $r;
+}
+
+/** Campos extra de uma tentativa: `program` (programa e simulação) e `simulation` (só simulação). */
+function ba_attempt_extras($att, $now)
+{
+    $r = ba_attempt_rules_row($att['id']);
+    if (!$r) {
+        return array();
+    }
+    $out = array();
+    $rj = $r['rules'];
+    $year = $r['program_year'] !== null ? (int)$r['program_year'] : null;
+    if ($year !== null) {
+        $out['program'] = array('code' => (string)$r['program_code'], 'year' => $year,
+            'status' => isset($rj['status']) ? $rj['status'] : null, 'rulesVersion' => (string)$r['rules_version'],
+            'archive' => $year !== ba_exam_year($now), 'fromSnapshot' => !empty($rj['fromSnapshot']));
+    }
+    if ($r['kind'] === 'simulacao' && function_exists('ba_simulation_public')) {
+        $out['simulation'] = ba_simulation_public($att, $r, $now);
+    }
+    return $out;
+}
 function ba_attempt_public_items($attId)
 {
     $out = array();
+    $slots = function_exists('ba_simulation_slot_map') ? ba_simulation_slot_map($attId) : array();
     foreach (ba_rows('SELECT * FROM ba_attempt_items WHERE attempt_id = ? ORDER BY pos', array($attId)) as $it) {
         $full = ba_catalog_item_full($it['file'], $it['item_id'], $it['v']);
         $paper = ba_catalog_paper($it['file']);
-        $out[] = ba_public_item($full, $it['pos'], isset($paper['paper']) ? $paper['paper'] : array());
+        $e = ba_public_item($full, $it['pos'], isset($paper['paper']) ? $paper['paper'] : array());
+        $e['points'] = ba_num($it['points']); // a cotação é a da tentativa (na simulação, a da posição)
+        if (isset($slots[(int)$it['pos']])) {
+            $e['slot'] = $slots[(int)$it['pos']];
+        }
+        $out[] = $e;
     }
     return $out;
 }
@@ -302,6 +414,20 @@ function ba_normalize_answer($a, $item, $cfg)
         }
         return $out ? array('order', array('seq' => $out), null) : array('blank', array(), null);
     }
+    if ($kind === 'numeric' && $eval === 'numeric') {
+        $t = isset($a['text']) ? $a['text'] : null;
+        if (!is_string($t)) {
+            ba_bad_answer();
+        }
+        if (!preg_match('//u', $t)) {
+            ba_fail('resposta_invalida', 'O texto tem caracteres inválidos.', 400);
+        }
+        if (ba_strlen($t) > 64) {
+            ba_fail('texto_demasiado_longo', 'A resposta numérica excede o limite de 64 caracteres.', 400);
+        }
+        // não é texto escrito: fica em ba_answers.data (sem a retenção de 90 dias do texto livre)
+        return trim($t) === '' ? array('blank', array(), null) : array('numeric', array('text' => $t), null);
+    }
     if ($kind === 'paper' && $eval === 'self') {
         return array('paper', array(), null);
     }
@@ -329,6 +455,7 @@ function ba_act_save($ctx)
     $att = ba_load_attempt(isset($in['attempt']) ? $in['attempt'] : null, $ctx['owner']);
     $pos = ba_in_int($in, 'pos', 1, 100000);
     $seq = ba_in_int($in, 'seq', 1, 2000000000);
+    ba_time_guard($att, $now, true);
     ba_assert_open($att, $now);
     $item = ba_row('SELECT * FROM ba_attempt_items WHERE attempt_id = ? AND pos = ?', array($att['id'], $pos));
     if (!$item) {
@@ -449,6 +576,7 @@ function ba_act_state($ctx)
 {
     $att = ba_load_attempt(isset($ctx['in']['attempt']) ? $ctx['in']['attempt'] : null, $ctx['owner']);
     $now = $ctx['now'];
+    $att = ba_time_guard($att, $now, false);
     $status = ba_effective_status($att, $now);
     $out = array(
         'attempt' => $att['id'],
@@ -463,6 +591,7 @@ function ba_act_state($ctx)
     if ($status === 'delivered') {
         $out['deliveredAt'] = (int)$att['delivered_at'];
     }
+    $out = array_merge($out, ba_attempt_extras($att, $now));
     if ($status !== 'expired' && ba_text_expires_at($att) > $now) {
         $out['textExpiresAt'] = ba_text_expires_at($att);
     }
@@ -521,6 +650,27 @@ function ba_build_result($att, $items)
     );
 }
 
+/**
+ * Tempo da simulação: depois de deadline_at (fim + tolerância) a tentativa é entregue pelo servidor com as últimas
+ * respostas guardadas. $forSave => responde 409 tempo_esgotado. Devolve a tentativa (recarregada se foi entregue).
+ */
+function ba_time_guard($att, $now, $forSave)
+{
+    if ($att['status'] !== 'in_progress') {
+        return $att;
+    }
+    $r = ba_attempt_rules_row($att['id']);
+    if (!$r || $r['kind'] !== 'simulacao' || $r['deadline_at'] === null || $now <= (int)$r['deadline_at']) {
+        return $att;
+    }
+    ba_deliver_attempt($att, 'auto-' . substr($att['id'], 0, 16), (int)$r['deadline_at'], true);
+    if ($forSave) {
+        ba_fail('tempo_esgotado', 'O tempo da simulação terminou. A prova foi entregue automaticamente com as respostas guardadas.', 409,
+            array('delivered' => true, 'attempt' => $att['id']));
+    }
+    return ba_row('SELECT * FROM ba_attempts WHERE id = ?', array($att['id']));
+}
+
 function ba_act_deliver($ctx)
 {
     $in = $ctx['in'];
@@ -530,24 +680,41 @@ function ba_act_deliver($ctx)
     if ($att['status'] === 'delivered') {
         return json_decode($att['result_json'], true); // idempotente: mesmo resultado, sem recalcular
     }
+    $att = ba_time_guard($att, $now, false);
+    if ($att['status'] === 'delivered') {
+        return json_decode($att['result_json'], true); // entregue automaticamente ao fim do tempo
+    }
     ba_assert_open($att, $now);
+    // entrega automática pedida pelo cliente no fim do tempo: só conta como automática se o relógio do servidor já passou ends_at
+    $auto = false;
+    if (isset($in['auto']) && $in['auto'] === true) {
+        $r = ba_attempt_rules_row($att['id']);
+        $auto = $r && $r['kind'] === 'simulacao' && $r['ends_at'] !== null && $now >= (int)$r['ends_at'];
+    }
+    return ba_deliver_attempt($att, $key, $now, $auto);
+}
 
+/** Entrega (normal ou automática) à hora $at. Idempotente sob concorrência. */
+function ba_deliver_attempt($att, $key, $at, $auto)
+{
     $db = ba_db();
+    $rules = ba_attempt_rules_row($att['id']);
+    $sim = ($rules && $rules['kind'] === 'simulacao');
     $db->beginTransaction();
     try {
         $st = ba_exec("UPDATE ba_attempts SET status = 'delivered', delivered_at = ?, deliver_key = ?, last_activity = ?, duration = ?,
                        deliver_catalog_version = ? WHERE id = ? AND status = 'in_progress' AND last_activity > ?",
-            array($now, $key, $now, max(0, $now - (int)$att['created_at']), ba_catalog_version(), $att['id'], $now - ba_retention_seconds()));
+            array($at, $key, $at, max(0, $at - (int)$att['created_at']), ba_catalog_version(), $att['id'], $at - ba_retention_seconds()));
         if ($st->rowCount() < 1) {
             $db->rollBack();
             $fresh = ba_row('SELECT * FROM ba_attempts WHERE id = ?', array($att['id']));
             if ($fresh['status'] === 'delivered') {
                 return json_decode($fresh['result_json'], true);
             }
-            ba_assert_open($fresh, $now);
+            ba_assert_open($fresh, $at);
             ba_fail('conflito', 'Não foi possível entregar. Tenta de novo.', 409);
         }
-        $answers = ba_answers_by_pos(array_merge($att, array('status' => 'in_progress', 'last_activity' => $now)), $now);
+        $answers = ba_answers_by_pos(array_merge($att, array('status' => 'in_progress', 'last_activity' => $at)), $at);
         $items = ba_rows('SELECT * FROM ba_attempt_items WHERE attempt_id = ? ORDER BY pos', array($att['id']));
         foreach ($items as $i => $it) {
             $full = ba_catalog_item_full($it['file'], $it['item_id'], $it['v']);
@@ -558,9 +725,13 @@ function ba_act_deliver($ctx)
             ba_exec('UPDATE ba_attempt_items SET verdict = ?, detail = ?, graded_rev = ? WHERE attempt_id = ? AND pos = ?',
                 array($g[0], $g[1], isset($full['rev']) ? (string)$full['rev'] : $it['rev'], $att['id'], $it['pos']));
         }
-        $delivered = array_merge($att, array('status' => 'delivered', 'delivered_at' => $now,
-            'duration' => max(0, $now - (int)$att['created_at'])));
+        $delivered = array_merge($att, array('status' => 'delivered', 'delivered_at' => $at,
+            'duration' => max(0, $at - (int)$att['created_at'])));
         $result = ba_build_result($delivered, $items);
+        if ($sim) {
+            $result = ba_simulation_apply_result($result, $rules, $items, array(), $auto);
+            ba_exec('UPDATE ba_attempt_rules SET auto_delivered = ? WHERE attempt_id = ?', array($auto ? 1 : 0, $att['id']));
+        }
         ba_exec('UPDATE ba_attempts SET result_json = ? WHERE id = ?', array(ba_json_encode($result), $att['id']));
         $db->commit();
     } catch (Exception $e) {
@@ -569,19 +740,34 @@ function ba_act_deliver($ctx)
         }
         throw $e;
     }
+    // Estatísticas coletivas (C11): a falha nunca impede a entrega.
+    if (function_exists('ba_stats_record_delivery')) {
+        try {
+            ba_stats_record_delivery($delivered, $items);
+        } catch (Throwable $e) {
+            error_log('[bomaluno] falha nas estatísticas: ' . get_class($e));
+        }
+    }
     return json_decode(ba_json_encode($result), true);
 }
-
 // --- revisão e autoavaliação -----------------------------------------------------------
 
 function ba_act_review($ctx)
 {
     $att = ba_load_attempt(isset($ctx['in']['attempt']) ? $ctx['in']['attempt'] : null, $ctx['owner']);
     $now = $ctx['now'];
+    $att = ba_time_guard($att, $now, false);
     if ($att['status'] !== 'delivered') {
         ba_fail('nao_entregue', 'A revisão só fica disponível depois de entregares.', 409);
     }
     $answers = ba_answers_by_pos($att, $now);
+    $slots = function_exists('ba_simulation_slot_map') ? ba_simulation_slot_map($att['id']) : array();
+    $rowsIt = ba_rows('SELECT * FROM ba_attempt_items WHERE attempt_id = ? ORDER BY pos', array($att['id']));
+    $fam = array();
+    foreach ($rowsIt as $r0) {
+        $fam[$r0['item_id']] = true;
+    }
+    $diff = function_exists('ba_difficulty_of') ? ba_difficulty_of(array_keys($fam)) : array();
     $self = array();
     foreach (ba_rows('SELECT * FROM ba_selfassess WHERE attempt_id = ?', array($att['id'])) as $s) {
         $self[(int)$s['pos']] = array('score' => $s['score'] === null ? null : ba_num($s['score']), 'cant' => (int)$s['cant'] === 1,
@@ -589,11 +775,20 @@ function ba_act_review($ctx)
     }
     $items = array();
     $selfSum = 0.0;
-    foreach (ba_rows('SELECT * FROM ba_attempt_items WHERE attempt_id = ? ORDER BY pos', array($att['id'])) as $it) {
+    foreach ($rowsIt as $it) {
         $full = ba_catalog_item_full($it['file'], $it['item_id'], $it['v']);
         $paper = ba_catalog_paper($it['file']);
         $e = ba_public_item($full, $it['pos'], isset($paper['paper']) ? $paper['paper'] : array());
         $pos = (int)$it['pos'];
+        $e['points'] = ba_num($it['points']);
+        if (isset($slots[$pos])) {
+            $e['slot'] = $slots[$pos];
+        }
+        if (isset($diff[$it['item_id']])) {
+            $d = $diff[$it['item_id']];
+            $e['difficulty'] = array('level' => $d['level'], 'participants' => (int)$d['participants'], 'rate' => $d['rate'],
+                'text' => ba_num(round(100 * (float)$d['rate'])) . ' % acertaram à primeira (' . (int)$d['participants'] . ' alunos)');
+        }
         $e['verdict'] = $it['verdict'];
         $e['detail'] = $it['detail'];
         $e['key'] = isset($full['key']) ? $full['key'] : null;
@@ -614,13 +809,13 @@ function ba_act_review($ctx)
         }
         $items[] = $e;
     }
-    return array(
+    return array_merge(array(
         'attempt' => $att['id'],
         'result' => json_decode($att['result_json'], true),
         'items' => $items,
         // estimativa da autoavaliação, sempre separada da pontuação automática
         'selfEstimate' => ba_num($selfSum),
-    );
+    ), ba_attempt_extras($att, $now));
 }
 
 function ba_act_selfassess($ctx)
@@ -662,12 +857,26 @@ function ba_act_selfassess($ctx)
         }
     }
     // Não toca em ba_answers/ba_answer_text nem no veredicto: a resposta entregue e o estado «por avaliar» mantêm-se.
-    return array('pos' => $pos, 'score' => $sc === null ? null : ba_num($sc), 'cant' => $cant, 'assessed' => $sc !== null);
+    $out = array('pos' => $pos, 'score' => $sc === null ? null : ba_num($sc), 'cant' => $cant, 'assessed' => $sc !== null);
+    // Simulação: a autoavaliação fecha as posições pendentes e recalcula a nota.
+    $rr = ba_attempt_rules_row($att['id']);
+    if ($rr && $rr['kind'] === 'simulacao' && function_exists('ba_simulation_recompute')) {
+        $res = ba_simulation_recompute($att, $rr);
+        if ($res !== null) {
+            $out['simulation'] = $res['simulation'];
+            $out['final'] = $res['final'];
+        }
+    }
+    return $out;
 }
 
 function ba_act_history($ctx)
 {
     $now = $ctx['now'];
+    foreach (ba_rows("SELECT a.* FROM ba_attempts a JOIN ba_attempt_rules r ON r.attempt_id = a.id
+                      WHERE a.owner_id = ? AND a.status = 'in_progress' AND r.kind = 'simulacao' AND r.deadline_at < ?", array($ctx['owner']['id'], $now)) as $late) {
+        ba_time_guard($late, $now, false); // entrega automática das simulações cujo tempo terminou
+    }
     $rows = ba_rows('SELECT * FROM ba_attempts WHERE owner_id = ? ORDER BY created_at DESC, id DESC', array($ctx['owner']['id']));
     $rows = array_slice($rows, 0, 100);
     $out = array();
@@ -684,6 +893,7 @@ function ba_act_history($ctx)
             $e['points'] = $res['points'];
             $e['final'] = $res['final'];
         }
+        $e = array_merge($e, ba_attempt_extras($a, $now));
         $hasText = (int)ba_val("SELECT COUNT(*) FROM ba_answers WHERE attempt_id = ? AND kind = 'text'", array($a['id']));
         if ($hasText > 0) {
             if (ba_text_expired($a, $now)) {

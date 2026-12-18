@@ -8,6 +8,8 @@ import { interactionOf } from "../siteExport/interact";
 import { esc, fmt, fmtCriterion, fmtExcerpt } from "../siteExport/text";
 import { mediaName } from "../siteExport/images";
 import { examPageKey, paperKey, type Identity } from "./identity";
+import { fillSimulation, validateSimulation, type FillItem, type SimStructure } from "./simulation";
+import type { NumRule, NumRuleEntry } from "./numeric";
 
 /**
  * The training catalog (contract C3 in docs/bom-aluno/PROGRESSO.md): every published item with its stable id, the
@@ -16,7 +18,7 @@ import { examPageKey, paperKey, type Identity } from "./identity";
  * the API after the attempt is handed in.
  */
 
-export type Eval = "choice" | "tf" | "pairs" | "order" | "self" | "excluded";
+export type Eval = "choice" | "tf" | "pairs" | "order" | "self" | "numeric" | "excluded";
 export type Exclusion = "identidade_ambigua" | "contexto_em_falta" | "chave_em_falta" | "criterio_em_falta" | "figura_em_falta" | "audio_em_falta";
 
 export interface ItemIndex {
@@ -29,14 +31,30 @@ export interface ItemIndex {
   anchor: string;
 }
 
-export interface ProgramEntry { year: string; status: "treino_validado" | "simulacao_validada"; eligibleTopics: string[] }
+/** Um ano de um programa no catálogo (C9). `simulationCheck` é calculado aqui, com os itens do catálogo. */
+export interface ProgramYear {
+  year: number;
+  status: "treino_validado" | "simulacao_validada";
+  approvedAt: string | null;
+  fromSnapshot: boolean;
+  rulesVersion: string;
+  eligibleTopics: string[];
+  excludedTopics: string[];
+  simulation: SimStructure | null;
+  simulationCheck: { ok: boolean; possible: number; problems: string[] } | null;
+}
+export type ProgramYearInput = Omit<ProgramYear, "simulationCheck">;
+export type ProgramsInput = Record<string, { years: Record<string, ProgramYearInput> }>;
+export type ProgramsCatalog = Record<string, { years: Record<string, ProgramYear> }>;
 
 export interface CatalogOptions {
   base: string;
   /** only these subjects (`<grade>-<slug>`); all by default */
   subjects?: string[];
   /** approved yearly programs by exam code (program.ts approvedPrograms) */
-  programs?: Record<string, ProgramEntry>;
+  programs?: ProgramsInput;
+  /** correção numérica aprovada (numeric.ts approvedNumRules), por `<id>@<v>` */
+  numericRules?: Record<string, NumRuleEntry>;
   now?: string;
 }
 
@@ -46,14 +64,15 @@ export function buildCatalog(papers: Paper[], taxonomy: Map<string, TaxTheme[]>,
   const B = opt.base;
   const root = "_app/bomaluno/";
   const files: SiteFile[] = [{ name: `${root}.htaccess`, content: DENY }];
-  const report: CatalogReport = { subjects: 0, papers: 0, items: 0, byEval: {}, byExclusion: {}, byFormat: {} };
+  const report: CatalogReport = { subjects: 0, papers: 0, items: 0, byEval: {}, byExclusion: {}, byFormat: {}, warnings: [] };
   const subjects = new Map<string, Paper[]>();
   for (const p of papers) {
     const id = `${p.grade}-${p.subject.slug}`;
     if (opt.subjects && !opt.subjects.includes(id)) continue;
     (subjects.get(id) || subjects.set(id, []).get(id)!).push(p);
   }
-  const catalog = { v: 1, generatedAt: opt.now || new Date().toISOString(), catalogVersion: "", subjects: [] as unknown[], programs: opt.programs || {} };
+  const catalog = { v: 1, generatedAt: opt.now || new Date().toISOString(), catalogVersion: "", subjects: [] as unknown[], programs: {} as ProgramsCatalog };
+  const fillByCode = new Map<string, FillItem[]>();
   const versionHash: string[] = [];
 
   for (const [sid, list] of subjects) {
@@ -61,6 +80,8 @@ export function buildCatalog(papers: Paper[], taxonomy: Map<string, TaxTheme[]>,
     const themes = (s.taxonomy && taxonomy.get(s.taxonomy)) || [];
     const subjectUrl = `${B}${list[0].grade}-ano/${s.slug}/`;
     const items: ItemIndex[] = [];
+    const topicGrade = new Map<string, string>();
+    for (const th of themes) for (const t of th.topics) if (th.grade) topicGrade.set(t.id, String(th.grade));
     for (const p of list) {
       const e = p.versions[0];
       const examPath = `${subjectUrl}${e.slug}/`;
@@ -71,7 +92,13 @@ export function buildCatalog(papers: Paper[], taxonomy: Map<string, TaxTheme[]>,
         const v = e.version || "1";
         const n = idn.anchors.pages[examPageKey(p)]?.byItem[id];
         const anchor = n ? `${examPath}#pergunta-${n}` : examPath;
-        const r = renderItem(q, e, B);
+        const nr = opt.numericRules?.[`${id}@${v}`];
+        let num: NumRule | null = null;
+        if (nr && nr.status === "aprovada") {
+          if (nr.rev === idn.ids.items[id].revs[v]) num = nr.rule;
+          else report.warnings.push(`regra numérica de ${id}@${v} ignorada: o item mudou (revisão ${nr.rev} → ${idn.ids.items[id].revs[v]}); volta a propor e a aprovar.`);
+        }
+        const r = renderItem(q, e, B, num);
         const excl = [...r.excl];
         if (idn.ids.items[id]?.ambiguous) excl.unshift("identidade_ambigua");
         const ev: Eval = excl.length ? "excluded" : r.eval;
@@ -79,16 +106,18 @@ export function buildCatalog(papers: Paper[], taxonomy: Map<string, TaxTheme[]>,
           id, v, rev: idn.ids.items[id].revs[v], paper: idn.ids.items[id].paper, file, year: p.year, phase: p.phase,
           kind: p.kind, code: p.code, group: q.group || "", number: q.number || "", label: q.label || "",
           topics: [...new Set(q.topics.map((t) => t.id))], grade: p.grade,
-          fmt: r.eval === "self" ? "escrita" : "escolha", eval: ev, excl, points: Number(String(q.points).replace(",", ".")) || null, anchor,
+          fmt: r.eval === "self" || r.eval === "numeric" ? "escrita" : "escolha", eval: ev, excl, points: Number(String(q.points).replace(",", ".")) || null, anchor,
         };
         items.push(idx);
+        if (ev !== "excluded") (fillByCode.get(p.code) || fillByCode.set(p.code, []).get(p.code)!).push({ id, fmt: idx.fmt, eval: ev, topics: idx.topics, grade: idx.grade,
+          grades: [...new Set(idx.topics.map((t) => topicGrade.get(t)).filter((g): g is string => !!g))] });
         full[`${id}@${v}`] = { ...idx, html: r.html, ui: r.ui, key: r.key, solutionHtml: r.solutionHtml, criterionHtml: r.criterionHtml,
           source: { url: anchor, label: `${p.subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()} — ${q.label || q.number}` } };
         report.items++;
         report.byEval[ev] = (report.byEval[ev] || 0) + 1;
         report.byFormat[idx.fmt] = (report.byFormat[idx.fmt] || 0) + 1;
         for (const x of excl) report.byExclusion[x] = (report.byExclusion[x] || 0) + 1;
-        versionHash.push(`${id}@${v}:${idx.rev}:${ev}`);
+        versionHash.push(`${id}@${v}:${idx.rev}:${ev}${num ? ":" + crypto.createHash("sha1").update(JSON.stringify(num)).digest("hex").slice(0, 8) : ""}`);
       }
       const paperDoc = { paper: { key: paperKey(p), label: `${p.subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()}`, url: examPath, year: p.year, phase: p.phase, code: p.code, kind: p.kind, version: e.version || "1" }, items: full };
       files.push({ name: `${root}provas/${file}.json.gz`, content: zlib.gzipSync(JSON.stringify(paperDoc), { level: 9 }) });
@@ -100,6 +129,14 @@ export function buildCatalog(papers: Paper[], taxonomy: Map<string, TaxTheme[]>,
       counts: { items: items.length, usable: items.filter((x) => x.eval !== "excluded").length } });
     report.subjects++;
   }
+  // Programs (C9): every approved year, with the simulation checked against the items this catalog really has.
+  for (const [code, entry] of Object.entries(opt.programs || {})) {
+    const years: Record<string, ProgramYear> = {};
+    for (const [y, py] of Object.entries(entry.years)) {
+      years[y] = { ...py, simulationCheck: simulationCheck(py, fillByCode.get(code) || []) };
+    }
+    catalog.programs[code] = { years };
+  }
   // The catalog's version changes with any item, rev or exclusion: attempts record it.
   catalog.catalogVersion = crypto.createHash("sha1").update(versionHash.sort().join("\n")).digest("hex").slice(0, 12);
   files.push({ name: `${root}catalogo.json`, content: JSON.stringify(catalog) });
@@ -109,10 +146,29 @@ export function buildCatalog(papers: Paper[], taxonomy: Map<string, TaxTheme[]>,
 export interface CatalogReport {
   subjects: number; papers: number; items: number;
   byEval: Record<string, number>; byExclusion: Record<string, number>; byFormat: Record<string, number>;
+  /** avisos de exportação (ex.: regra numérica ignorada porque o item mudou) */
+  warnings: string[];
+}
+
+/** Matéria do programa: TODOS os temas do item elegíveis e nenhum excluído; item sem temas fica fora. */
+export function inProgram(topics: string[], eligible: string[], excluded: string[]): boolean {
+  if (!topics.length) return false;
+  const ok = new Set(eligible);
+  const no = new Set(excluded);
+  return topics.every((t) => ok.has(t) && !no.has(t));
+}
+
+/** Preenche a estrutura da simulação com itens utilizáveis do âmbito do programa (famílias distintas). */
+export function simulationCheck(py: ProgramYearInput, usable: FillItem[]): ProgramYear["simulationCheck"] {
+  if (!py.simulation) return null;
+  const v = validateSimulation(py.simulation, py.eligibleTopics);
+  if (!v.ok) return { ok: false, possible: 0, problems: v.errors };
+  const scope = usable.filter((it) => inProgram(it.topics, py.eligibleTopics, py.excludedTopics));
+  return fillSimulation(py.simulation, scope);
 }
 
 /** What the student sees before handing in (no key), the key, and what the review shows after. */
-export function renderItem(q: Question, e: Exam, B: string) {
+export function renderItem(q: Question, e: Exam, B: string, num: NumRule | null = null) {
   const excl: Exclusion[] = [];
   const media = (rel: string) => {
     const file = e.assets.get(rel);
@@ -162,6 +218,16 @@ export function renderItem(q: Question, e: Exam, B: string) {
     ev = "self";
     ui = { lines: /essay/.test(q.type) ? 12 : /short|fill/.test(q.type) ? 2 : 5, paper: true, options: q.options.map(opt) };
     if (!q.answer && !q.criterion) excl.push("criterio_em_falta");
+    if (num) {
+      // Numeric rule (C12): approved and for this very revision. A demonstration stays self-marked; the rule is only shown in the review.
+      if (num.demonstration) key = { numeric: num };
+      else {
+        ev = "numeric";
+        const units = num.units ? [...new Set([...Object.keys(num.units.accepted), ...num.answers.map((a) => a.unit).filter((u): u is string => !!u)])] : null;
+        ui = { ...(ui as object), numeric: true, units: units && units.length ? units : null };
+        key = { numeric: num };
+      }
+    }
   }
   const critHtml = q.criterion ? fmtCriterion(q.criterion) : "";
   const solutionHtml = q.answer && (q.isChoice || how.kind !== "open")

@@ -73,10 +73,19 @@ return array(
     // com o email de outra pessoa pode empurrar as ligações antigas dela para fora e gastar o limite register_email; só atrasa a
     // verificação, não dá acesso à conta).
 
+    // --- Programa anual e simulação (lotes A e B) ---
+    // 'exam_year_rollover' => '08-01',       // MM-DD, fuso Europe/Lisbon. Antes desta data o ano do exame é o ano civil; a partir dela, o seguinte.
+    //                                        // O ano muda sozinho (2028, 2029...): só é preciso o catálogo trazer o programa desse ano.
+    // 'allow_synthetic_simulation' => false, // NUNCA em produção: aceita estruturas de simulação com synthetic:true (ensaios de teste)
+
     // --- M5 · comunidade (lib/modules/comunidade.php) ---
     // 'metrics_enabled' => false,            // contadores diários agregados (ação event); desligado não guarda nada
     // 'community_min' => 50,                 // participantes distintos mínimos para mostrar estatísticas de um item
     // 'community_prior' => 10,               // força da suavização para a média da área
+    // Dificuldade por família de perguntas (primeira tentativa de cada aluno; só correção automática):
+    // 'stats_min_participants' => 50,        // participantes mínimos para classificar/mostrar a dificuldade de uma família
+    // 'difficulty_thresholds' => array('facil' => 0.75, 'intermedia' => 0.50, 'dificil' => 0.25), // fração de acertos à primeira; abaixo de 'dificil' = muito_dificil
+    // Reconstruir os agregados a partir das tentativas entregues: php lib/cli.php stats-rebuild
     // 'report_limits' => array('owner' => array(20, 3600), 'ip' => array(120, 3600)),
     // ATENÇÃO: os comentários dos relatos (ba_reports.comment e a exportação) são TEXTO EM BRUTO, não HTML. Quem os mostrar
     // (painel, email, ExamCrew) tem de os escapar (htmlspecialchars ou equivalente); nunca os inserir como HTML.

@@ -20,15 +20,248 @@
             "code": "639",
             "url": "/exercicios/12-ano/portugues/",
             "indexFile": "disciplinas/12-portugues.json"
+        },
+        {
+            "id": "12-quimica",
+            "grade": 12,
+            "slug": "quimica",
+            "name": "Química",
+            "code": "142",
+            "url": "/exercicios/12-ano/quimica/",
+            "indexFile": "disciplinas/12-quimica.json"
         }
     ],
     "programs": {
         "635": {
-            "year": 2027,
-            "status": "treino_validado",
-            "eligibleTopics": [
-                "t1"
-            ]
+            "years": {
+                "2026": {
+                    "year": 2026,
+                    "status": "treino_validado",
+                    "approvedAt": "2026-05-01T00:00:00Z",
+                    "fromSnapshot": false,
+                    "rulesVersion": "fx0000000026",
+                    "eligibleTopics": [
+                        "t1"
+                    ],
+                    "excludedTopics": [],
+                    "simulation": null,
+                    "simulationCheck": null
+                },
+                "2027": {
+                    "year": 2027,
+                    "status": "treino_validado",
+                    "approvedAt": "2026-12-01T00:00:00Z",
+                    "fromSnapshot": false,
+                    "rulesVersion": "fx0000000027",
+                    "eligibleTopics": [
+                        "t1"
+                    ],
+                    "excludedTopics": [],
+                    "simulation": null,
+                    "simulationCheck": null
+                }
+            }
+        },
+        "142": {
+            "years": {
+                "2025": {
+                    "year": 2025,
+                    "status": "treino_validado",
+                    "approvedAt": "2025-06-01T00:00:00Z",
+                    "fromSnapshot": true,
+                    "rulesVersion": "fx1420000025",
+                    "eligibleTopics": [
+                        "qa"
+                    ],
+                    "excludedTopics": [],
+                    "simulation": null,
+                    "simulationCheck": null
+                },
+                "2026": {
+                    "year": 2026,
+                    "status": "treino_validado",
+                    "approvedAt": "2026-05-01T00:00:00Z",
+                    "fromSnapshot": false,
+                    "rulesVersion": "fx1420000026",
+                    "eligibleTopics": [
+                        "qa",
+                        "qb",
+                        "qc"
+                    ],
+                    "excludedTopics": [],
+                    "simulation": null,
+                    "simulationCheck": null
+                },
+                "2027": {
+                    "year": 2027,
+                    "status": "simulacao_validada",
+                    "approvedAt": "2026-12-01T00:00:00Z",
+                    "fromSnapshot": false,
+                    "rulesVersion": "fx1420000027",
+                    "eligibleTopics": [
+                        "qa",
+                        "qb"
+                    ],
+                    "excludedTopics": [
+                        "qc"
+                    ],
+                    "simulation": {
+                        "version": 1,
+                        "synthetic": true,
+                        "durationMin": 90,
+                        "toleranceMin": 5,
+                        "totalPoints": 100,
+                        "scale": {
+                            "max": 20,
+                            "decimals": 1
+                        },
+                        "materials": [
+                            "Calculadora (ensaio)"
+                        ],
+                        "groups": [
+                            {
+                                "id": "g1",
+                                "label": "Grupo I",
+                                "slots": [
+                                    {
+                                        "id": "a1",
+                                        "points": 8,
+                                        "fmt": "escolha",
+                                        "eval": [
+                                            "choice"
+                                        ],
+                                        "topics": [
+                                            "qa",
+                                            "qb"
+                                        ]
+                                    },
+                                    {
+                                        "id": "a2",
+                                        "points": 8,
+                                        "fmt": "escolha",
+                                        "eval": [
+                                            "choice"
+                                        ],
+                                        "topics": [
+                                            "qa",
+                                            "qb"
+                                        ]
+                                    },
+                                    {
+                                        "id": "a3",
+                                        "points": 8,
+                                        "fmt": "escolha",
+                                        "eval": [
+                                            "choice"
+                                        ],
+                                        "topics": [
+                                            "qa",
+                                            "qb"
+                                        ]
+                                    },
+                                    {
+                                        "id": "a4",
+                                        "points": 8,
+                                        "fmt": "escolha",
+                                        "eval": [
+                                            "choice"
+                                        ],
+                                        "topics": [
+                                            "qa",
+                                            "qb"
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "g2",
+                                "label": "Grupo II",
+                                "choose": {
+                                    "answer": 2,
+                                    "ifMore": "first"
+                                },
+                                "slots": [
+                                    {
+                                        "id": "b1",
+                                        "points": 20,
+                                        "fmt": "escrita",
+                                        "eval": [
+                                            "self"
+                                        ]
+                                    },
+                                    {
+                                        "id": "b2",
+                                        "points": 20,
+                                        "fmt": "escrita",
+                                        "eval": [
+                                            "self"
+                                        ]
+                                    },
+                                    {
+                                        "id": "b3",
+                                        "points": 20,
+                                        "fmt": "escrita",
+                                        "eval": [
+                                            "self"
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "id": "g3",
+                                "label": "Grupo III",
+                                "slots": [
+                                    {
+                                        "id": "c1",
+                                        "points": 12,
+                                        "fmt": "escrita",
+                                        "eval": [
+                                            "numeric"
+                                        ]
+                                    },
+                                    {
+                                        "id": "c2",
+                                        "points": 8,
+                                        "fmt": "escolha",
+                                        "eval": [
+                                            "choice"
+                                        ]
+                                    },
+                                    {
+                                        "id": "c3",
+                                        "points": 8,
+                                        "fmt": "escolha",
+                                        "eval": [
+                                            "choice"
+                                        ]
+                                    },
+                                    {
+                                        "id": "c4",
+                                        "points": 8,
+                                        "fmt": "escolha",
+                                        "eval": [
+                                            "choice"
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "bestOf": {
+                            "count": 2,
+                            "from": [
+                                "c2",
+                                "c3",
+                                "c4"
+                            ]
+                        }
+                    },
+                    "simulationCheck": {
+                        "ok": true,
+                        "possible": 11,
+                        "problems": []
+                    }
+                }
+            }
         }
     }
 }

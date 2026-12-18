@@ -9,7 +9,7 @@ export default function BomAlunoPage() {
         <div className="mb-10">
           <h1 className="text-4xl font-bold tracking-[-0.04em] text-[#07122f]">Bom Aluno</h1>
           <p className="mt-3 text-lg text-[#53617f]">
-            Áreas internas do responsável: programa anual por prova e caixa de revisão das comunicações públicas. Nada
+            Áreas internas do responsável: programa anual por prova, correção numérica e caixa de revisão das comunicações públicas. Nada
             se publica nem se envia sem a tua decisão explícita.
           </p>
         </div>
@@ -18,6 +18,12 @@ export default function BomAlunoPage() {
             <h2 className="text-xl font-bold text-[#07122f]">Programa anual</h2>
             <p className="mt-2 text-sm text-[#53617f]">
               Informação-Prova por prova, diferenças quando o documento muda e aprovação humana do mapeamento.
+            </p>
+          </Link>
+          <Link href="/bom-aluno/numerica" className={card}>
+            <h2 className="text-xl font-bold text-[#07122f]">Correção numérica</h2>
+            <p className="mt-2 text-sm text-[#53617f]">
+              Regras determinísticas para respostas numéricas: tolerâncias, unidades e arredondamentos. Propor, editar e aprovar.
             </p>
           </Link>
           <Link href="/bom-aluno/relatos" className={card}>

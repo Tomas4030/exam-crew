@@ -102,6 +102,66 @@ put($papers, $index, $S2, $f4, $h4, mk('baFX0201', 1, $f4, $k4, 2026, '1-fase', 
 put($papers, $index, $S2, $f4, $h4, mk('baFX0202', 1, $f4, $k4, 2026, '1-fase', 'grupo_i', 2, 'choice', 5,
     array('options' => opts($abcd, 'Opção'), 'multi' => false, 'parts' => null), array('answer' => array('D')), $h4['url']));
 
+// --- Química 142 (lotes A/B): temas qa/qb elegíveis, qc fora do programa 2027; itens mistos; simulação sintética de 2027
+$S3 = '12-quimica';
+$f5 = 'exame-142-2026-1-fase';
+$k5 = 'exame|12|142|2026|1-fase';
+$h5 = array('key' => $k5, 'label' => 'Exame 142 · 2026 · 1.ª fase', 'url' => '/exercicios/12-ano/quimica/2026-1-fase/', 'year' => 2026, 'phase' => '1-fase', 'code' => '142');
+$mkq = function ($id, $num, $eval, $pts, $topics, $ui, $key, $fmt) use ($f5, $k5, $h5) {
+    $p = mk($id, 1, $f5, $k5, 2026, '1-fase', 'grupo_i', $num, $eval, $pts, $ui, $key, $h5['url'], $fmt);
+    $p[0]['topics'] = $topics;
+    $p[1]['topics'] = $topics;
+    return $p;
+};
+$tq = array(array('qa'), array('qb'));
+for ($i = 1; $i <= 8; $i++) {
+    put($papers, $index, $S3, $f5, $h5, $mkq(sprintf('baFX03%02d', $i), $i, 'choice', 8, $tq[$i % 2], array('options' => opts($abcd, 'Opção'), 'multi' => false, 'parts' => null), array('answer' => array('A')), 'escolha'));
+}
+put($papers, $index, $S3, $f5, $h5, $mkq('baFX0309', 9, 'choice', 8, array('qa', 'qc'), array('options' => opts($abcd, 'Opção'), 'multi' => false, 'parts' => null), array('answer' => array('A')), 'escolha'));
+put($papers, $index, $S3, $f5, $h5, $mkq('baFX0310', 10, 'choice', 8, array('qc'), array('options' => opts($abcd, 'Opção'), 'multi' => false, 'parts' => null), array('answer' => array('A')), 'escolha'));
+for ($i = 11; $i <= 14; $i++) {
+    put($papers, $index, $S3, $f5, $h5, $mkq(sprintf('baFX03%02d', $i), $i, 'self', 20, $tq[$i % 2], array('lines' => 12, 'paper' => true), null, 'escrita'));
+}
+put($papers, $index, $S3, $f5, $h5, $mkq('baFX0315', 15, 'numeric', 12, array('qa'), array('numeric' => true, 'units' => null),
+    array('numeric' => array('answers' => array(array('value' => 2.5)), 'tolerance' => array('abs' => 0.01))), 'escrita'));
+
+$simQuimica = array('version' => 1, 'synthetic' => true, 'durationMin' => 90, 'toleranceMin' => 5, 'totalPoints' => 100,
+    'scale' => array('max' => 20, 'decimals' => 1), 'materials' => array('Calculadora (ensaio)'),
+    'groups' => array(
+        array('id' => 'g1', 'label' => 'Grupo I', 'slots' => array(
+            array('id' => 'a1', 'points' => 8, 'fmt' => 'escolha', 'eval' => array('choice'), 'topics' => array('qa', 'qb')),
+            array('id' => 'a2', 'points' => 8, 'fmt' => 'escolha', 'eval' => array('choice'), 'topics' => array('qa', 'qb')),
+            array('id' => 'a3', 'points' => 8, 'fmt' => 'escolha', 'eval' => array('choice'), 'topics' => array('qa', 'qb')),
+            array('id' => 'a4', 'points' => 8, 'fmt' => 'escolha', 'eval' => array('choice'), 'topics' => array('qa', 'qb')))),
+        array('id' => 'g2', 'label' => 'Grupo II', 'choose' => array('answer' => 2, 'ifMore' => 'first'), 'slots' => array(
+            array('id' => 'b1', 'points' => 20, 'fmt' => 'escrita', 'eval' => array('self')),
+            array('id' => 'b2', 'points' => 20, 'fmt' => 'escrita', 'eval' => array('self')),
+            array('id' => 'b3', 'points' => 20, 'fmt' => 'escrita', 'eval' => array('self')))),
+        array('id' => 'g3', 'label' => 'Grupo III', 'slots' => array(
+            array('id' => 'c1', 'points' => 12, 'fmt' => 'escrita', 'eval' => array('numeric')),
+            array('id' => 'c2', 'points' => 8, 'fmt' => 'escolha', 'eval' => array('choice')),
+            array('id' => 'c3', 'points' => 8, 'fmt' => 'escolha', 'eval' => array('choice')),
+            array('id' => 'c4', 'points' => 8, 'fmt' => 'escolha', 'eval' => array('choice')))),
+    ),
+    'bestOf' => array('count' => 2, 'from' => array('c2', 'c3', 'c4')));
+$programs = array(
+    '635' => array('years' => array(
+        '2026' => array('year' => 2026, 'status' => 'treino_validado', 'approvedAt' => '2026-05-01T00:00:00Z', 'fromSnapshot' => false, 'rulesVersion' => 'fx0000000026',
+            'eligibleTopics' => array('t1'), 'excludedTopics' => array(), 'simulation' => null, 'simulationCheck' => null),
+        '2027' => array('year' => 2027, 'status' => 'treino_validado', 'approvedAt' => '2026-12-01T00:00:00Z', 'fromSnapshot' => false, 'rulesVersion' => 'fx0000000027',
+            'eligibleTopics' => array('t1'), 'excludedTopics' => array(), 'simulation' => null, 'simulationCheck' => null),
+    )),
+    '142' => array('years' => array(
+        '2025' => array('year' => 2025, 'status' => 'treino_validado', 'approvedAt' => '2025-06-01T00:00:00Z', 'fromSnapshot' => true, 'rulesVersion' => 'fx1420000025',
+            'eligibleTopics' => array('qa'), 'excludedTopics' => array(), 'simulation' => null, 'simulationCheck' => null),
+        '2026' => array('year' => 2026, 'status' => 'treino_validado', 'approvedAt' => '2026-05-01T00:00:00Z', 'fromSnapshot' => false, 'rulesVersion' => 'fx1420000026',
+            'eligibleTopics' => array('qa', 'qb', 'qc'), 'excludedTopics' => array(), 'simulation' => null, 'simulationCheck' => null),
+        '2027' => array('year' => 2027, 'status' => 'simulacao_validada', 'approvedAt' => '2026-12-01T00:00:00Z', 'fromSnapshot' => false, 'rulesVersion' => 'fx1420000027',
+            'eligibleTopics' => array('qa', 'qb'), 'excludedTopics' => array('qc'), 'simulation' => $simQuimica,
+            'simulationCheck' => array('ok' => true, 'possible' => 11, 'problems' => array())),
+    )),
+);
+
 // --- escrita
 $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT;
 foreach ($papers as $file => $p) {
@@ -110,10 +170,11 @@ foreach ($papers as $file => $p) {
 $subjects = array(
     array('id' => $S, 'grade' => 12, 'slug' => 'matematica-a', 'name' => 'Matemática A', 'code' => '635', 'url' => '/exercicios/12-ano/matematica-a/', 'indexFile' => 'disciplinas/' . $S . '.json'),
     array('id' => $S2, 'grade' => 12, 'slug' => 'portugues', 'name' => 'Português', 'code' => '639', 'url' => '/exercicios/12-ano/portugues/', 'indexFile' => 'disciplinas/' . $S2 . '.json'),
+    array('id' => $S3, 'grade' => 12, 'slug' => 'quimica', 'name' => 'Química', 'code' => '142', 'url' => '/exercicios/12-ano/quimica/', 'indexFile' => 'disciplinas/' . $S3 . '.json'),
 );
 file_put_contents($out . '/catalogo.json', json_encode(array(
     'v' => 1, 'generatedAt' => '2026-12-17T00:00:00Z', 'catalogVersion' => 'fx-2026-12-17', 'subjects' => $subjects,
-    'programs' => array('635' => array('year' => 2027, 'status' => 'treino_validado', 'eligibleTopics' => array('t1'))),
+    'programs' => $programs,
 ), $flags));
 foreach ($index as $sid => $items) {
     $sub = null;
@@ -124,7 +185,11 @@ foreach ($index as $sid => $items) {
     }
     file_put_contents($out . '/disciplinas/' . $sid . '.json', json_encode(array(
         'subject' => $sub,
-        'topics' => array(array('id' => 't1', 'title' => 'Tema 1', 'theme' => 'Tema', 'grade' => 12, 'url' => $sub['url'] . 'tema-1/')),
+        'topics' => $sid === $S3
+            ? array(array('id' => 'qa', 'title' => 'Tema QA', 'theme' => 'Química', 'grade' => 12, 'url' => $sub['url'] . 'qa/'),
+                array('id' => 'qb', 'title' => 'Tema QB', 'theme' => 'Química', 'grade' => 12, 'url' => $sub['url'] . 'qb/'),
+                array('id' => 'qc', 'title' => 'Tema QC', 'theme' => 'Química', 'grade' => 12, 'url' => $sub['url'] . 'qc/'))
+            : array(array('id' => 't1', 'title' => 'Tema 1', 'theme' => 'Tema', 'grade' => 12, 'url' => $sub['url'] . 'tema-1/')),
         'items' => $items,
     ), $flags));
 }

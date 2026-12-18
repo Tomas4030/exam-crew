@@ -208,3 +208,13 @@
 }
 @media (prefers-reduced-motion: reduce) { .ba-root * { transition: none !important; animation: none !important; } }
 @media (forced-colors: active) { .ba-navbtn[aria-current="true"], .ba-rbtn[aria-current="true"] { outline: 3px solid Highlight; } }
+
+/* ---- programa, simulação, dificuldade e resposta numérica (C13) ---- */
+.ba-timer.is-warn { color: var(--ba-no); }
+.ba-simnote:empty { display: none; }
+.ba-simstruct ul { margin: 6px 0 6px 18px; padding: 0; }
+.ba-group { font-weight: 800; }
+.ba-numeric .ba-numinput { width: 12em; }
+.ba-yournum { white-space: normal; font-variant-numeric: tabular-nums; }
+.ba-scopenote:empty, .ba-diffnote:empty { display: none; }
+.ba-simresult p { margin: 6px 0; }
