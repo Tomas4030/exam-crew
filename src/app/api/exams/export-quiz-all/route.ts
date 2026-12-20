@@ -14,7 +14,7 @@ type AnyObj = Record<string, any>;
 const OUTPUT_DIR = path.join(process.cwd(), "data", "output");
 const SITE_DIR = path.join(process.cwd(), "src", "quiz-site");
 
-/** Every exam as one offline review site: index.html → school year → subject → year → phase → quiz. */
+/** Every exam as one offline review site: index.html > school year > subject > year > phase > quiz. */
 export async function GET() {
   const jobs = (await getJobs()).filter((j) => j.status === "completed" || j.status === "completed_with_warnings");
   const catalog: AnyObj[] = [];

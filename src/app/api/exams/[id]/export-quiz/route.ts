@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 type AnyObj = Record<string, any>;
 
 type RouteContext = {
-  params: { id: string } | Promise<{ id: string }>;
+  params: Promise<{ id: string }>;
 };
 
 type AssetState = {
@@ -23,7 +23,7 @@ const ASSET_FOLDERS = ["", "visual", "context", "sources", "quiz"];
 
 export async function GET(_request: NextRequest, context: RouteContext) {
   try {
-    const { id } = await Promise.resolve(context.params);
+    const { id } = await context.params;
     const safeId = sanitizeId(id);
 
     if (!safeId) {

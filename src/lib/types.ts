@@ -43,6 +43,8 @@ export interface ExamJob {
   subjectName?: string;
   /** Imported from the official EduQA archive (src/lib/eduqa). */
   eduqa?: EduqaJobInfo;
+  /** Id of the job this one was reprocessed from (api/exams/[id]/reprocess). */
+  reprocessedFrom?: string;
 }
 
 export interface EduqaJobInfo {
@@ -68,6 +70,15 @@ export interface TokenUsage {
   completionTokens?: number;
   reasoningTokens?: number;
   totalTokens?: number;
+  /** Total cost in USD as reported by OpenRouter. */
+  costUsd?: number;
+  /** True only when every call reported its cost, so costUsd is the full total. */
+  costComplete?: boolean;
+  /** EUR conversion of costUsd (src/lib/currencyCost.ts), with the rate used. */
+  costEur?: number;
+  usdToEurRate?: number;
+  exchangeRateDate?: string;
+  exchangeRateSource?: string;
 }
 
 export interface ProcessResult {
