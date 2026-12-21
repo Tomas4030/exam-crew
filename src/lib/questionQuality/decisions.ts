@@ -108,13 +108,18 @@ export interface ImportReport {
 }
 
 /**
- * Funde decisões exportadas nas locais. Uma entrada só é atualizada quando o histórico local é um prefixo do
- * importado (a importada é a mesma decisão com passos a mais). Históricos que divergem são conflito: fica a local
- * e o conflito é relatado. Sem `aplicar` nada é gravado. Com `aplicar` faz primeiro uma cópia de segurança.
+ * Trincos dos ficheiros de decisões, sempre por esta ordem. São os mesmos que os outros escritores usam (auditoria e
+ * painel: «corrections»; painel: «reviews»; pedidos de nova extração: «reprocessamento»; política: «politica»), e
+ * cada um desses só segura um de cada vez, por isso tomá-los todos por esta ordem não pode bloquear ninguém em ciclo.
  */
-export function importDecisions(bundle: DecisionsBundle, dir = qualityDir(), opts: { aplicar?: boolean; now?: Date } = {}): ImportReport {
-  const errs = validateBundle(bundle);
-  if (errs.length) throw new Error(`Ficheiro de decisões inválido: ${errs.join("; ")}`);
+const DECISION_LOCKS = DECISION_FILES.map((f) => f.replace(/\.json$/, ""));
+function withDecisionLocks<T>(dir: string, fn: () => T): T {
+  const go = (i: number): T => (i === DECISION_LOCKS.length ? fn() : withLock(dir, DECISION_LOCKS[i], () => go(i + 1)));
+  return go(0);
+}
+
+/** Calcula a fusão a partir do que está gravado agora. Só lê. */
+function planImport(bundle: DecisionsBundle, dir: string): { report: ImportReport; out: Partial<Record<DecisionFile, unknown>> } {
   const report: ImportReport = { aplicado: false, backup: null, porFicheiro: {} };
   const out: Partial<Record<DecisionFile, unknown>> = {};
 
@@ -157,29 +162,47 @@ export function importDecisions(bundle: DecisionsBundle, dir = qualityDir(), opt
     else if (!same) r.conflitos.push("politica.json difere da local: fica a local (muda-a no painel)");
     report.porFicheiro["politica.json"] = r;
   }
+  return { report, out };
+}
 
-  if (!opts.aplicar) return report;
-  report.backup = backupDecisions(dir, "antes-de-importar", opts.now).id;
-  for (const [f, v] of Object.entries(out)) withLock(dir, f.replace(/\.json$/, ""), () => writeJsonAtomic(path.join(dir, f), v));
-  report.aplicado = true;
-  return report;
+/**
+ * Funde decisões exportadas nas locais. Uma entrada só é atualizada quando o histórico local é um prefixo do
+ * importado (a importada é a mesma decisão com passos a mais). Históricos que divergem são conflito: fica a local
+ * e o conflito é relatado. Sem `aplicar` nada é gravado.
+ *
+ * Com `aplicar`, a leitura, a fusão, a cópia de segurança e a gravação acontecem todas com os trincos dos quatro
+ * ficheiros: uma decisão que o painel grave durante a importação ou fica antes (e entra na fusão e na cópia) ou
+ * espera que a importação acabe. Nunca se perde.
+ */
+export function importDecisions(bundle: DecisionsBundle, dir = qualityDir(), opts: { aplicar?: boolean; now?: Date } = {}): ImportReport {
+  const errs = validateBundle(bundle);
+  if (errs.length) throw new Error(`Ficheiro de decisões inválido: ${errs.join("; ")}`);
+  if (!opts.aplicar) return planImport(bundle, dir).report;
+  return withDecisionLocks(dir, () => {
+    const { report, out } = planImport(bundle, dir);
+    report.backup = backupDecisions(dir, "antes-de-importar", opts.now).id;
+    for (const [f, v] of Object.entries(out)) writeJsonAtomic(path.join(dir, f), v);
+    report.aplicado = true;
+    return report;
+  });
 }
 
 /** Repõe uma cópia de segurança, depois de guardar a situação atual noutra cópia. */
 export function restoreBackup(id: string, dir = qualityDir(), now = new Date()): { antes: string; repostos: string[] } {
   if (!/^[0-9]{8}-[0-9]{6}-[a-z0-9-]+$/i.test(id)) throw new Error("Identificador de cópia inválido.");
+  // os nomes do manifesto confirmam-se antes de ler qualquer ficheiro da cópia
+  const m = readJson<{ files: Record<string, string> }>(path.join(dir, "backups", id, "manifesto.json"), { files: {} });
+  for (const f of Object.keys(m.files || {})) {
+    if (!(DECISION_FILES as readonly string[]).includes(f)) throw new Error(`Nome de ficheiro inválido no manifesto: ${f}`);
+  }
   const errs = verifyBackup(id, dir);
   if (errs.length) throw new Error(`A cópia ${id} não está íntegra: ${errs.join("; ")}`);
-  const antes = backupDecisions(dir, "antes-de-repor", now).id;
-  const m = readJson<{ files: Record<string, string> }>(path.join(dir, "backups", id, "manifesto.json"), { files: {} });
-  const repostos: string[] = [];
-  for (const f of Object.keys(m.files)) {
-    if (!/^[a-z0-9_-]+\.json$/i.test(f)) throw new Error(`Nome de ficheiro inválido no manifesto: ${f}`);
-  }
-  for (const f of Object.keys(m.files)) {
-    const raw = fs.readFileSync(path.join(dir, "backups", id, f), "utf-8");
-    withLock(dir, f.replace(/\.json$/, ""), () => writeJsonAtomic(path.join(dir, f), JSON.parse(raw)));
-    repostos.push(f);
-  }
-  return { antes, repostos };
+  const raws = Object.keys(m.files).map((f) => [f, JSON.parse(fs.readFileSync(path.join(dir, "backups", id, f), "utf-8"))] as const);
+  // a cópia da situação atual e a reposição com os trincos: nada do que o painel grave entretanto fica fora da cópia
+  return withDecisionLocks(dir, () => {
+    const antes = backupDecisions(dir, "antes-de-repor", now).id;
+    const repostos: string[] = [];
+    for (const [f, v] of raws) { writeJsonAtomic(path.join(dir, f), v); repostos.push(f); }
+    return { antes, repostos };
+  });
 }

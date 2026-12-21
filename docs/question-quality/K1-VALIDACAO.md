@@ -21,6 +21,7 @@ Nada foi aprovado. Os exames originais (`data/output/`), `jobs.json` e `queue.js
 - Comandos: `scripts/question-quality/decisoes.mjs copia | copias | exportar | importar [--aplicar] | repor`.
 - A exportação gera um pacote com versão e hashes.
 - A importação valida a versão e o hash de cada ficheiro e funde pelo histórico. Por omissão só simula. Uma decisão humana mais recente nunca é substituída por uma mais antiga, e os conflitos são listados em vez de resolvidos às cegas.
+- Com `--aplicar`, a leitura do estado atual, a fusão, a cópia de segurança e a gravação correm com os trincos dos quatro ficheiros (`corrections`, `reviews`, `reprocessamento`, `politica`, sempre por esta ordem). A reposição de uma cópia segue a mesma regra, e a gravação da política passou a usar o trinco `politica`.
 - A reposição faz antes uma cópia do estado atual.
 
 **O que não se faz**

@@ -1,6 +1,6 @@
 import path from "path";
 import type { Finding, QuestionSummary } from "./core";
-import { qualityDir, readJson, writeJsonAtomic } from "./store";
+import { qualityDir, readJson, withLock, writeJsonAtomic } from "./store";
 
 /**
  * Política de elegibilidade das perguntas no treino com base na qualidade (Fase K6).
@@ -47,7 +47,8 @@ export function readPolicy(dir = qualityDir()): Policy {
 
 export function savePolicy(p: Policy, by: string, dir = qualityDir()) {
   if (!String(by || "").trim()) throw new Error("Indica quem muda a política (responsável).");
-  writeJsonAtomic(policyFile(dir), { ...p, atualizadoEm: new Date().toISOString(), por: by });
+  // mesmo trinco que a importação e a reposição de decisões
+  withLock(dir, "politica", () => writeJsonAtomic(policyFile(dir), { ...p, atualizadoEm: new Date().toISOString(), por: by }));
 }
 
 /** Decisão para uma pergunta, dadas as ocorrências que ainda contam (sem falsos positivos). */

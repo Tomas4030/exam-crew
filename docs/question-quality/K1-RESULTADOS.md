@@ -156,8 +156,9 @@ Foram marcadas como aprovadas, só na cópia, 761 correções: 752 validadas, 4 
 
 | Verificação | Resultado |
 |---|---|
-| Todas as baterias (`node --test src/lib/*/*.test.mjs`, com PHP) | 167/167 |
-| Motor de qualidade, com regressões novas (fix, proteção k1, caminhos de imagens, regra «a / b pontos», letras locais, validação desatualizada e confirmação escrita) | 26/26 |
+| Todas as baterias (`node --test src/lib/*/*.test.mjs`, com PHP), depois da correção da importação concorrente | 168/168 |
+| Teste da importação concorrente contra o código anterior (cópia temporária, já apagada) | falha: a aprovação gravada durante a importação perdia-se |
+| Motor de qualidade, com regressões novas (fix, proteção k1, caminhos de imagens, regra «a / b pontos», letras locais, validação desatualizada, confirmação escrita e importação concorrente) | 27/27 |
 | `tsc --noEmit` | exit 0 |
 | ESLint nos ficheiros alterados | 0 erros (os 5 erros do projeto estão em ficheiros não tocados) |
 | Construções locais antes e depois | 0 erros de auditoria |

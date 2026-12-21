@@ -50,6 +50,38 @@ Os lotes são idempotentes:
 - **Revisão independente:** 20 decisões revistas. As restantes ficam «pendente» e podem ser revistas por amostragem no painel (filtro «Revisão independente»).
 - **Tentativas antigas:** perguntas que deixem de ser automáticas não são retificadas pelo PHP; mantém-se e está documentado.
 
+## Importação concorrente de decisões (corrigida)
+
+**O problema:** `importDecisions` lia e fundia os ficheiros fora dos trincos e só depois os gravava, cada um com o seu trinco. A cópia de segurança também era feita antes dos trincos. Uma decisão gravada pelo painel entre a leitura e a gravação era substituída pela versão fundida antiga e perdia-se, sem aviso. A reposição de cópias tinha o mesmo defeito, e `savePolicy` gravava `politica.json` sem trinco.
+
+**Quem escreve estes ficheiros:**
+
+| Ficheiro | Escritores | Trinco |
+|---|---|---|
+| `corrections.json` | auditoria (`engine.ts`), painel (`panel.ts` `act`), `k1-criticas.mjs`, importação, reposição | `corrections` |
+| `reviews.json` | painel (`act`), importação, reposição | `reviews` |
+| `reprocessamento.json` | `addReprocess` (painel), importação, reposição | `reprocessamento` |
+| `politica.json` | `savePolicy` (painel), importação (só quando não existe), reposição | `politica` (novo em `savePolicy`) |
+
+**A correção** (`src/lib/questionQuality/decisions.ts`, `policy.ts`):
+- Com `--aplicar`, a importação toma os quatro trincos sempre pela mesma ordem e só então lê o estado atual, funde, faz a cópia «antes-de-importar» e grava.
+- Os outros escritores seguram um trinco de cada vez, por isso não há bloqueio em ciclo. Se o painel estiver a gravar, a importação espera; se a importação estiver a correr, o painel espera até 15 s e depois grava sobre o estado já fundido (se esperar mais, dá erro sem gravar nada e pede para tentar de novo).
+- A simulação, sem `--aplicar`, continua a só ler e não toma trincos.
+- A reposição segue a mesma regra. Só aceita no manifesto os quatro ficheiros de decisões e confirma os nomes antes de ler qualquer ficheiro da cópia.
+
+**Prova:**
+- O teste novo (em `quality.test.mjs`) segura o trinco das correções, como o painel a meio de uma gravação, e arranca a importação num processo à parte. Só avança quando o processo sinaliza que está a tentar o trinco: o sinal é síncrono e não depende de tempos. Grava então uma aprovação e uma rejeição humanas e liberta o trinco.
+- Com a correção, a aprovação mantém-se, a rejeição fica (com o conflito relatado), a entrada nova entra, a cópia de segurança contém o estado exatamente anterior e os trincos são libertados.
+- O mesmo teste contra o código anterior falha: a aprovação voltava a «proposta».
+- Nos dados reais, exportar e importar sem aplicar deu 798 iguais e 0 conflitos, sem alterar `corrections.json` (hash `90f7f34b`).
+
+**Limitações que continuam:**
+- O trinco é um ficheiro com espera ativa: um processo que morra a segurá-lo bloqueia os outros até 60 s.
+- Um escritor que grave estes ficheiros sem passar por `withLock` (por exemplo, uma edição à mão) continua desprotegido.
+- Um trinco com mais de 60 s é dado como abandonado (`store.ts`, código anterior). Uma importação que segurasse os quatro trincos durante mais tempo podia ser ultrapassada; com o tamanho atual dos dados demora menos de um segundo.
+- A espera ativa no trinco (até 15 s) bloqueia o processo do painel enquanto espera.
+- A revisão independente pelo `reviewer` aprovou a correção. As duas fragilidades que apontou no teste e na reposição foram corrigidas; ficam as três limitações acima.
+
 ## Revisão de código independente
 
 O subagente `reviewer` reviu as alterações sem contexto prévio e reprovou-as. Estes problemas foram corrigidos e têm teste de regressão:
@@ -62,7 +94,6 @@ O subagente `reviewer` reviu as alterações sem contexto prévio e reprovou-as.
 6. **Nomes do manifesto na reposição de cópias.** São validados antes de qualquer escrita (`decisions.ts`).
 
 Ficaram por corrigir, com risco baixo:
-- **Importação de decisões:** funde fora do trinco. Uma decisão gravada no painel durante a importação pode perder-se, mas há cópia de segurança antes.
 - **PDF dos critérios:** quando a prova tem `_criterios.pdf` e `_eduqa.pdf` (93 provas), o painel abre o primeiro que encontra.
 - **Simulação:** não copia `decisoes.json` nem `reprocessamento.json`. Não muda nada enquanto a política estiver em simulação.
 - **`k1-lotes.mjs`:** corrido de novo, reparte os lotes de outra forma.

@@ -419,6 +419,64 @@ test("decisões: cópia datada íntegra, exportação versionada, importação c
   assert.throws(() => d.restoreBackup("../x", b), /inválido/);
 });
 
+test("decisões: importação concorrente com o painel não perde nenhuma decisão humana (leitura, fusão e gravação com os trincos)", async () => {
+  const { spawn } = await import("node:child_process");
+  const { pathToFileURL } = await import("node:url");
+  const d = await import("./decisions.ts");
+  const a = tmp(), b = tmp();
+  const H = (at, by, action) => ({ at, by, action });
+  const e = (loc, hist, status) => ({ id: "c_" + loc, loc, status, history: hist });
+  fs.writeFileSync(path.join(a, "corrections.json"), JSON.stringify({ v: 1, corrections: {
+    X: e("X", [H("1", "auditor", "proposta"), H("5", "ana", "aprovada")], "aprovada"),
+    N: e("N", [H("1", "auditor", "proposta")], "proposta"),
+  } }));
+  fs.writeFileSync(path.join(b, "corrections.json"), JSON.stringify({ v: 1, corrections: {
+    X: e("X", [H("1", "auditor", "proposta")], "proposta"),
+    Z: e("Z", [H("1", "auditor", "proposta")], "proposta"),
+  } }));
+  const bundleFile = path.join(a, "bundle.json");
+  fs.writeFileSync(bundleFile, JSON.stringify(d.exportDecisions(a)));
+  const child = path.join(a, "importar.mjs");
+  fs.writeFileSync(child, [
+    'import fs from "node:fs";',
+    "const d = await import(process.argv[2]);",
+    'const bundle = JSON.parse(fs.readFileSync(process.argv[4], "utf8"));',
+    // sinal determinístico: a primeira tentativa de tomar um trinco (store.ts usa fs.writeFileSync com «wx»)
+    'const orig = fs.writeFileSync; let sinal = false;',
+    'fs.writeFileSync = (f, ...r) => { if (!sinal && String(f).endsWith(".lock")) { sinal = true; fs.writeSync(1, "trinco\\n"); } return orig(f, ...r); };',
+    'const r = d.importDecisions(bundle, process.argv[3], { aplicar: true, now: new Date("2026-12-21T13:00:00Z") });',
+    'process.stdout.write(JSON.stringify(r) + "\\n");',
+  ].join("\n"));
+  // o «painel» está a meio de gravar: segura o trinco das correções, como withLock faz
+  const lock = path.join(b, "corrections.lock");
+  fs.writeFileSync(lock, "painel", { flag: "wx" });
+  const reg = pathToFileURL(path.resolve("scripts/bom-aluno/register.mjs")).href;
+  const p = spawn(process.execPath, ["--import", reg, child, new URL("./decisions.ts", import.meta.url).href, b, bundleFile], { cwd: process.cwd() });
+  let outText = "", errText = "";
+  p.stderr.on("data", (x) => { errText += x; });
+  const ready = new Promise((res, rej) => { p.stdout.on("data", (x) => { outText += x; if (outText.includes("trinco")) res(); }); p.on("exit", () => rej(new Error("o processo saiu antes de começar: " + errText))); });
+  const done = new Promise((res) => p.on("exit", res));
+  await ready;
+  await new Promise((r) => setTimeout(r, 200)); // a importação está a tentar o trinco que o «painel» segura
+  assert.equal(p.exitCode, null, "a importação não pode acabar sem o trinco");
+  // a decisão humana gravada pelo painel enquanto a importação corre
+  fs.writeFileSync(path.join(b, "corrections.json"), JSON.stringify({ v: 1, corrections: {
+    X: e("X", [H("1", "auditor", "proposta"), H("6", "rui", "rejeitada")], "rejeitada"),
+    Z: e("Z", [H("1", "auditor", "proposta"), H("7", "eva", "aprovada")], "aprovada"),
+  } }));
+  fs.rmSync(lock);
+  assert.equal(await done, 0, errText);
+  const report = JSON.parse(outText.split("\n").filter(Boolean).pop());
+  const cur = JSON.parse(fs.readFileSync(path.join(b, "corrections.json"))).corrections;
+  assert.equal(cur.Z.status, "aprovada", "a aprovação gravada durante a importação não se perde");
+  assert.equal(cur.X.status, "rejeitada", "decisões divergentes: fica a local");
+  assert.deepEqual(report.porFicheiro["corrections.json"].conflitos, ["X"], "e o conflito é relatado");
+  assert.equal(cur.N.status, "proposta", "o que é novo entra");
+  const bk = JSON.parse(fs.readFileSync(path.join(b, "backups", report.backup, "corrections.json"))).corrections;
+  assert.equal(bk.Z.status, "aprovada", "a cópia de segurança é o estado exatamente antes de importar");
+  assert.equal(fs.existsSync(lock), false, "os trincos são libertados");
+});
+
 test("K.1.2: reparação «fix» com chave oficial, imagens partidas retiradas e imagens existentes ligadas; o auditor não a retira", async () => {
   const { checkCorrection } = await import("./corrections.ts");
   const opts4 = ["A", "B", "C", "D"].map((l) => ({ letter: l, text: `op ${l}`, image: l === "B" ? "assets/options/b.png" : undefined }));
