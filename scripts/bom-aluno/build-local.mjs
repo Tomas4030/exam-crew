@@ -56,7 +56,9 @@ if (flag("bomaluno")) {
   try { programs = await (await import("../../src/lib/bomAluno/export.ts")).catalogPrograms(baData); } catch (e) { console.warn("programas:", e.message); }
   let numericRules = {};
   try { numericRules = await (await import("../../src/lib/bomAluno/export.ts")).catalogNumericRules(baData); } catch (e) { console.warn("correção numérica:", e.message); }
-  const ba = bomAlunoFiles(papers, taxonomy, identity, { base, programs, numericRules });
+  // política de qualidade (Fase K): em simulação devolve null e o catálogo fica igual
+  const { activeExclusions } = await import("../../src/lib/questionQuality/policy.ts");
+  const ba = bomAlunoFiles(papers, taxonomy, identity, { base, programs, numericRules, qualityExclusions: activeExclusions() });
   for (const w of ba.report.warnings) console.warn("aviso:", w);
   files = [...files, ...ba.files];
   console.log("catálogo:", JSON.stringify(ba.report));

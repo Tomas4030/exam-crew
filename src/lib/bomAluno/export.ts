@@ -26,9 +26,9 @@ function walk(dir: string): string[] {
 }
 
 export function bomAlunoFiles(papers: Paper[], taxonomy: Map<string, TaxTheme[]>, idn: Identity,
-  opt: { base: string; programs?: ProgramsInput; numericRules?: Record<string, NumRuleEntry>; subjects?: string[]; src?: string }): { files: SiteFile[]; report: CatalogReport } {
+  opt: { base: string; programs?: ProgramsInput; numericRules?: Record<string, NumRuleEntry>; subjects?: string[]; src?: string; qualityExclusions?: Map<string, { d: string; rev: string }> | null }): { files: SiteFile[]; report: CatalogReport } {
   const src = opt.src || SRC;
-  const { files, report } = buildCatalog(papers, taxonomy, idn, { base: opt.base, programs: opt.programs, numericRules: opt.numericRules, subjects: opt.subjects });
+  const { files, report } = buildCatalog(papers, taxonomy, idn, { base: opt.base, programs: opt.programs, numericRules: opt.numericRules, subjects: opt.subjects, qualityExclusions: opt.qualityExclusions });
   const rel = (f: string, from: string) => path.relative(from, f).split(path.sep).join("/");
   for (const f of walk(path.join(src, "lib"))) files.push({ name: `_app/bomaluno/lib/${rel(f, path.join(src, "lib"))}`, content: fs.readFileSync(f, "utf-8") });
   for (const f of walk(path.join(src, "public"))) {

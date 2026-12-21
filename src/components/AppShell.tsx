@@ -9,6 +9,7 @@ const navItems = [
   { href: "/exams", label: "Resultados", match: ["/results"] },
   { href: "/runs", label: "Runs", match: ["/runs"] },
   { href: "/bom-aluno", label: "Bom Aluno", match: ["/bom-aluno"] },
+  { href: "/qualidade", label: "Qualidade", match: ["/qualidade"] },
 ];
 
 export default function AppShell({

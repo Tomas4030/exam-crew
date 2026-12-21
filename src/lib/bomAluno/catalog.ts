@@ -19,7 +19,7 @@ import type { NumRule, NumRuleEntry } from "./numeric";
  */
 
 export type Eval = "choice" | "tf" | "pairs" | "order" | "self" | "numeric" | "excluded";
-export type Exclusion = "identidade_ambigua" | "contexto_em_falta" | "chave_em_falta" | "criterio_em_falta" | "figura_em_falta" | "audio_em_falta";
+export type Exclusion = "identidade_ambigua" | "contexto_em_falta" | "chave_em_falta" | "criterio_em_falta" | "figura_em_falta" | "audio_em_falta" | "qualidade";
 
 export interface ItemIndex {
   id: string; v: string; rev: string;
@@ -58,6 +58,8 @@ export interface CatalogOptions {
   programs?: ProgramsInput;
   /** correção numérica aprovada (numeric.ts approvedNumRules), por `<id>@<v>` */
   numericRules?: Record<string, NumRuleEntry>;
+  /** exclusões da política de qualidade (Fase K6), só quando a política está «ativo»; chave «id@v», com a revisão auditada */
+  qualityExclusions?: Map<string, { d: string; rev: string }> | null;
   now?: string;
 }
 
@@ -110,6 +112,8 @@ export function buildCatalog(papers: Paper[], taxonomy: Map<string, TaxTheme[]>,
         const kh = keyHash(r.eval, r.key);
         const excl = [...r.excl];
         if (idn.ids.items[id]?.ambiguous) excl.unshift("identidade_ambigua");
+        const qx = opt.qualityExclusions?.get(`${id}@${v}`);
+        if (qx && qx.rev === idn.ids.items[id]?.revs[v]) excl.push("qualidade");
         const ev: Eval = excl.length ? "excluded" : r.eval;
         const idx: ItemIndex = {
           id, v, rev: idn.ids.items[id].revs[v], kh, paper: idn.ids.items[id].paper, file, year: p.year, phase: p.phase,

@@ -8,6 +8,7 @@ import { normalizeExamForExport } from "@/lib/examExport";
 import { examSubject, phaseLabel } from "@/lib/subject";
 import { checkedTotal } from "./stats";
 import { keyRowForVersion } from "./keyRow";
+import { applyApprovedCorrections, readCorrections } from "@/lib/questionQuality/corrections";
 import { basicGradeCode, examCodeOf, ExamKind, examKindOf, fallbackSubject, ninthGradeCode, SiteSubject, siteSubjectNames, slugify, subjectByExamCode } from "./subjects";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -49,10 +50,17 @@ export interface Question {
   /** PDF page of the question; `needsContext`: it cites a text/figure that was not linked to it. */
   page: number;
   needsContext: boolean;
+  /**
+   * Set only by an approved correction of the question-quality review (src/lib/questionQuality): the matching key as
+   * reviewed (slot → option letter), used as is instead of being parsed from the answer; `correction` is its id.
+   */
+  quality?: { pairs?: { slots: string[]; key: Record<string, string> }; correction?: string };
 }
 
 export interface Exam {
   key: string;
+  /** The ExamCrew job this exam came from (data/output/<jobId>.json). */
+  jobId?: string;
   subject: SiteSubject;
   grade: string;
   /** Exame nacional, prova final or prova de aferição (examKindOf). */
@@ -98,10 +106,15 @@ export interface TaxTheme { id: string; title: string; grade: string; topics: { 
   /** Set for themes of an earlier curriculum (pipeline/src/topics/curricula): not in the current Aprendizagens Essenciais. */
   curriculum?: Curriculum }
 
-/** Every completed exam, reduced to what the public pages show. Older copies of a version are dropped. */
-export async function loadSiteData() {
+/**
+ * Every completed exam, reduced to what the public pages show. Older copies of a version are dropped.
+ * Approved question-quality corrections (data/question-quality/corrections.json) are applied unless
+ * `corrections: false` (the quality audit reads the extraction as it is).
+ */
+export async function loadSiteData(opts: { corrections?: boolean } = {}) {
   const jobs = (await getJobs()).filter((j) => j.status === "completed" || j.status === "completed_with_warnings");
   const exams: Exam[] = [];
+  const corrections = opts.corrections === false ? null : readCorrections();
   for (const job of jobs) {
     const jsonPath = path.join(OUTPUT_DIR, `${job.id}.json`);
     if (!fs.existsSync(jsonPath)) continue;
@@ -109,6 +122,9 @@ export async function loadSiteData() {
     const criteriaPath = path.join(OUTPUT_DIR, `${job.id}.criteria.json`);
     const criteria = fs.existsSync(criteriaPath) ? JSON.parse(fs.readFileSync(criteriaPath, "utf-8")) : null;
     const exam = toExam(job as AnyObj, raw, criteria);
+    if (exam && corrections) {
+      for (const w of applyApprovedCorrections(String(job.id), exam, corrections).warnings) console.warn(`[site-export] ${w}`);
+    }
     if (exam && exam.questions.length) exams.push(exam);
   }
   dropEmptyQuestions(exams);
@@ -272,6 +288,7 @@ function toExam(job: AnyObj, raw: AnyObj, criteria: AnyObj | null): Exam | null 
 
   return {
     key,
+    jobId: String(job.id),
     subject,
     grade,
     kind,

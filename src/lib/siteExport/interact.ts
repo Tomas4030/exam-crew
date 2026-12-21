@@ -22,6 +22,7 @@ const isDigit = (s: string) => /^\d{1,2}$/.test(s);
 
 export function interactionOf(q: Question, choiceKey: string): Interaction {
   if (q.parts || (q.isChoice && choiceKey)) return { kind: "choice" };
+  if (q.quality?.pairs) return reviewedPairs(q, q.quality.pairs);
   const opts = q.options.filter((o) => o.letter);
   if (opts.length >= 2 && q.answer) {
     const tf = tfKey(q.answer, opts);
@@ -108,4 +109,17 @@ function pairsKey(answer: string, opts: Option[]): Interaction | null {
     values,
     key,
   };
+}
+
+/**
+ * A matching key approved in the question-quality review (values may be roman numerals or words from a word bank,
+ * which pairsKey does not read on its own): every value must be an option; the other options are the values offered.
+ */
+function reviewedPairs(q: Question, p: { slots: string[]; key: Record<string, string> }): Interaction {
+  const byLetter = new Map(q.options.map((o) => [up(o.letter), o]));
+  const slotSet = new Set(p.slots.map(up));
+  const values = q.options.filter((o) => o.letter && !slotSet.has(up(o.letter)));
+  const key = Object.fromEntries(p.slots.map((s) => [up(s), up(p.key[s] || "")]));
+  if (p.slots.length < 2 || Object.values(key).some((v) => !v || !values.some((o) => up(o.letter) === v))) return { kind: "open" };
+  return { kind: "pairs", slots: p.slots.map((s) => ({ id: up(s), text: byLetter.get(up(s))?.text || "" })), values, key };
 }

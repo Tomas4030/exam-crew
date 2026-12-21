@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { activeExclusions } from "@/lib/questionQuality/policy";
 import { Readable } from "stream";
 import archiver from "archiver";
 import { loadSiteData } from "@/lib/siteExport/model";
@@ -113,7 +114,7 @@ export async function GET(request: Request) {
   }
   if (bomAluno) {
     try {
-      const ba = bomAlunoFiles(papers, taxonomy, identity, { base, programs: await catalogPrograms(dataDir()), numericRules: await catalogNumericRules(dataDir()) });
+      const ba = bomAlunoFiles(papers, taxonomy, identity, { base, programs: await catalogPrograms(dataDir()), numericRules: await catalogNumericRules(dataDir()), qualityExclusions: activeExclusions() });
       files.push(...ba.files);
       for (const w of ba.report.warnings) console.warn("[site-export] bom aluno:", w);
       console.log("[site-export] bom aluno:", JSON.stringify(ba.report));
