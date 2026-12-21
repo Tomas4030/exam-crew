@@ -60,10 +60,47 @@ function site() {
 export interface Filters {
   state?: string; severity?: string; category?: string; rule?: string; subject?: string; year?: string; grade?: string;
   recovery?: string; kind?: string; review?: string; correction?: string; q?: string; family?: string;
+  /** Fase K.1: resultado da validação técnica contra os PDFs, revisão independente e lote de validação. */
+  validacao?: string; independente?: string; lote?: string;
 }
 
 export interface Row extends QuestionSummary {
   findings: number; review: string; correction: string; kinds: string[]; categories: string[]; severities: string[];
+  validacao: string; independente: string; lote: string;
+}
+
+/** Resultado da validação de uma proposta contra os PDFs oficiais (fase K.1; data/question-quality/k1/). */
+export interface Validation {
+  /** id da proposta validada; se a proposta atual tiver outro id, a validação fica DESATUALIZADA. */
+  id?: string; resultadoOriginal?: string;
+  loc: string; lote: string; resultado: string; justificacao?: string; fonteOficial?: string; paginaEnunciado?: number | null; paginaCriterios?: number | null;
+  evidencia?: string; alteracaoProposta?: unknown; revisaoIndependente?: string; notaRevisao?: string;
+}
+
+/** Lê os resultados da validação K.1 (lotes e críticas). Ficheiros em falta ou ilegíveis são ignorados. */
+export function readValidation(dir = qualityDir()): { byLoc: Map<string, Validation>; lotes: { id: string; itens: number; feitos: number }[] } {
+  const byLoc = new Map<string, Validation>();
+  const lotes: { id: string; itens: number; feitos: number }[] = [];
+  const vdir = path.join(dir, "k1", "validacao");
+  const files = fs.existsSync(vdir) ? fs.readdirSync(vdir) : [];
+  for (const fe of files.filter((x) => /^lote-\d+\.entrada\.json$/.test(x)).sort()) {
+    const id = fe.replace(".entrada.json", "");
+    const entrada = readJson<{ itens?: unknown[] }>(path.join(vdir, fe), {});
+    const res = readJson<{ itens?: Validation[] }>(path.join(vdir, `${id}.resultado.json`), {});
+    const itens = Array.isArray(res.itens) ? res.itens.filter((x) => x && typeof x.loc === "string" && typeof x.resultado === "string") : [];
+    for (const v of itens) byLoc.set(v.loc, { ...v, lote: id });
+    lotes.push({ id, itens: Array.isArray(entrada.itens) ? entrada.itens.length : 0, feitos: itens.length });
+  }
+  const crit = readJson<{ casos?: (Validation & { fonte?: string })[] }>(path.join(dir, "k1", "criticas-resultado.json"), {});
+  for (const c of crit.casos || []) if (c && typeof c.loc === "string" && !byLoc.has(c.loc)) byLoc.set(c.loc, { ...c, lote: "criticas", fonteOficial: c.fonteOficial || c.fonte });
+  // Uma validação vale só para a proposta que foi validada: se o auditor (ou alguém) a substituiu depois, deixa de contar.
+  const cur = readCorrections(dir).corrections;
+  for (const [loc, v] of byLoc) {
+    const c = cur[loc];
+    const stale = v.lote === "criticas" ? !!c && v.resultado === "CORRIGIDA_EM_PROPOSTA" && c.origin !== "k1" : !!c && !!v.id && v.id !== c.id;
+    if (stale) byLoc.set(loc, { ...v, resultadoOriginal: v.resultado, resultado: "DESATUALIZADA" });
+  }
+  return { byLoc, lotes };
 }
 
 /** Perguntas da última auditoria que passam nos filtros, com o estado das decisões humanas. */
@@ -73,6 +110,7 @@ export function filterRows(f: Filters, dir = qualityDir()): Row[] {
   const reviews = readReviews(dir);
   const corrections = readCorrections(dir).corrections;
   const needle = (f.q || "").trim().toLowerCase();
+  const val = readValidation(dir).byLoc;
   const out: Row[] = [];
   for (const s of run.questions) {
     const fs2 = run.byLoc.get(s.loc) || [];
@@ -81,6 +119,7 @@ export function filterRows(f: Filters, dir = qualityDir()): Row[] {
     const row: Row = {
       ...s, findings: fs2.length, review: rev?.status || "", correction: cor?.status || "",
       kinds: [...new Set(fs2.map((x) => x.kind))], categories: [...new Set(fs2.map((x) => x.category))], severities: [...new Set(fs2.map((x) => x.severity))],
+      validacao: val.get(s.loc)?.resultado || "", independente: val.get(s.loc)?.revisaoIndependente || "", lote: val.get(s.loc)?.lote || "",
     };
     if (f.state && row.state !== f.state) continue;
     if (f.severity && !row.severities.includes(f.severity)) continue;
@@ -94,6 +133,9 @@ export function filterRows(f: Filters, dir = qualityDir()): Row[] {
     if (f.review && (f.review === "sem" ? row.review : row.review !== f.review)) continue;
     if (f.correction && (f.correction === "sem" ? row.correction : row.correction !== f.correction)) continue;
     if (f.family && row.family !== f.family) continue;
+    if (f.validacao && (f.validacao === "sem" ? row.validacao : row.validacao !== f.validacao)) continue;
+    if (f.independente && (f.independente === "sem" ? row.independente && row.independente !== "pendente" : row.independente !== f.independente)) continue;
+    if (f.lote && row.lote !== f.lote) continue;
     if (needle && ![row.itemId, row.loc, row.subject, row.label, row.code, row.year].some((x) => String(x).toLowerCase().includes(needle))) continue;
     out.push(row);
   }
@@ -108,13 +150,21 @@ export function overview(dir = qualityDir()) {
   const count = <T extends string>(xs: T[]) => xs.reduce<Record<string, number>>((m, x) => ((m[x] = (m[x] || 0) + 1), m), {});
   const subjects = [...new Set(run.questions.map((q) => q.subject))].sort((a, b) => a.localeCompare(b, "pt"));
   const years = [...new Set(run.questions.map((q) => q.year))].sort();
+  const val = readValidation(dir);
+  const pending = corrections.filter((c) => c.status === "proposta");
+  const vals = pending.map((c) => val.byLoc.get(c.loc)).filter((v): v is Validation => !!v);
   return {
     summary: run.summary,
+    validation: {
+      pendentes: pending.length, verificadas: vals.length,
+      porResultado: count(vals.map((v) => v.resultado)), porRevisao: count(vals.map((v) => v.revisaoIndependente || "pendente")),
+      lotes: val.lotes, lotesFeitos: val.lotes.filter((l) => l.itens && l.feitos >= l.itens).length,
+    },
     corrections: count(corrections.map((c) => c.status)),
     reviews: count(reviews.map((r) => r.status)),
     reprocess: readReprocess(dir).requests.filter((r) => r.status === "pedido").length,
     policy: readPolicy(dir),
-    options: { subjects, years, rules: Object.keys(run.summary.byRule).sort() },
+    options: { subjects, years, rules: Object.keys(run.summary.byRule).sort(), lotes: val.lotes.map((l) => l.id) },
   };
 }
 
@@ -154,6 +204,7 @@ export async function detail(loc: string, dir = qualityDir()) {
       .flatMap(([k, r]) => r.history.map((h) => ({ at: h.at, by: h.by, what: `${k.split("|")[1] === "*" ? "pergunta" : k.split("|")[1]}: ${h.status}`, note: h.note || "" }))),
     ...(cor?.history || []).map((h) => ({ at: h.at, by: h.by, what: `correção: ${h.action}`, note: h.note || "" })),
   ].sort((a, b) => a.at.localeCompare(b.at));
+  const validation = readValidation(dir).byLoc.get(loc) || null;
   const images = [...q.figures.filter((f) => f.src).map((f) => f.src!), ...q.options.filter((o) => o.image).map((o) => o.image!)];
   return {
     loc, summary, findings, missing: false,
@@ -163,9 +214,22 @@ export async function detail(loc: string, dir = qualityDir()) {
     bomAluno: { html: cur.html, eval: cur.eval, excl: cur.excl, key: cur.key },
     correction: cor, proposal, history,
     images: images.map((src) => ({ src, url: `/api/exams/${encodeURIComponent(jobId)}/${src.split("/").map(encodeURIComponent).join("/")}` })),
-    pdf: fs.existsSync(path.join(process.cwd(), "data", "uploads", `${jobId}.pdf`)) ? `/api/qualidade/pdf?job=${encodeURIComponent(jobId)}` : "",
+    pdf: fs.existsSync(path.join(process.cwd(), "data", "uploads", `${jobId}.pdf`)) ? `/api/qualidade/pdf?job=${encodeURIComponent(jobId)}${pageOf(validation?.paginaEnunciado ?? sourcePageOf(original))}` : "",
+    pdfCriterios: criteriaPdf(jobId) ? `/api/qualidade/pdf?job=${encodeURIComponent(jobId)}&tipo=criterios${pageOf(validation?.paginaCriterios)}` : "",
+    validation,
     contentHash: contentHash(q),
   };
+}
+
+const pageOf = (n: unknown) => (Number.isInteger(n) && (n as number) > 0 ? `#page=${n}` : "");
+const sourcePageOf = (o: unknown) => (o && typeof o === "object" ? (o as { sourcePage?: unknown }).sourcePage : undefined);
+
+/** O PDF dos critérios de uma prova (data/uploads/criteria/<job>_*.pdf), se existir. */
+export function criteriaPdf(jobId: string): string | null {
+  if (!/^[A-Za-z0-9_-]{4,80}$/.test(jobId)) return null;
+  const d = path.join(process.cwd(), "data", "uploads", "criteria");
+  const f = fs.existsSync(d) ? fs.readdirSync(d).find((x) => x.startsWith(`${jobId}_`) && x.endsWith(".pdf")) : undefined;
+  return f ? path.join(d, f) : null;
 }
 
 export type PanelAction =
@@ -234,12 +298,22 @@ export function bulkPreview(f: Filters, a: PanelAction, dir = qualityDir()) {
   const rows = filterRows(f, dir);
   const locs = rows.map((r) => r.loc);
   const token = sha1(JSON.stringify([latestRunId(dir), locs, a]), 12);
-  return { count: rows.length, token, sample: rows.slice(0, 20).map((r) => ({ loc: r.loc, subject: r.subject, year: r.year, label: r.label, state: r.state, correction: r.correction, review: r.review })) };
+  return { count: rows.length, token, confirmText: bulkConfirmText(a, rows.length), sample: rows.slice(0, 20).map((r) => ({ loc: r.loc, subject: r.subject, year: r.year, label: r.label, state: r.state, correction: r.correction, review: r.review })) };
 }
 
-export async function bulkApply(f: Filters, a: PanelAction, by: string, token: string, dir = qualityDir()) {
+/** Texto que a confirmação de uma aprovação ou reversão em massa tem de repetir (ex.: «APROVAR 12»); null se não precisar. */
+export function bulkConfirmText(a: PanelAction, count: number): string | null {
+  if (a.kind !== "correction") return null;
+  if (a.action === "approve") return `APROVAR ${count}`;
+  if (a.action === "revert") return `REVERTER ${count}`;
+  return null;
+}
+
+export async function bulkApply(f: Filters, a: PanelAction, by: string, token: string, dir = qualityDir(), confirm = "") {
   const prev = bulkPreview(f, a, dir);
   if (!token || token !== prev.token) throw new Error("A seleção mudou desde a pré-visualização (ou falta a confirmação): volta a pré-visualizar.");
+  const need = bulkConfirmText(a, prev.count);
+  if (need && String(confirm).trim() !== need) throw new Error(`Para confirmar escreve exatamente «${need}».`);
   if (prev.count > 2000) throw new Error("Seleção demasiado grande para uma só ação (máx. 2000): restringe os filtros.");
   return { ...(await act(filterRows(f, dir).map((r) => r.loc), a, by, dir)), count: prev.count };
 }

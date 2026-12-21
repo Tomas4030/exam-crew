@@ -108,12 +108,12 @@ export function buildCatalog(papers: Paper[], taxonomy: Map<string, TaxTheme[]>,
           if (nr.rev === idn.ids.items[id].revs[v]) num = nr.rule;
           else report.warnings.push(`regra numérica de ${id}@${v} ignorada: o item mudou (revisão ${nr.rev} → ${idn.ids.items[id].revs[v]}); volta a propor e a aprovar.`);
         }
-        const r = renderItem(q, e, B, num);
+        const qx = opt.qualityExclusions?.get(`${id}@${v}`);
+        // decisão da política de qualidade (só com a política ativa e só para a revisão em que foi decidida)
+        const r = withQualityDecision(renderItem(q, e, B, num), qx && qx.rev === idn.ids.items[id]?.revs[v] ? qx.d : null);
         const kh = keyHash(r.eval, r.key);
         const excl = [...r.excl];
         if (idn.ids.items[id]?.ambiguous) excl.unshift("identidade_ambigua");
-        const qx = opt.qualityExclusions?.get(`${id}@${v}`);
-        if (qx && qx.rev === idn.ids.items[id]?.revs[v]) excl.push("qualidade");
         const ev: Eval = excl.length ? "excluded" : r.eval;
         const idx: ItemIndex = {
           id, v, rev: idn.ids.items[id].revs[v], kh, paper: idn.ids.items[id].paper, file, year: p.year, phase: p.phase,
@@ -181,6 +181,23 @@ export function simulationCheck(py: ProgramYearInput, usable: FillItem[]): Progr
 }
 
 /** What the student sees before handing in (no key), the key, and what the review shows after. */
+/**
+ * Aplica a decisão da política de qualidade a um item já renderizado (fase K.1).
+ *   exclusao_temporaria       sai do treino («qualidade»)
+ *   sem_correcao_automatica   deixa de ter correção automática: passa a autoavaliação com o critério oficial, sem
+ *                             mostrar a resposta extraída (a que está em dúvida); sem critério utilizável, sai do treino
+ *   outras                    nada muda
+ * Uma pergunta que deixa de ser automática nunca é marcada «errada» (a correção de autoavaliação dá pendente/papel).
+ */
+export function withQualityDecision<T extends ReturnType<typeof renderItem>>(r: T, decision: string | null | undefined): T {
+  if (decision === "exclusao_temporaria") return { ...r, excl: [...new Set([...r.excl, "qualidade" as Exclusion])] };
+  if (decision !== "sem_correcao_automatica" || r.eval === "self") return r;
+  if (!r.criterionHtml) return { ...r, excl: [...new Set([...r.excl, "qualidade" as Exclusion])] };
+  const u = (r.ui || {}) as { options?: unknown[]; values?: unknown[]; items?: unknown[]; statements?: unknown[]; parts?: { options: unknown[] }[] | null };
+  const options = u.parts?.length ? u.parts.flatMap((p) => p.options) : u.options || u.values || u.items || u.statements || [];
+  return { ...r, eval: "self", key: null, solutionHtml: "", ui: { lines: 5, paper: true, options } };
+}
+
 export function renderItem(q: Question, e: Exam, B: string, num: NumRule | null = null) {
   const excl: Exclusion[] = [];
   const media = (rel: string) => {

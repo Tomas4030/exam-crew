@@ -37,7 +37,13 @@ export type CorrectionPayload =
   /** ordenação: as opções pela ordem certa */
   | { op: "order"; order: string[] }
   /** escolha múltipla: ficam as opções `keep`; `move` passa para o enunciado (colunas); chave `answer` */
-  | { op: "choice"; keep: number[]; move: number[]; answer: string };
+  | { op: "choice"; keep: number[]; move: number[]; answer: string }
+  /**
+   * reparação confirmada nas fontes oficiais (fase K.1), sem criar conteúdo: `answer` é a chave do critério oficial
+   * (tem de ser uma das opções); `dropOptionImages` retira imagens partidas de opções que têm o texto completo;
+   * `linkOptionImages` liga a uma opção uma imagem que já existe na pasta da prova. `source` diz onde se confirmou.
+   */
+  | { op: "fix"; source: string; answer?: string; dropOptionImages?: string[]; linkOptionImages?: Record<string, string> };
 
 export interface RecoveryResult {
   verdict: RecoveryVerdict;
@@ -355,6 +361,17 @@ export function analyzeRecovery(q: Question, evalNow: string): RecoveryResult {
         evidence: [...ev, `rótulos: ${labels.join(" ")}`],
       };
     }
+    // K.1.4: «1. a) b) c) 2. a) b) c)…» extraídos como uma só lista A…AD (k valores por elemento) e uma chave com as
+    // letras locais (só A…k): as letras não apontam para as opções que o aluno vê. Confirmado em 2 propostas (Alemão).
+    const valLabels = labels.map((l) => l.toUpperCase()).filter((l) => /^[A-Z]{1,2}$/.test(l) && !slots.includes(l));
+    const perSlot = valLabels.length / slots.length;
+    if (Number.isInteger(perSlot) && perSlot >= 2 && valLabels.length > vals.length && vals.every((v) => v.length === 1 && v.charCodeAt(0) - 64 <= perSlot)) {
+      return {
+        verdict: "revisao_humana", form: "correspondencia",
+        reason: `As ${valLabels.length} opções parecem ser ${perSlot} alternativas por elemento e a chave só usa as primeiras ${perSlot} letras: a chave estará em letras locais de cada elemento.`,
+        evidence: [...ev, `rótulos: ${labels.join(" ")}`],
+      };
+    }
     const emptySlots = slots.filter((s) => { const o = opts.find((x) => x.letter.toUpperCase() === s); return o && !o.text.trim() && !o.image; });
     if (emptySlots.length === slots.length && !q.figures.length) {
       return { verdict: "nova_extracao", form: "correspondencia", reason: "Os elementos a associar ficaram sem texto nem imagem.", evidence: [...ev, `vazios: ${emptySlots.join(", ")}`] };
@@ -413,6 +430,18 @@ export function assertCorrectionShape(c: unknown): asserts c is CorrectionPayloa
     case "order":
       if (!strList(o.order) || !(o.order as string[]).length) bad("order em falta");
       break;
+    case "fix": {
+      if (!isStr(o.source)) bad("falta a fonte oficial (source)");
+      const any = o.answer !== undefined || o.dropOptionImages !== undefined || o.linkOptionImages !== undefined;
+      if (!any) bad("reparação sem alterações");
+      if (o.answer !== undefined && (!isStr(o.answer) || !/^[A-J]$/.test(String(o.answer)))) bad("answer tem de ser uma letra");
+      if (o.dropOptionImages !== undefined && !strList(o.dropOptionImages)) bad("dropOptionImages inválido");
+      if (o.linkOptionImages !== undefined) {
+        const m = o.linkOptionImages as Record<string, unknown>;
+        if (!m || typeof m !== "object" || Array.isArray(m) || !Object.values(m).every((v) => isStr(v) && /^assets\/[^\\:]*$/.test(String(v)) && !String(v).split("/").includes(".."))) bad("linkOptionImages inválido");
+      }
+      break;
+    }
     case "choice":
       if (!intList(o.keep) || !intList(o.move) || !isStr(o.answer)) bad("keep, move ou answer em falta");
       if (new Set(o.keep as number[]).size !== (o.keep as number[]).length || new Set([...(o.keep as number[]), ...(o.move as number[])]).size !== (o.keep as number[]).length + (o.move as number[]).length) bad("índices repetidos entre keep e move");
@@ -465,6 +494,24 @@ export function applyCorrection(q: Question, c: CorrectionPayload): Question {
         ...q, options: keep, isChoice: true, multi: false, type: q.type === "matching" ? "multiple_choice" : q.type, answer: c.answer,
         statement: columns ? `${q.statement.trim()}\n\n${columns}` : q.statement,
       };
+    }
+    case "fix": {
+      const letters = new Set(opts.map((o) => o.letter.toUpperCase()));
+      if (c.answer && !letters.has(c.answer)) throw new CorrectionMismatch(`a chave ${c.answer} não é uma das opções`);
+      for (const l of [...(c.dropOptionImages || []), ...Object.keys(c.linkOptionImages || {})]) if (!letters.has(l.toUpperCase())) throw new CorrectionMismatch(`a opção ${l} não existe`);
+      for (const l of c.dropOptionImages || []) {
+        const o = opts.find((x) => x.letter.toUpperCase() === l.toUpperCase())!;
+        if (!o.text.trim()) throw new CorrectionMismatch(`a opção ${l} ficaria sem texto nem imagem`);
+      }
+      const drop = new Set((c.dropOptionImages || []).map((l) => l.toUpperCase()));
+      const link = Object.fromEntries(Object.entries(c.linkOptionImages || {}).map(([l, p]) => [l.toUpperCase(), p]));
+      const options = opts.map((o) => {
+        const L = o.letter.toUpperCase();
+        if (link[L]) return { ...o, image: link[L] };
+        if (drop.has(L)) return { ...o, image: undefined };
+        return o;
+      });
+      return { ...q, options, ...(c.answer ? { answer: c.answer } : {}) };
     }
     default:
       throw new CorrectionMismatch("operação desconhecida");

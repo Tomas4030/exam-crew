@@ -6,6 +6,7 @@ type Overview = any;
 type Row = {
   loc: string; itemId: string; v: string; subject: string; year: string; phase: string; grade: string; label: string; state: string; worst: string;
   rules: string[]; recovery: string; family: string; findings: number; review: string; correction: string; evalNow: string;
+  validacao: string; independente: string; lote: string;
 };
 type Detail = any;
 
@@ -18,6 +19,12 @@ const RECOVERY_LABEL: Record<string, string> = {
 };
 const REVIEW_LABEL: Record<string, string> = { falso_positivo: "Falso positivo", confirmado: "Erro confirmado", adiada: "Adiada", resolvida: "Resolvida", validada: "Validada", pendente: "Pendente" };
 const CORR_LABEL: Record<string, string> = { proposta: "Proposta", aprovada: "Aprovada", rejeitada: "Rejeitada", revertida: "Revertida", obsoleta: "Obsoleta", adiada: "Adiada" };
+const VAL_LABEL: Record<string, string> = {
+  VALIDADA_TECNICAMENTE: "Validada tecnicamente", INCORRETA: "Incorreta", CORRIGIDA_EM_PROPOSTA: "Corrigida em proposta", AMBIGUA: "Ambígua",
+  NECESSITA_REVISAO_HUMANA: "Revisão humana", NECESSITA_NOVA_EXTRACAO: "Nova extração", FONTE_INDISPONIVEL: "Fonte indisponível",
+  DESATUALIZADA: "Desatualizada (a proposta mudou depois de validada)",
+};
+const IND_LABEL: Record<string, string> = { pendente: "Pendente", confirmada: "Confirmada", contestada: "Contestada" };
 const SEV_CLASS: Record<string, string> = { CRITICAL: "bg-red-100 text-red-800", HIGH: "bg-orange-100 text-orange-800", MEDIUM: "bg-amber-100 text-amber-800", LOW: "bg-sky-100 text-sky-800", INFO: "bg-slate-100 text-slate-700" };
 
 const btn = "rounded-lg border border-[#c9d2e3] px-3 py-1.5 text-sm font-semibold disabled:opacity-50";
@@ -110,6 +117,14 @@ export default function QualidadeClient() {
             <Stat label="Só com suspeitas" value={n(s.suspectOnlyQuestions)} note="precisam de olhar humano" />
             <Stat label="Recuperáveis sem nova extração" value={n(s.recovery.recuperavel)} note={`${n(ov.corrections.aprovada)} aprovadas`} />
           </div>
+          {ov.validation && (
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Stat label="Correções por decidir" value={n(ov.validation.pendentes)} note={`${n(ov.corrections.aprovada)} aprovadas · ${n(ov.corrections.revertida)} revertidas`} />
+              <Stat label="Verificadas nos PDFs (K.1)" value={`${n(ov.validation.verificadas)} / ${n(ov.validation.pendentes)}`} note={`lotes concluídos: ${ov.validation.lotesFeitos} de ${ov.validation.lotes.length}`} />
+              <Stat label="Validadas tecnicamente" value={n(ov.validation.porResultado.VALIDADA_TECNICAMENTE)} note={Object.entries(ov.validation.porResultado as Record<string, number>).filter(([k]) => k !== "VALIDADA_TECNICAMENTE").map(([k, v]) => `${VAL_LABEL[k] || k} ${v}`).join(" · ") || "—"} />
+              <Stat label="Revisão independente" value={n((ov.validation.porRevisao.confirmada || 0) + (ov.validation.porRevisao.contestada || 0))} note={Object.entries(ov.validation.porRevisao as Record<string, number>).map(([k, v]) => `${IND_LABEL[k] || k} ${v}`).join(" · ")} />
+            </div>
+          )}
           <div className="mt-6 flex flex-wrap gap-2">
             {Object.entries(s.byState as Record<string, number>).map(([k, v]) => (
               <button key={k} className={filters.state === k ? btnPrimary : btn} onClick={() => setF("state", filters.state === k ? "" : k)}>
@@ -138,6 +153,9 @@ export default function QualidadeClient() {
           <Select label="Recuperação" value={filters.recovery} onChange={(v) => setF("recovery", v)} options={Object.entries(RECOVERY_LABEL)} />
           <Select label="Correção" value={filters.correction} onChange={(v) => setF("correction", v)} options={[["sem", "Sem correção"], ...Object.entries(CORR_LABEL)]} />
           <Select label="Revisão" value={filters.review} onChange={(v) => setF("review", v)} options={[["sem", "Por rever"], ...Object.entries(REVIEW_LABEL)]} />
+          <Select label="Validação técnica" value={filters.validacao} onChange={(v) => setF("validacao", v)} options={[["sem", "Por validar"], ...Object.entries(VAL_LABEL)]} />
+          <Select label="Revisão independente" value={filters.independente} onChange={(v) => setF("independente", v)} options={[["sem", "Por rever"], ...Object.entries(IND_LABEL)]} />
+          <Select label="Lote" value={filters.lote} onChange={(v) => setF("lote", v)} options={(ov?.options.lotes || []).map((x: string) => [x, x])} />
           <button className={btn} onClick={() => { setPage(1); setFilters({}); }}>Limpar filtros</button>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
@@ -150,7 +168,7 @@ export default function QualidadeClient() {
         <div className="mt-6 overflow-x-auto">
           <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="text-[#53617f]">
-              <tr><th className="py-2">Pergunta</th><th>Estado</th><th>Pior</th><th>Regras</th><th>Recuperação</th><th>Correção</th><th>Revisão</th></tr>
+              <tr><th className="py-2">Pergunta</th><th>Estado</th><th>Pior</th><th>Regras</th><th>Recuperação</th><th>Correção</th><th>Validação</th><th>Revisão</th></tr>
             </thead>
             <tbody>
               {list?.rows.map((r) => (
@@ -161,6 +179,7 @@ export default function QualidadeClient() {
                   <td className="max-w-[260px] truncate pr-3 text-xs" title={r.rules.join(", ")}>{r.rules.join(", ")}</td>
                   <td className="pr-3">{RECOVERY_LABEL[r.recovery] || ""}</td>
                   <td className="pr-3">{CORR_LABEL[r.correction] || ""}</td>
+                  <td className="pr-3 text-xs">{VAL_LABEL[r.validacao] || ""}{r.independente && r.independente !== "pendente" ? ` · ${IND_LABEL[r.independente] || r.independente}` : ""}</td>
                   <td>{REVIEW_LABEL[r.review] || ""}</td>
                 </tr>
               ))}
@@ -209,6 +228,7 @@ const BULK_ACTIONS: [string, string, Record<string, unknown>][] = [
   ["confirmar", "Marcar erro como confirmado", { kind: "review", status: "confirmado" }],
   ["aprovar", "Aprovar as correções propostas", { kind: "correction", action: "approve" }],
   ["rejeitar", "Rejeitar as correções propostas", { kind: "correction", action: "reject" }],
+  ["reverter", "Reverter as correções aprovadas", { kind: "correction", action: "revert" }],
   ["reprocessar", "Preparar pedido de nova extração", { kind: "reprocess", reason: "pedido em massa a partir do painel" }],
 ];
 
@@ -216,6 +236,7 @@ function BulkBox({ filters, by, total, onDone, setError, setInfo }: { filters: R
   const [choice, setChoice] = useState("");
   const [preview, setPreview] = useState<any>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmText, setConfirmText] = useState("");
   const action = () => {
     const a = BULK_ACTIONS.find((x) => x[0] === choice)?.[2];
     if (!a) return null;
@@ -226,7 +247,7 @@ function BulkBox({ filters, by, total, onDone, setError, setInfo }: { filters: R
     <div className="mt-4 rounded-xl border border-dashed border-[#c9d2e3] p-4 text-sm">
       <div className="flex flex-wrap items-center gap-3">
         <span className="font-semibold text-[#07122f]">Ação em massa sobre as {total.toLocaleString("pt-PT")} perguntas filtradas</span>
-        <select className={input} value={choice} onChange={(e) => { setChoice(e.target.value); setPreview(null); }}>
+        <select className={input} value={choice} onChange={(e) => { setChoice(e.target.value); setPreview(null); setConfirmText(""); }}>
           <option value="">Escolher…</option>
           {BULK_ACTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
@@ -240,10 +261,15 @@ function BulkBox({ filters, by, total, onDone, setError, setInfo }: { filters: R
       {preview && (
         <div className="mt-3 space-y-2">
           <p>Vai afetar <b>{preview.count}</b> pergunta(s). Primeiras: {preview.sample.map((x: any) => `${x.subject} ${x.year} ${x.label}`).join("; ")}{preview.count > preview.sample.length ? "…" : ""}</p>
-          <button className={btnPrimary} disabled={busy || !by.trim()} onClick={async () => {
+          {preview.confirmText && (
+            <label className="block text-[#53617f]">Para confirmar escreve <b>{preview.confirmText}</b>
+              <input className={`${input} ml-2 w-40`} value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
+            </label>
+          )}
+          <button className={btnPrimary} disabled={busy || !by.trim() || (!!preview.confirmText && confirmText.trim() !== preview.confirmText)} onClick={async () => {
             setBusy(true);
             try {
-              const r = await postJson("/api/qualidade/massa", { step: "apply", filters, action: action(), by, token: preview.token });
+              const r = await postJson("/api/qualidade/massa", { step: "apply", filters, action: action(), by, token: preview.token, confirm: confirmText });
               setInfo(`Ação em massa aplicada a ${r.done} de ${r.count} pergunta(s).${r.failed.length ? ` ${r.failed.length} sem efeito (ex.: ${r.failed[0].error}).` : ""}`);
               setPreview(null);
               await onDone();
@@ -322,7 +348,8 @@ function DetailView({ det, loc, busy, by, onAction, onClose }: { det: Detail | n
           <p className="text-sm text-[#53617f]">{det.summary?.itemId} · {loc} · estado {STATE_LABEL[det.summary?.state] || "?"} · no treino hoje: {det.bomAluno.excl.length ? `excluída (${det.bomAluno.excl.join(", ")})` : det.bomAluno.eval}</p>
         </div>
         <div className="flex gap-2">
-          {det.pdf && <a className={btn} href={det.pdf} target="_blank" rel="noreferrer">Abrir PDF</a>}
+          {det.pdf && <a className={btn} href={det.pdf} target="_blank" rel="noreferrer">PDF do enunciado{/#page=/.test(det.pdf) ? ` (p. ${det.pdf.split("#page=")[1]})` : ""}</a>}
+          {det.pdfCriterios && <a className={btn} href={det.pdfCriterios} target="_blank" rel="noreferrer">PDF dos critérios{/#page=/.test(det.pdfCriterios) ? ` (p. ${det.pdfCriterios.split("#page=")[1]})` : ""}</a>}
           <button className={btn} onClick={onClose}>Fechar</button>
         </div>
       </div>
@@ -362,6 +389,18 @@ function DetailView({ det, loc, busy, by, onAction, onClose }: { det: Detail | n
               {det.proposal && !det.proposal.error && <p className="mt-2 text-xs text-[#53617f]">Chave usada pelo treino: {JSON.stringify(det.proposal.key)}</p>}
             </>
           )}
+        </Block>
+        <Block title="Validação contra os PDFs oficiais (K.1)">
+          {det.validation ? (
+            <div className="space-y-1">
+              <p><b>{VAL_LABEL[det.validation.resultado] || det.validation.resultado}</b> · lote {det.validation.lote} · revisão independente: {IND_LABEL[det.validation.revisaoIndependente] || det.validation.revisaoIndependente || "pendente"}</p>
+              {det.validation.fonteOficial && <p>Fonte: {det.validation.fonteOficial}{det.validation.paginaEnunciado != null || det.validation.paginaCriterios != null ? ` (enunciado p. ${det.validation.paginaEnunciado ?? "?"}, critérios p. ${det.validation.paginaCriterios ?? "?"})` : ""}</p>}
+              {det.validation.evidencia && <p>Evidência: {det.validation.evidencia}</p>}
+              {det.validation.justificacao && <p className="text-[#53617f]">{det.validation.justificacao}</p>}
+              {det.validation.alteracaoProposta ? <pre className={pre}>Alteração proposta: {JSON.stringify(det.validation.alteracaoProposta)}</pre> : null}
+              {det.validation.notaRevisao && <p className="text-[#53617f]">Revisão: {det.validation.notaRevisao}</p>}
+            </div>
+          ) : <p className="text-[#53617f]">Ainda não validada contra os PDFs.</p>}
         </Block>
         <Block title="Critério oficial (extraído)"><pre className={pre}>{det.extracted.criterion || "—"}</pre></Block>
         <Block title={`Imagens (${det.images.length})`}>

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { Filters, PanelAction } from "@/lib/questionQuality/panel";
 
-export const FILTER_KEYS = ["state", "severity", "category", "rule", "subject", "year", "grade", "recovery", "kind", "review", "correction", "q", "family"] as const;
+export const FILTER_KEYS = ["state", "severity", "category", "rule", "subject", "year", "grade", "recovery", "kind", "review", "correction", "q", "family", "validacao", "independente", "lote"] as const;
 
 export function filtersFrom(src: URLSearchParams | Record<string, unknown>): Filters {
   const f: Filters = {};

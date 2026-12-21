@@ -287,12 +287,17 @@ const criterios: Rule[] = [
     },
   },
   {
-    id: "criterios.cotacao", version: "1", category: "criterios", severity: "MEDIUM", kind: "suspeita", needsHuman: true,
+    id: "criterios.cotacao", version: "2", category: "criterios", severity: "MEDIUM", kind: "suspeita", needsHuman: true,
     title: "Cotação da pergunta e do critério diferentes",
     check: (r) => {
       const a = Number(String(r.q.points).replace(",", "."));
       const b = Number(String(r.q.criterionPoints).replace(",", "."));
-      return a > 0 && b > 0 && Math.abs(a - b) > 0.001 ? [hit(`pergunta ${a} pontos, critério ${b} pontos`)] : [];
+      if (!(a > 0 && b > 0 && Math.abs(a - b) > 0.001)) return [];
+      // K.1.5: um critério partilhado por duas provas escreve «3 / 6 pontos»; as duas cotações são oficiais e só
+      // diferem na coluna escolhida. Não é erro de cotação (fica para a revisão da versão/código, não desta regra).
+      const n = (x: number) => String(x).replace(".", "[.,]");
+      if (new RegExp(`(^|\\D)(${n(a)}\\s*/\\s*${n(b)}|${n(b)}\\s*/\\s*${n(a)})\\s*pontos`).test(String(r.q.criterion))) return [];
+      return [hit(`pergunta ${a} pontos, critério ${b} pontos`)];
     },
   },
   {

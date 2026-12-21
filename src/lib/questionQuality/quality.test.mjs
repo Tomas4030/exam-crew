@@ -358,11 +358,13 @@ test("correções: editar uma obsoleta passa a usar o conteúdo atual e volta a 
   assert.equal(c.baseHash, "novo");
 });
 
-test("política: «sem correção automática» não tira a pergunta do treino; só a exclusão temporária", () => {
+test("política: com a política ativa, a exportação recebe as duas decisões que a mudam (o catálogo aplica-as)", () => {
   const dir = tmp();
   savePolicy({ ...DEFAULT_POLICY, modo: "ativo" }, "ana", dir);
   fs.writeFileSync(path.join(dir, "decisoes.json"), JSON.stringify({ decisions: { "ba1@1": { d: "sem_correcao_automatica", rev: "r1" }, "ba2@1": { d: "exclusao_temporaria", rev: "r1" } } }));
-  assert.deepEqual([...activeExclusions(dir).keys()], ["ba2@1"]);
+  assert.deepEqual([...activeExclusions(dir).keys()].sort(), ["ba1@1", "ba2@1"]);
+  assert.ok(DEFAULT_POLICY.excluir.includes("opcoes.vazia"));
+  assert.equal(readPolicy(tmp()).modo, "simulacao", "desligada por omissão");
 });
 
 test("armazenamento: o trinco serializa e é libertado mesmo com erro; apagar antigas exige um número válido", async () => {
@@ -374,4 +376,132 @@ test("armazenamento: o trinco serializa e é libertado mesmo com erro; apagar an
   assert.throws(() => withLock(dir, "y", () => 1, 200), /outro processo/);
   assert.equal(withLock(dir, "z", () => 7), 7);
   for (const n of [NaN, 0, -1, 1.5]) assert.throws(() => pruneRuns(n, dir), /inteiro/);
+});
+
+// ---------------------------------------------------------------- K.1.1 decisões humanas
+
+test("decisões: cópia datada íntegra, exportação versionada, importação com fusão e conflitos, restauro", async () => {
+  const d = await import("./decisions.ts");
+  const a = tmp(), b = tmp();
+  const e = (hist, status = "proposta") => ({ id: "c", loc: "L", status, history: hist });
+  const H = (at, by, action) => ({ at, by, action });
+  fs.writeFileSync(path.join(a, "corrections.json"), JSON.stringify({ v: 1, corrections: {
+    L1: e([H("1", "auditor", "proposta"), H("2", "ana", "aprovada")], "aprovada"),
+    L2: e([H("1", "auditor", "proposta"), H("3", "rui", "rejeitada")], "rejeitada"),
+    L3: e([H("1", "auditor", "proposta")]),
+  } }));
+  fs.writeFileSync(path.join(b, "corrections.json"), JSON.stringify({ v: 1, corrections: {
+    L1: e([H("1", "auditor", "proposta")]),
+    L2: e([H("1", "auditor", "proposta"), H("4", "eva", "aprovada")], "aprovada"),
+  } }));
+  const bk = d.backupDecisions(b, "teste", new Date("2026-12-21T10:00:00Z"));
+  assert.deepEqual(d.verifyBackup(bk.id, b), []);
+  assert.throws(() => d.backupDecisions(b, "teste", new Date("2026-12-21T10:00:00Z")), /já existe/, "nunca sobrescreve uma cópia");
+  const bundle = d.exportDecisions(a);
+  assert.deepEqual(d.validateBundle(bundle), []);
+  assert.match(d.validateBundle({ ...bundle, versao: 99 }).join(), /versão/);
+  const tampered = JSON.parse(JSON.stringify(bundle)); tampered.ficheiros["corrections.json"].corrections.L1.status = "x";
+  assert.match(d.validateBundle(tampered).join(), /integridade/);
+  const dry = d.importDecisions(bundle, b);
+  assert.equal(dry.aplicado, false);
+  assert.deepEqual(dry.porFicheiro["corrections.json"], { novas: 1, atualizadas: 1, iguais: 0, conflitos: ["L2"] });
+  assert.equal(JSON.parse(fs.readFileSync(path.join(b, "corrections.json"))).corrections.L1.status, "proposta", "sem aplicar nada muda");
+  const r = d.importDecisions(bundle, b, { aplicar: true, now: new Date("2026-12-21T11:00:00Z") });
+  assert.ok(r.backup);
+  const now = JSON.parse(fs.readFileSync(path.join(b, "corrections.json"))).corrections;
+  assert.equal(now.L1.status, "aprovada");
+  assert.equal(now.L2.status, "aprovada", "no conflito fica a decisão local");
+  assert.ok(now.L3);
+  const back = d.restoreBackup(bk.id, b, new Date("2026-12-21T12:00:00Z"));
+  assert.deepEqual(back.repostos, ["corrections.json"]);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(b, "corrections.json"))).corrections.L3, undefined);
+  assert.equal(d.listBackups(b).length, 3, "as cópias acumulam-se, nenhuma é apagada");
+  assert.throws(() => d.restoreBackup("../x", b), /inválido/);
+});
+
+test("K.1.2: reparação «fix» com chave oficial, imagens partidas retiradas e imagens existentes ligadas; o auditor não a retira", async () => {
+  const { checkCorrection } = await import("./corrections.ts");
+  const opts4 = ["A", "B", "C", "D"].map((l) => ({ letter: l, text: `op ${l}`, image: l === "B" ? "assets/options/b.png" : undefined }));
+  const qq = q({ type: "multiple_choice", isChoice: true, options: opts4, answer: "(C)" });
+  assert.match(checkCorrection(qq, { op: "fix", answer: "A" }), /fonte/, "exige a fonte oficial");
+  assert.match(checkCorrection(qq, { op: "fix", source: "x" }), /sem alterações/);
+  assert.match(checkCorrection(qq, { op: "fix", source: "x", answer: "Z" }), /tem de ser uma letra/);
+  assert.match(checkCorrection(qq, { op: "fix", source: "x", answer: "E" }), /não é uma das opções/);
+  assert.match(checkCorrection(qq, { op: "fix", source: "x", linkOptionImages: { A: "../segredo.png" } }), /inválido/);
+  assert.match(checkCorrection(qq, { op: "fix", source: "x", linkOptionImages: { A: "assets/..\\..\\..\\segredo.png" } }), /inválido/, "barras invertidas (Windows) também são recusadas");
+  assert.match(checkCorrection(qq, { op: "fix", source: "x", linkOptionImages: { A: "assets/C:/segredo.png" } }), /inválido/);
+  const empty = q({ type: "multiple_choice", isChoice: true, options: [{ letter: "A", text: "", image: "assets/a.png" }, { letter: "B", text: "b" }], answer: "A" });
+  assert.match(checkCorrection(empty, { op: "fix", source: "x", dropOptionImages: ["A"] }), /sem texto nem imagem/);
+  const fixed = applyCorrection(qq, { op: "fix", source: "critérios p. 7", answer: "A", dropOptionImages: ["B"] });
+  assert.equal(fixed.answer, "A");
+  assert.equal(fixed.options[1].image, undefined);
+  assert.equal(qq.options[1].image, "assets/options/b.png", "a pergunta original não muda");
+  // proposta k1 sobrevive a uma auditoria completa que não a propõe
+  const file = { v: 1, corrections: { L: { id: "k", loc: "L", status: "proposta", origin: "k1", history: [] }, M: { id: "m", loc: "M", status: "proposta", history: [] } } };
+  mergeProposals(file, [], "2026-12-21T00:00:00Z", { retireMissing: true });
+  assert.equal(file.corrections.L.status, "proposta");
+  assert.equal(file.corrections.M.status, "obsoleta");
+  // e também não é substituída quando o auditor volta a propor outra coisa para a mesma pergunta
+  const qq2 = composite();
+  const e2 = exam([qq2]);
+  const p2 = proposalFor(qq2, e2);
+  const f3 = { v: 1, corrections: { [p2.loc]: { id: "k1x", loc: p2.loc, status: "proposta", origin: "k1", payload: { op: "fix", source: "pdf", answer: "A" }, history: [] } } };
+  assert.equal(mergeProposals(f3, [p2]).kept, 1);
+  assert.equal(f3.corrections[p2.loc].id, "k1x");
+  assert.equal(f3.corrections[p2.loc].payload.op, "fix");
+});
+
+test("K.1.5: cotação de critério partilhado por duas provas («3 / 6 pontos») não é diferença de cotação", async () => {
+  const { RULE_BY_ID } = await import("./rules.ts");
+  const run = (q) => RULE_BY_ID.get("criterios.cotacao").check({ q: { options: [], figures: [], ...q }, exam: {} }, {});
+  assert.equal(run({ points: "6", criterionPoints: "3", criterion: "1.1. ... 3 / 6 pontos (C)" }).length, 0);
+  assert.equal(run({ points: "7,5", criterionPoints: "15", criterion: "1.1. ... 15 / 7,5 pontos" }).length, 0);
+  assert.equal(run({ points: "6", criterionPoints: "3", criterion: "1.1. ... 3 pontos (C)" }).length, 1, "uma só cotação diferente continua a contar");
+  assert.equal(run({ points: "16", criterionPoints: "3", criterion: "1.1. ... 3 / 6 pontos" }).length, 1, "16 não é 6");
+  assert.equal(run({ points: "6", criterionPoints: "6", criterion: "" }).length, 0);
+});
+
+test("K.1.8: painel lê a validação por lote, ignora ficheiros inválidos e exige confirmação escrita para aprovar/reverter em massa", async () => {
+  const { readValidation, bulkConfirmText } = await import("./panel.ts");
+  const dir = tmp();
+  const v = path.join(dir, "k1", "validacao");
+  fs.mkdirSync(v, { recursive: true });
+  fs.writeFileSync(path.join(v, "lote-01.entrada.json"), JSON.stringify({ itens: [{}, {}, {}] }));
+  fs.writeFileSync(path.join(v, "lote-01.resultado.json"), JSON.stringify({ itens: [
+    { loc: "a#1", resultado: "VALIDADA_TECNICAMENTE", paginaEnunciado: 3, revisaoIndependente: "confirmada" },
+    { loc: "a#2", resultado: "INCORRETA" }, { loc: 5, resultado: "X" }, null] }));
+  fs.writeFileSync(path.join(v, "lote-02.entrada.json"), JSON.stringify({ itens: [{}] }));
+  fs.writeFileSync(path.join(v, "lote-02.resultado.json"), "{ não é json");
+  fs.writeFileSync(path.join(dir, "k1", "criticas-resultado.json"), JSON.stringify({ casos: [{ loc: "c#9", resultado: "CORRIGIDA_EM_PROPOSTA", fonte: "critérios p. 7" }] }));
+  const r = readValidation(dir);
+  assert.equal(r.byLoc.size, 3);
+  assert.equal(r.byLoc.get("a#1").lote, "lote-01");
+  assert.equal(r.byLoc.get("c#9").fonteOficial, "critérios p. 7");
+  assert.deepEqual(r.lotes, [{ id: "lote-01", itens: 3, feitos: 2 }, { id: "lote-02", itens: 1, feitos: 0 }]);
+  assert.equal(bulkConfirmText({ kind: "correction", action: "approve" }, 12), "APROVAR 12");
+  assert.equal(bulkConfirmText({ kind: "correction", action: "revert" }, 3), "REVERTER 3");
+  assert.equal(bulkConfirmText({ kind: "correction", action: "reject" }, 3), null);
+  assert.equal(bulkConfirmText({ kind: "review", status: "adiada" }, 3), null);
+  assert.deepEqual(readValidation(tmp()).lotes, [], "sem pasta k1: nada");
+  // a validação vale só para a proposta validada: se a proposta atual mudou de id, fica DESATUALIZADA
+  fs.writeFileSync(path.join(v, "lote-03.entrada.json"), JSON.stringify({ itens: [{}, {}] }));
+  fs.writeFileSync(path.join(v, "lote-03.resultado.json"), JSON.stringify({ itens: [{ id: "cor_velha", loc: "d#1", resultado: "VALIDADA_TECNICAMENTE" }, { id: "cor_igual", loc: "d#2", resultado: "VALIDADA_TECNICAMENTE" }] }));
+  fs.writeFileSync(path.join(dir, "corrections.json"), JSON.stringify({ v: 1, corrections: { "d#1": { id: "cor_nova", loc: "d#1", status: "proposta", history: [] }, "d#2": { id: "cor_igual", loc: "d#2", status: "proposta", history: [] }, "c#9": { id: "x", loc: "c#9", status: "proposta", history: [] } } }));
+  const r2 = readValidation(dir).byLoc;
+  assert.equal(r2.get("d#1").resultado, "DESATUALIZADA");
+  assert.equal(r2.get("d#1").resultadoOriginal, "VALIDADA_TECNICAMENTE");
+  assert.equal(r2.get("d#2").resultado, "VALIDADA_TECNICAMENTE");
+  assert.equal(r2.get("c#9").resultado, "DESATUALIZADA", "reparação crítica substituída por uma proposta que não é k1");
+});
+
+test("K.1.4: correspondência com alternativas por elemento numa só lista e chave em letras locais vai para revisão humana", () => {
+  const L = (i) => (i < 26 ? String.fromCharCode(65 + i) : "A" + String.fromCharCode(39 + i));
+  const opts = [...["1", "2", "3"].map((n) => ({ letter: n, text: `frase ${n}` })), ...Array.from({ length: 9 }, (_, i) => ({ letter: L(i), text: `fim ${i}` }))];
+  const qq = q({ type: "matching", options: opts, answer: "1) B; 2) C; 3) A" });
+  const r = analyzeRecovery(qq, "self");
+  assert.equal(r.verdict, "revisao_humana");
+  assert.match(r.reason, /letras locais/);
+  // com as letras globais (B, F, G) a chave já não parece local
+  const ok = analyzeRecovery(q({ type: "matching", options: opts, answer: "1) B; 2) F; 3) G" }), "self");
+  assert.doesNotMatch(ok.reason, /letras locais/);
 });

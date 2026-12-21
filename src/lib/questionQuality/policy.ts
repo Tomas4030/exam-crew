@@ -33,7 +33,7 @@ export interface Policy {
 
 export const DEFAULT_POLICY: Policy = {
   modo: "simulacao",
-  excluir: ["enunciado.vazio", "imagens.ficheiro_em_falta", "imagens.corrompida", "criterios.chave_fora_das_opcoes"],
+  excluir: ["enunciado.vazio", "imagens.ficheiro_em_falta", "imagens.corrompida", "criterios.chave_fora_das_opcoes", "opcoes.vazia"],
   semCorrecaoAutomatica: ["criterios.chave_contraditoria", "criterios.demonstracao_automatica"],
   registar: ["LOW", "INFO", "MEDIUM"],
 };
@@ -96,6 +96,7 @@ export function activeExclusions(dir = qualityDir()): Map<string, { d: Decision;
   if (p.modo !== "ativo") return null;
   const f = readJson<{ decisions?: Record<string, { d: Decision; rev: string }> }>(path.join(dir, "decisoes.json"), {});
   const out = new Map<string, { d: Decision; rev: string }>();
-  for (const [k, x] of Object.entries(f.decisions || {})) if (x && x.d === "exclusao_temporaria") out.set(k, x);
+  // as duas decisões que mudam a exportação; o catálogo aplica-as (withQualityDecision)
+  for (const [k, x] of Object.entries(f.decisions || {})) if (x && (x.d === "exclusao_temporaria" || x.d === "sem_correcao_automatica")) out.set(k, x);
   return out;
 }

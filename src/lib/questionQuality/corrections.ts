@@ -1,3 +1,4 @@
+import fs from "fs";
 import path from "path";
 import type { Exam, Question } from "../siteExport/model";
 import { contentOf, sha1 } from "./core";
@@ -29,6 +30,8 @@ export interface CorrectionEntry {
   createdAt: string;
   updatedAt: string;
   history: { at: string; by: string; action: string; note?: string; payload?: CorrectionPayload; baseHash?: string }[];
+  /** Quem fez a proposta: o auditor (omissão) ou a validação contra as fontes oficiais (fase K.1). O auditor só retira as suas. */
+  origin?: "auditor" | "k1";
 }
 
 export interface CorrectionsFile { v: 1; corrections: Record<string, CorrectionEntry> }
@@ -68,7 +71,7 @@ export function mergeProposals(file: CorrectionsFile, proposals: NewProposal[], 
   if (opts.retireMissing) {
     // auditoria completa: uma proposta por decidir que o auditor deixou de fazer sai da fila (fica no histórico)
     for (const cur of Object.values(file.corrections)) {
-      if (seen.has(cur.loc) || (cur.status !== "proposta" && cur.status !== "adiada")) continue;
+      if (seen.has(cur.loc) || cur.origin === "k1" || (cur.status !== "proposta" && cur.status !== "adiada")) continue;
       cur.history.push({ at: now, by: "auditor", action: "obsoleta", note: "o auditor deixou de propor esta correção" });
       cur.status = "obsoleta";
       cur.updatedAt = now;
@@ -84,6 +87,8 @@ export function mergeProposals(file: CorrectionsFile, proposals: NewProposal[], 
       continue;
     }
     if (cur.id === id && cur.status !== "obsoleta") { kept++; continue; }
+    // uma reparação K.1 confirmada à mão nos PDFs não é trocada pela proposta automática: fica para decisão humana
+    if (cur.origin === "k1" && (cur.status === "proposta" || cur.status === "adiada")) { kept++; continue; }
     if (cur.status === "proposta" || cur.status === "adiada" || cur.status === "obsoleta") {
       cur.history.push({ at: now, by: "auditor", action: "substituida", note: cur.baseHash === p.baseHash ? "nova versão da proposta" : "a pergunta mudou", payload: cur.payload, baseHash: cur.baseHash });
       Object.assign(cur, { id, ...p, status: "proposta", updatedAt: now });
@@ -152,7 +157,19 @@ export function applyApprovedCorrections(jobId: string, e: Exam, file: Correctio
       return q;
     }
     try {
+      const p = c.payload as CorrectionPayload & { linkOptionImages?: Record<string, string> };
+      const linked: [string, string][] = [];
+      if (p.op === "fix" && p.linkOptionImages) {
+        for (const rel of Object.values(p.linkOptionImages)) {
+          const base = path.resolve(process.cwd(), "data", "output", jobId);
+          const abs = path.resolve(base, rel);
+          if (/[\\:]/.test(rel) || !abs.startsWith(base + path.sep)) throw new Error(`caminho de imagem inválido: ${rel}`);
+          if (!fs.existsSync(abs)) throw new Error(`imagem ${rel} não existe na pasta da prova`);
+          linked.push([rel, abs]);
+        }
+      }
       const out = applyCorrection(q, c.payload);
+      for (const [rel, abs] of linked) e.assets.set(rel, abs);
       applied++;
       return { ...out, quality: { ...(out.quality || {}), correction: c.id } };
     } catch (err) {
