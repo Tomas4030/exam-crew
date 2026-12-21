@@ -36,7 +36,7 @@ Cada caso foi lido no PDF.
 - Cinco ficaram com uma proposta `fix`, uma nova operação de reparação confirmada nas fontes. Essa operação:
   - só define a chave oficial, que tem de ser uma das opções;
   - retira imagens partidas de opções que têm texto;
-  - liga imagens que já existem na pasta da prova.
+  - liga imagens que já existem na pasta da prova. A existência do ficheiro não garante o recorte certo: no lote piloto, a reparação da FQ 2010 1.6 ligava recortes errados. Antes de aprovar uma ligação de imagens é preciso vê-las.
 - As outras duas precisam de nova extração e ficam com recomendação de exclusão temporária. Os recortes das opções e da figura estão em `k1/recuperadas/`.
 
 `opcoes.vazia` passou a constar das exclusões da política, em simulação.

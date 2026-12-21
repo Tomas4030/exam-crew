@@ -815,8 +815,13 @@ ${temasHtml}
       opts = `<div class="ex-parts">${q.options.filter((o) => o.letter).map((o) => row(o.letter, o.text, [{ id: `${o.letter}:V`, text: "V" }, { id: `${o.letter}:F`, text: "F" }])).join("")}</div>`;
       hint = "Marca cada afirmação como verdadeira (V) ou falsa (F).";
     } else if (how.kind === "order") {
-      opts = `<ol class="ex-opts" data-order="${esc(how.key.join(","))}">${q.options.filter((o) => o.letter).map((o) => `<li><button type="button" class="ex-opt" data-l="${esc(o.letter)}"><span class="ex-l">${esc(o.letter)}</span><span class="ex-otext">${o.text ? fmt(o.text) : ""}</span><span class="ex-pos" aria-hidden="true"></span></button></li>`).join("")}</ol><p class="ex-seq" aria-live="polite"></p>`;
-      hint = "Clica nas opções pela ordem certa. Clica outra vez para desfazer.";
+      // options the statement already places (reviewed correction) start numbered and cannot be moved
+      const fixed = how.fixed || [];
+      opts = `<ol class="ex-opts" data-order="${esc(how.key.join(","))}"${fixed.length ? ` data-fixed="${esc(fixed.join(","))}"` : ""}>${q.options.filter((o) => o.letter).map((o) => {
+        const fp = fixed.indexOf(o.letter.toUpperCase()) + 1;
+        return `<li><button type="button" class="ex-opt${fp ? " is-fixed" : ""}" data-l="${esc(o.letter)}"${fp ? ` data-pos="${fp}" data-fixed="1" aria-pressed="true" aria-disabled="true" title="Já colocada no enunciado"` : ""}><span class="ex-l">${esc(o.letter)}</span><span class="ex-otext">${o.text ? fmt(o.text) : ""}</span><span class="ex-pos" aria-hidden="true">${fp || ""}</span></button></li>`;
+      }).join("")}</ol><p class="ex-seq" aria-live="polite"></p>`;
+      hint = fixed.length ? `Clica nas opções pela ordem certa. ${fixed.length === 1 ? `A opção ${fixed[0]} já está colocada` : `As opções ${fixed.join(", ")} já estão colocadas`}, como no enunciado. Clica outra vez para desfazer.` : "Clica nas opções pela ordem certa. Clica outra vez para desfazer.";
     } else {
       opts = `${q.options.length ? `<ol class="ex-colb">${q.options.map((o) => `<li><span class="ex-l">${esc(o.letter)}</span><span class="ex-otext">${o.text ? fmt(o.text) : ""}</span></li>`).join("")}</ol>` : ""}<label class="ex-write"><span>A tua resposta</span><textarea rows="${/essay/.test(q.type) ? 8 : /short|fill/.test(q.type) ? 2 : 4}" placeholder="Escreve aqui e depois compara com a solução. Fica guardado neste browser."></textarea></label>`;
       hint = "";

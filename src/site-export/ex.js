@@ -82,7 +82,7 @@
       .map(function (b) { return b.getAttribute("data-l"); });
   }
   function checkOrder(body, list) {
-    var key = ids(list.getAttribute("data-order")), seq = orderOf(list);
+    var key = ids(list.getAttribute("data-order")), seq = orderOf(list), nFixed = list.hasAttribute("data-fixed") ? ids(list.getAttribute("data-fixed")).length : 0;
     $all(".ex-opt", list).forEach(function (b) {
       var p = b.getAttribute("data-pos");
       b.querySelector(".ex-pos").textContent = p || "";
@@ -93,7 +93,7 @@
     if (s) s.textContent = seq.length ? "A tua ordem: " + seq.join(" → ") : "";
     if (seq.length < key.length) {
       var left = key.length - seq.length;
-      say(body, seq.length ? (left === 1 ? "Falta 1." : "Faltam " + left + ".") : "", null);
+      say(body, seq.length > nFixed ? (left === 1 ? "Falta 1." : "Faltam " + left + ".") : "", null);
       return false;
     }
     var good = 0;
@@ -123,6 +123,7 @@
     if (opt) {
       var list = opt.closest(".ex-opts"), body = opt.closest(".ex-qbody"), q = opt.closest(".ex-q");
       if (list.hasAttribute("data-order")) {
+        if (opt.hasAttribute("data-fixed")) return; // already placed by the statement
         var pos = +opt.getAttribute("data-pos");
         if (pos) $all(".ex-opt", list).forEach(function (b) { if (+b.getAttribute("data-pos") >= pos) b.removeAttribute("data-pos"); });
         else opt.setAttribute("data-pos", orderOf(list).length + 1);
@@ -140,7 +141,7 @@
       var b = act.closest(".ex-qbody");
       if (act.getAttribute("data-act") === "reset") {
         var ol = b.querySelector("[data-order]");
-        $all(".ex-opt", ol).forEach(function (o) { o.removeAttribute("data-pos"); });
+        $all(".ex-opt", ol).forEach(function (o) { if (!o.hasAttribute("data-fixed")) o.removeAttribute("data-pos"); });
         checkOrder(b, ol);
         return;
       }

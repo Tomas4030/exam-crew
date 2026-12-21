@@ -54,7 +54,7 @@ export interface Question {
    * Set only by an approved correction of the question-quality review (src/lib/questionQuality): the matching key as
    * reviewed (slot → option letter), used as is instead of being parsed from the answer; `correction` is its id.
    */
-  quality?: { pairs?: { slots: string[]; key: Record<string, string> }; correction?: string };
+  quality?: { pairs?: { slots: string[]; key: Record<string, string> }; order?: { fixed: string[] }; correction?: string };
 }
 
 export interface Exam {

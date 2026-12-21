@@ -563,3 +563,26 @@ test("K.1.4: correspondência com alternativas por elemento numa só lista e cha
   const ok = analyzeRecovery(q({ type: "matching", options: opts, answer: "1) B; 2) F; 3) G" }), "self");
   assert.doesNotMatch(ok.reason, /letras locais/);
 });
+
+test("correções: ordenação com a primeira frase já colocada pelo enunciado (fixed)", async () => {
+  const { checkCorrection } = await import("./corrections.ts");
+  const qq = q({ type: "ordering", options: ["A", "B", "C", "D"].map((l) => ({ letter: l, text: `frase ${l}` })) });
+  // fixed tem de ser o início da ordem e não pode ocupá-la toda
+  assert.match(checkCorrection(qq, { op: "order", order: ["B", "D", "A", "C"], fixed: ["D"] }), /fixed/);
+  assert.match(checkCorrection(qq, { op: "order", order: ["B", "D", "A", "C"], fixed: ["B", "D", "A", "C"] }), /fixed/);
+  assert.match(checkCorrection(qq, { op: "order", order: ["B", "D", "A", "C"], fixed: [] }), /fixed/);
+  assert.equal(checkCorrection(qq, { op: "order", order: ["B", "D", "A", "C"], fixed: ["B"] }), "");
+  const out = applyCorrection(qq, { op: "order", order: ["B", "D", "A", "C"], fixed: ["B"] });
+  assert.deepEqual(out.quality.order, { fixed: ["B"] });
+  assert.deepEqual(interactionOf(out, ""), { kind: "order", key: ["B", "D", "A", "C"], fixed: ["B"] });
+  const it = renderItem(out, exam([out]), "/exercicios/", null);
+  assert.equal(it.eval, "order");
+  assert.deepEqual(it.ui.fixed, ["B"]);
+  assert.deepEqual(it.key.answer, ["B", "D", "A", "C"]);
+  // sem fixed fica como antes (sem ui.fixed)
+  const plain = applyCorrection(qq, { op: "order", order: ["B", "D", "A", "C"] });
+  assert.equal(plain.quality, undefined);
+  assert.equal(renderItem(plain, exam([plain]), "/exercicios/", null).ui.fixed, undefined);
+  // um fixed que já não é o início da chave é ignorado (nunca fixa uma opção errada)
+  assert.deepEqual(interactionOf({ ...plain, quality: { order: { fixed: ["D"] } } }, ""), { kind: "order", key: ["B", "D", "A", "C"] });
+});

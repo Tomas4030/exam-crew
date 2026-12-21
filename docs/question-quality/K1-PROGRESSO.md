@@ -41,6 +41,8 @@ Os lotes são idempotentes:
 
 ## Pendente (exige pessoas ou autorização)
 
+- **Lote piloto (2 rondas):** há 8 propostas prontas para aprovação manual. A FQ 2010 1.6 tem recortes refeitos, passou e está adiada no painel com uma nota. Há 11 propostas com imagens erradas nas opções (Mandarim 2018 e 2020, Matemática 5.º 2016) que não devem ser aprovadas sem as reparar; estão adiadas no painel, com nota. Ver `K1-RESULTADOS.md`.
+
 - **Aprovação humana:** as correções validadas tecnicamente continuam «proposta». Aprova-se no painel, individualmente ou por lote, com confirmação escrita.
 - **Nova extração:** 19 propostas e 2 críticas não se resolvem sem reprocessar. Os pedidos ficam preparados no painel e nada é executado.
 - **Cotações:** os erros reais encontrados não foram corrigidos, porque a regra é não alterar cotações sem confirmação oficial. A lista está em `k1/cotacoes-visual/` e em `k1/cotacoes.json`.

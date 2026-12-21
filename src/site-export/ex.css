@@ -317,6 +317,7 @@ body { margin: 0; background: #fff; }
 .ex-opt.is-key .ex-l { background: var(--ex-ok); color: #fff; }
 .ex-opt.is-wrong { border-color: var(--ex-no); background: #fcecea; }
 .ex-opt.is-wrong .ex-l { background: var(--ex-no); color: #fff; }
+.ex-opt.is-fixed, .ex-opt.is-fixed:hover { cursor: default; border-style: dashed; }
 .ex-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 22px; }
 .ex-actions .ex-btn, .ex-actions .ex-btn-light, .ex-self .ex-btn-light { min-height: 44px; font-size: 15px; }
 .ex-verdict { font-weight: 800; }

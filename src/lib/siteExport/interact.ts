@@ -10,8 +10,8 @@ export type Interaction =
   | { kind: "choice" }
   /** matching / fill-in: each slot (A, B, I…) takes one value (an option letter) */
   | { kind: "pairs"; slots: { id: string; text: string }[]; values: Option[]; key: Record<string, string> }
-  /** put the options in order */
-  | { kind: "order"; key: string[] }
+  /** put the options in order; `fixed`: the first ones, already placed by the statement (reviewed correction only) */
+  | { kind: "order"; key: string[]; fixed?: string[] }
   /** true or false for each statement */
   | { kind: "tf"; key: Record<string, "V" | "F"> }
   /** write the answer, then self-assess against the criteria */
@@ -28,7 +28,10 @@ export function interactionOf(q: Question, choiceKey: string): Interaction {
     const tf = tfKey(q.answer, opts);
     if (tf) return { kind: "tf", key: tf };
     const order = orderKey(q.answer, opts, q.type);
-    if (order) return { kind: "order", key: order };
+    if (order) {
+      const fixed = q.quality?.order?.fixed;
+      return fixed?.length && fixed.length < order.length && fixed.every((l, i) => up(l) === order[i]) ? { kind: "order", key: order, fixed: fixed.map(up) } : { kind: "order", key: order };
+    }
     const pairs = pairsKey(q.answer, opts);
     if (pairs) return pairs;
   }

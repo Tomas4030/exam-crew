@@ -242,7 +242,7 @@ export function renderItem(q: Question, e: Exam, B: string, num: NumRule | null 
     key = { answer: how.key };
   } else if (how.kind === "order") {
     ev = "order";
-    ui = { items: q.options.filter((o) => o.letter).map(opt) };
+    ui = how.fixed?.length ? { items: q.options.filter((o) => o.letter).map(opt), fixed: how.fixed } : { items: q.options.filter((o) => o.letter).map(opt) };
     key = { answer: how.key };
   } else {
     ev = "self";

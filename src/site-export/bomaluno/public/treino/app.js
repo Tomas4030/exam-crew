@@ -1401,16 +1401,28 @@
     } else if (ev === "numeric") {
       ans.appendChild(buildNumeric(it, pos, syncs));
     } else if (ev === "order") {
-      ans.appendChild(h("p", { class: "ex-hint" }, "Clica nas opções pela ordem certa. Clica numa já numerada para a desfazer, e as seguintes também."));
+      ans.appendChild(h("p", { class: "ex-hint" }, "Clica nas opções pela ordem certa. Clica numa já numerada para a desfazer, e as seguintes também." + (Array.isArray(ui.fixed) && ui.fixed.length ? " " + (ui.fixed.length === 1 ? "A opção " + ui.fixed[0] + " já está colocada" : "As opções " + ui.fixed.join(", ") + " já estão colocadas") + ", como no enunciado." : "")));
       var olo = h("ol", { class: "ex-opts", "data-order": "1", role: "group", "aria-label": "Ordenar" }), obtn = {};
       var seqEl = h("p", { class: "ex-seq", "aria-live": "polite" });
-      var getSeq = function () { var a = rec(pos).a; return a && a.kind === "order" && a.seq ? a.seq : []; };
+      // ui.fixed: the first items, already placed by the statement; they start the sequence and cannot be moved
+      var fixed = (Array.isArray(ui.fixed) ? ui.fixed : []).map(function (l) { return String(l).toUpperCase(); });
+      var fixedOf = function (l) { return fixed.indexOf(String(l).toUpperCase()) >= 0; };
+      // a saved sequence (e.g. from before the fixed items existed) always restarts from them, keeping the student's other choices
+      var getSeq = function () {
+        var a = rec(pos).a, s = a && a.kind === "order" && a.seq ? a.seq : [];
+        if (!fixed.length) return s;
+        var ok = fixed.every(function (l, i) { return String(s[i] || "").toUpperCase() === l; });
+        if (ok) return s;
+        var lettersOf = {}; (ui.items || []).forEach(function (o) { lettersOf[String(o.l).toUpperCase()] = o.l; });
+        return fixed.map(function (l) { return lettersOf[l] || l; }).concat(s.filter(function (l) { return !fixedOf(l); }));
+      };
       (ui.items || []).forEach(function (o) {
-        var b = h("button", { type: "button", class: "ex-opt", "data-l": o.l, "aria-pressed": "false", onclick: function () {
-          if (A.locked || A.frozen) return;
+        var isFixed = fixedOf(o.l);
+        var b = h("button", { type: "button", class: "ex-opt" + (isFixed ? " is-fixed" : ""), "data-l": o.l, "data-fixed": isFixed ? "1" : null, "aria-pressed": "false", disabled: isFixed ? "disabled" : null, title: isFixed ? "Já colocada no enunciado" : null, onclick: function () {
+          if (A.locked || A.frozen || isFixed) return;
           var s = getSeq().slice(), i = s.indexOf(o.l);
-          if (i >= 0) s = s.slice(0, i); else s.push(o.l);
-          change(pos, { a: s.length ? { kind: "order", seq: s } : { kind: "blank" } });
+          if (i >= 0) s = s.slice(0, Math.max(i, fixed.length)); else s.push(o.l);
+          change(pos, { a: s.length > fixed.length ? { kind: "order", seq: s } : { kind: "blank" } });
         } }, h("span", { class: "ex-l" }, o.l), h("span", { class: "ex-otext", html: o.html }), h("span", { class: "ex-pos", "aria-hidden": "true" }));
         obtn[o.l] = b; olo.appendChild(h("li", null, b));
       });
@@ -1700,7 +1712,7 @@
   function freeze(on) {
     A.frozen = on; A.delivering = on;
     A.el.finish.disabled = on;
-    if (on) lockControls(A.el.qwrap); else $$("button, input, select", A.el.qwrap).forEach(function (c) { c.disabled = false; });
+    if (on) lockControls(A.el.qwrap); else $("button, input, select", A.el.qwrap).forEach(function (c) { c.disabled = c.hasAttribute("data-fixed"); });
     $$("textarea", A.el.qwrap).forEach(function (c) { c.readOnly = on; });
   }
   function deliverNow() {

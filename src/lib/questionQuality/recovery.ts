@@ -34,8 +34,11 @@ export type CorrectionPayload =
   | { op: "parts"; parts: { n: string; idx: number[]; answer: string }[] }
   /** correspondência: cada espaço (slot) recebe um valor (letra de uma opção existente) */
   | { op: "pairs"; slots: string[]; key: Record<string, string> }
-  /** ordenação: as opções pela ordem certa */
-  | { op: "order"; order: string[] }
+  /**
+   * ordenação: as opções pela ordem certa; `fixed` são as primeiras da ordem que o enunciado já dá colocadas
+   * (ex.: «A primeira frase já se encontra numerada») e que o aluno não escolhe.
+   */
+  | { op: "order"; order: string[]; fixed?: string[] }
   /** escolha múltipla: ficam as opções `keep`; `move` passa para o enunciado (colunas); chave `answer` */
   | { op: "choice"; keep: number[]; move: number[]; answer: string }
   /**
@@ -429,6 +432,10 @@ export function assertCorrectionShape(c: unknown): asserts c is CorrectionPayloa
     }
     case "order":
       if (!strList(o.order) || !(o.order as string[]).length) bad("order em falta");
+      if (o.fixed !== undefined) {
+        const fx = o.fixed as string[], ord = o.order as string[];
+        if (!strList(fx) || !fx.length || fx.length >= ord.length || fx.some((l, i) => ord[i] !== l)) bad("fixed tem de ser o início da ordem, sem a ocupar toda");
+      }
       break;
     case "fix": {
       if (!isStr(o.source)) bad("falta a fonte oficial (source)");
@@ -482,7 +489,8 @@ export function applyCorrection(q: Question, c: CorrectionPayload): Question {
     case "order": {
       const ls = opts.filter((o) => o.letter).map((o) => o.letter);
       if (c.order.length !== ls.length || new Set(c.order).size !== ls.length || c.order.some((l) => !ls.includes(l))) throw new CorrectionMismatch("ordem não corresponde às opções");
-      return { ...q, type: "ordering", isChoice: false, answer: c.order.join(", ") };
+      const fixed = c.fixed?.length ? { order: { fixed: [...c.fixed] } } : {};
+      return { ...q, type: "ordering", isChoice: false, answer: c.order.join(", "), ...(c.fixed?.length ? { quality: { ...(q.quality || {}), ...fixed } } : {}) };
     }
     case "choice": {
       const keep = c.keep.map(at), move = c.move.map(at);
