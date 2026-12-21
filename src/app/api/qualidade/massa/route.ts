@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   const filters = filtersFrom(body?.filters || {});
   if (!Object.keys(filters).length) return fail("Uma ação em massa precisa de pelo menos um filtro.");
   try {
-    if (body.step === "preview") return NextResponse.json(bulkPreview(filters, action));
+    if (body.step === "preview") { const { _prints, ...p } = bulkPreview(filters, action); void _prints; return NextResponse.json(p); }
     if (body.step === "apply") return NextResponse.json(await bulkApply(filters, action, String(body.by || ""), String(body.token || ""), undefined, String(body.confirm || "")));
     return fail("Passo inválido.");
   } catch (e) {

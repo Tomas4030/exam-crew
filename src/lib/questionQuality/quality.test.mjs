@@ -821,3 +821,49 @@ test("K.2: criterion com clear retira o critério errado (e a chave) e a pergunt
   const both = applyCorrection(wrong, { op: "multi", steps: [{ op: "criterion", source: SRC, clear: true }, { op: "criterion", source: SRC, text: "Chave: (B)", answer: "B", points: 5 }] });
   assert.deepEqual([both.answer, both.criterion, both.criterionPoints], ["B", "Chave: (B)", "5"]);
 });
+
+test("K.3: combinar nunca baixa o risco; a aprovação em massa só aceita o que está na lista assinada, tal como validado", async () => {
+  const { juntarPropostas } = await import("../../../scripts/question-quality/k2-aplicar.mjs");
+  const { maxRisk, bulkApprovalProblem, fingerprint, payloadHash, readEligibility, signEligible, eligibilityFile } = await import("./eligibility.ts");
+  assert.equal(maxRisk("baixo", "alto", "medio"), "alto");
+  assert.equal(maxRisk("baixo", ""), "baixo");
+  assert.equal(maxRisk("baixo", "estranho"), "alto", "um risco desconhecido conta como alto");
+  const A = q({ id: "a", number: "1", points: "10" }), B = q({ id: "b", number: "2", points: "10" });
+  const e = exam([A, B]);
+  const site = new Map(e.questions.map((x) => [locOf(e.jobId, e, x), { q: x, e, p: paper(e) }]));
+  const loc = (x) => locOf(e.jobId, e, x);
+  const identity = { itemOf: () => "item" };
+  const file = { v: 1, corrections: {} };
+  juntarPropostas(file, [{ frente: "f1", propostas: [{ loc: loc(A), payload: { op: "points", source: SRC, points: 12 }, risco: "alto" }, { loc: loc(B), payload: { op: "points", source: SRC, points: 8 }, risco: "baixo" }] }], site, identity, "2027-01-01T00:00:00Z");
+  juntarPropostas(file, [{ frente: "f2", propostas: [{ loc: loc(A), payload: { op: "criterion", source: SRC, text: "c" }, risco: "baixo" }] }], site, identity, "2027-01-02T00:00:00Z");
+  assert.equal(file.corrections[loc(A)].risco, "alto", "alto + baixo continua alto");
+  const cb = file.corrections[loc(B)];
+  // lista assinada com B tal como está
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "k3-"));
+  const list = [{ id: cb.id, loc: cb.loc, baseHash: cb.baseHash, payloadHash: payloadHash(cb), risco: "baixo", lote: "B" }];
+  fs.mkdirSync(path.join(dir, "k2"));
+  fs.writeFileSync(eligibilityFile(dir), JSON.stringify({ versao: 2, geradoEm: "x", assinatura: signEligible(list), elegiveis: list }));
+  const el = readEligibility(dir);
+  assert.equal(el.problem, null);
+  assert.equal(bulkApprovalProblem(cb, el.byLoc), null);
+  assert.match(bulkApprovalProblem(file.corrections[loc(A)], el.byLoc), /risco alto/);
+  assert.match(bulkApprovalProblem({ ...cb, payload: { op: "points", source: SRC, points: 9 } }, el.byLoc), /mudou desde a validação/);
+  assert.match(bulkApprovalProblem({ ...cb, status: "adiada" }, el.byLoc), /adiada/);
+  assert.match(bulkApprovalProblem({ ...cb, status: "obsoleta" }, el.byLoc), /obsoleta/);
+  assert.match(bulkApprovalProblem({ ...cb, baseHash: "outro" }, el.byLoc), /pergunta mudou/);
+  assert.match(bulkApprovalProblem({ ...cb, loc: "x#y" }, el.byLoc), /fora da lista/);
+  assert.notEqual(fingerprint(cb), fingerprint({ ...cb, risco: "medio" }), "a impressão digital muda com o risco");
+  assert.notEqual(fingerprint(cb, { resultado: "VALIDADA_TECNICAMENTE" }), fingerprint(cb, { resultado: "VALIDADA_TECNICAMENTE", revisaoIndependente: "contestada" }), "e com a validação");
+  assert.match(bulkApprovalProblem({ ...cb, history: [...cb.history, { action: "rejeitada" }, { action: "proposta" }] }, el.byLoc), /rejeitada ou revertida/);
+  const elA = new Map([[cb.loc, { ...list[0], lote: "A" }]]);
+  assert.match(bulkApprovalProblem(cb, elA, null), /sem validação K.1/);
+  assert.match(bulkApprovalProblem(cb, elA, { resultado: "VALIDADA_TECNICAMENTE", revisaoIndependente: "contestada" }), /contestada/);
+  assert.match(bulkApprovalProblem(cb, elA, { resultado: "DESATUALIZADA" }), /DESATUALIZADA/);
+  assert.equal(bulkApprovalProblem(cb, elA, { resultado: "VALIDADA_TECNICAMENTE" }), null);
+  assert.notEqual(fingerprint(cb), fingerprint({ ...cb, updatedAt: "outra" }));
+  // lista alterada à mão: deixa de valer e nada entra
+  fs.writeFileSync(eligibilityFile(dir), JSON.stringify({ versao: 2, geradoEm: "x", assinatura: signEligible(list), elegiveis: [{ ...list[0], risco: "alto" }] }));
+  assert.equal(readEligibility(dir).byLoc, null);
+  assert.match(bulkApprovalProblem(cb, readEligibility(dir).byLoc), /lista de elegíveis válida/);
+  fs.rmSync(dir, { recursive: true, force: true });
+});

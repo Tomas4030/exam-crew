@@ -9,6 +9,7 @@ import { addReprocess, currentReview, readReprocess, readReviews, saveReviews, s
 import { readPolicy, savePolicy, type Policy } from "./policy";
 import { qualityDir, readJson, withLock } from "./store";
 import { criteriaPdfPath } from "./criteriaPdf";
+import { bulkApprovalProblem, fingerprint, readEligibility } from "./eligibility";
 import { RULE_BY_ID } from "./rules";
 import type { RunSummary } from "./engine";
 
@@ -63,11 +64,14 @@ export interface Filters {
   recovery?: string; kind?: string; review?: string; correction?: string; q?: string; family?: string;
   /** Fase K.1: resultado da validação técnica contra os PDFs, revisão independente e lote de validação. */
   validacao?: string; independente?: string; lote?: string;
+  /** Fase K.3: lote de aprovação (A, B, C da lista de elegíveis; D = tudo o resto com correção por decidir). */
+  aprovacao?: string;
 }
 
 export interface Row extends QuestionSummary {
   findings: number; review: string; correction: string; kinds: string[]; categories: string[]; severities: string[];
   validacao: string; independente: string; lote: string;
+  aprovacao: string;
 }
 
 /** Resultado da validação de uma proposta contra os PDFs oficiais (fase K.1; data/question-quality/k1/). */
@@ -112,6 +116,7 @@ export function filterRows(f: Filters, dir = qualityDir()): Row[] {
   const corrections = readCorrections(dir).corrections;
   const needle = (f.q || "").trim().toLowerCase();
   const val = readValidation(dir).byLoc;
+  const elig = readEligibility(dir).byLoc;
   const out: Row[] = [];
   for (const s of run.questions) {
     const fs2 = run.byLoc.get(s.loc) || [];
@@ -121,6 +126,7 @@ export function filterRows(f: Filters, dir = qualityDir()): Row[] {
       ...s, findings: fs2.length, review: rev?.status || "", correction: cor?.status || "",
       kinds: [...new Set(fs2.map((x) => x.kind))], categories: [...new Set(fs2.map((x) => x.category))], severities: [...new Set(fs2.map((x) => x.severity))],
       validacao: val.get(s.loc)?.resultado || "", independente: val.get(s.loc)?.revisaoIndependente || "", lote: val.get(s.loc)?.lote || "",
+      aprovacao: elig?.get(s.loc)?.lote || (cor && (cor.status === "proposta" || cor.status === "adiada") ? "D" : ""),
     };
     if (f.state && row.state !== f.state) continue;
     if (f.severity && !row.severities.includes(f.severity)) continue;
@@ -137,6 +143,7 @@ export function filterRows(f: Filters, dir = qualityDir()): Row[] {
     if (f.validacao && (f.validacao === "sem" ? row.validacao : row.validacao !== f.validacao)) continue;
     if (f.independente && (f.independente === "sem" ? row.independente && row.independente !== "pendente" : row.independente !== f.independente)) continue;
     if (f.lote && row.lote !== f.lote) continue;
+    if (f.aprovacao && row.aprovacao !== f.aprovacao) continue;
     if (needle && ![row.itemId, row.loc, row.subject, row.label, row.code, row.year].some((x) => String(x).toLowerCase().includes(needle))) continue;
     out.push(row);
   }
@@ -243,7 +250,7 @@ function rowsOrThrow(locs: string[], dir: string) {
 }
 
 /** Aplica uma ação a várias perguntas e grava cada ficheiro uma vez. */
-export async function act(locs: string[], a: PanelAction, by: string, dir = qualityDir()) {
+export async function act(locs: string[], a: PanelAction, by: string, dir = qualityDir(), opts: { expected?: Record<string, string> } = {}) {
   by = String(by || "").trim().slice(0, 80);
   if (!by) throw new Error("Indica o responsável.");
   const rows = rowsOrThrow(locs, dir);
@@ -263,11 +270,22 @@ export async function act(locs: string[], a: PanelAction, by: string, dir = qual
     const m = a.action === "approve" || a.action === "edit" ? await site() : null;
     withLock(dir, "corrections", () => {
     const f = readCorrections(dir);
+    // revalidar dentro do trinco: se alguma correção mudou desde a pré-visualização, nada se aplica
+    if (opts.expected) {
+      const vnow = readValidation(dir).byLoc;
+      const changed = rows.filter((s) => opts.expected![s.loc] !== fingerprint(f.corrections[s.loc], vnow.get(s.loc)));
+      if (changed.length) throw new Error(`${changed.length} correção(ões) mudaram desde a pré-visualização (ex.: ${changed[0].loc}): volta a pré-visualizar.`);
+    }
+    // várias perguntas de uma vez (massa ou vários ids na ação individual): só as elegíveis, exatamente como validadas
+    const multiApprove = a.action === "approve" && (rows.length > 1 || !!opts.expected);
+    const elig = multiApprove ? readEligibility(dir) : null;
+    const vals = multiApprove ? readValidation(dir).byLoc : null;
     for (const s of rows) {
       try {
         const hit = m?.get(s.loc);
         if (m && !hit) throw new Error("a pergunta já não existe nas provas");
         const cur = f.corrections[s.loc];
+        if (multiApprove) { const why = bulkApprovalProblem(cur, elig!.byLoc, vals!.get(s.loc)); if (why) throw new Error(`recusada na aprovação em massa: ${why}${elig!.problem ? ` (${elig!.problem})` : ""}`); }
         if (hit && cur && a.action === "approve" && cur.baseHash !== contentHash(hit.q)) throw new Error("a pergunta mudou desde a proposta: corre a auditoria de novo");
         if (hit && a.action === "edit") {
           if (!a.payload) throw new Error("falta a correção editada");
@@ -293,10 +311,28 @@ export async function act(locs: string[], a: PanelAction, by: string, dir = qual
 
 /** Pré-visualização de uma ação em massa: quantas e quais, e um código que a confirmação tem de repetir. */
 export function bulkPreview(f: Filters, a: PanelAction, dir = qualityDir()) {
-  const rows = filterRows(f, dir);
-  const locs = rows.map((r) => r.loc);
-  const token = sha1(JSON.stringify([latestRunId(dir), locs, a]), 12);
-  return { count: rows.length, token, confirmText: bulkConfirmText(a, rows.length), sample: rows.slice(0, 20).map((r) => ({ loc: r.loc, subject: r.subject, year: r.year, label: r.label, state: r.state, correction: r.correction, review: r.review })) };
+  const all = filterRows(f, dir);
+  const cors = a.kind === "correction" ? readCorrections(dir).corrections : {};
+  const vals = readValidation(dir).byLoc;
+  // uma aprovação em massa só leva as elegíveis; as outras ficam de fora e são mostradas com o motivo
+  const refused: { loc: string; motivo: string }[] = [];
+  let rows = all;
+  if (a.kind === "correction" && a.action === "approve") {
+    const elig = readEligibility(dir);
+    rows = all.filter((r) => { const why = bulkApprovalProblem(cors[r.loc], elig.byLoc, vals.get(r.loc)); if (why) refused.push({ loc: r.loc, motivo: why + (elig.problem ? ` (${elig.problem})` : "") }); return !why; });
+  }
+  const prints = Object.fromEntries(rows.map((r) => [r.loc, a.kind === "correction" ? fingerprint(cors[r.loc], vals.get(r.loc)) : r.loc]));
+  // o código liga a confirmação ao id, conteúdo, versão, estado, risco e validação de cada correção
+  const token = sha1(JSON.stringify([latestRunId(dir), prints, a]), 12);
+  const porMotivo: Record<string, number> = {};
+  const porLote: Record<string, number> = {};
+  for (const r of rows) porLote[r.aprovacao || "-"] = (porLote[r.aprovacao || "-"] || 0) + 1;
+  for (const x of refused) porMotivo[x.motivo] = (porMotivo[x.motivo] || 0) + 1;
+  return {
+    count: rows.length, token, confirmText: bulkConfirmText(a, rows.length), refused: refused.length, refusedByReason: porMotivo, byLote: porLote, refusedSample: refused.slice(0, 20),
+    sample: rows.slice(0, 20).map((r) => ({ loc: r.loc, subject: r.subject, year: r.year, label: r.label, state: r.state, correction: r.correction, review: r.review })),
+    _prints: prints,
+  };
 }
 
 /** Texto que a confirmação de uma aprovação ou reversão em massa tem de repetir (ex.: «APROVAR 12»); null se não precisar. */
@@ -313,7 +349,8 @@ export async function bulkApply(f: Filters, a: PanelAction, by: string, token: s
   const need = bulkConfirmText(a, prev.count);
   if (need && String(confirm).trim() !== need) throw new Error(`Para confirmar escreve exatamente «${need}».`);
   if (prev.count > 2000) throw new Error("Seleção demasiado grande para uma só ação (máx. 2000): restringe os filtros.");
-  return { ...(await act(filterRows(f, dir).map((r) => r.loc), a, by, dir)), count: prev.count };
+  if (!prev.count) throw new Error("Nada a aplicar: nenhuma pergunta elegível na seleção.");
+  return { ...(await act(Object.keys(prev._prints), a, by, dir, a.kind === "correction" ? { expected: prev._prints } : {})), count: prev.count, refused: prev.refused };
 }
 
 export function updatePolicy(p: Partial<Policy>, by: string, confirmAtivo: string, dir = qualityDir()) {

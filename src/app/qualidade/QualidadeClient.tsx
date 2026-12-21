@@ -156,6 +156,7 @@ export default function QualidadeClient() {
           <Select label="Validação técnica" value={filters.validacao} onChange={(v) => setF("validacao", v)} options={[["sem", "Por validar"], ...Object.entries(VAL_LABEL)]} />
           <Select label="Revisão independente" value={filters.independente} onChange={(v) => setF("independente", v)} options={[["sem", "Por rever"], ...Object.entries(IND_LABEL)]} />
           <Select label="Lote" value={filters.lote} onChange={(v) => setF("lote", v)} options={(ov?.options.lotes || []).map((x: string) => [x, x])} />
+          <Select label="Lote de aprovação" value={filters.aprovacao} onChange={(v) => setF("aprovacao", v)} options={[["A", "A · K.1 validadas"], ["B", "B · K.2 risco baixo"], ["C", "C · médio/editadas/combinadas"], ["D", "D · só individual"]]} />
           <button className={btn} onClick={() => { setPage(1); setFilters({}); }}>Limpar filtros</button>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
@@ -261,6 +262,10 @@ function BulkBox({ filters, by, total, onDone, setError, setInfo }: { filters: R
       {preview && (
         <div className="mt-3 space-y-2">
           <p>Vai afetar <b>{preview.count}</b> pergunta(s). Primeiras: {preview.sample.map((x: any) => `${x.subject} ${x.year} ${x.label}`).join("; ")}{preview.count > preview.sample.length ? "…" : ""}</p>
+          {preview.byLote && <p>Por lote de aprovação: {Object.entries(preview.byLote).map(([l, n]) => `${l}: ${n}`).join(" · ")}</p>}
+          {preview.refused > 0 && (
+            <p className="text-[#a3361b]">Ficam de fora <b>{preview.refused}</b> (só por decisão individual): {Object.entries(preview.refusedByReason || {}).map(([m, n]) => `${n} — ${m}`).join("; ")}</p>
+          )}
           {preview.confirmText && (
             <label className="block text-[#53617f]">Para confirmar escreve <b>{preview.confirmText}</b>
               <input className={`${input} ml-2 w-40`} value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />

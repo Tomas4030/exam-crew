@@ -27,6 +27,7 @@ const { qualityDir, withLock } = await import("../../src/lib/questionQuality/sto
 const { assertCorrectionShape } = await import("../../src/lib/questionQuality/recovery.ts");
 const { checkCorrection, contentHash, locOf, readCorrections, saveCorrections, correctionsFile } = await import("../../src/lib/questionQuality/corrections.ts");
 const { sha1 } = await import("../../src/lib/questionQuality/core.ts");
+const { maxRisk } = await import("../../src/lib/questionQuality/eligibility.ts");
 
 const dirArg = vals("--dir")[0];
 const dir = dirArg ? path.resolve(dirArg) : qualityDir();
@@ -94,7 +95,8 @@ export function juntarPropostas(file, batches, site, identity, now) {
         Object.assign(cur, {
           id, payload, updatedAt: now, origin: cur.origin === "k1" ? "k1" : "k2",
           evidence: [...(cur.evidence || []), ...(extra.fonte ? [extra.fonte] : [])],
-          fonte: [cur.fonte, extra.fonte].filter(Boolean).join(" | "), risco: extra.risco || cur.risco || "", nota: [cur.nota, extra.nota].filter(Boolean).join(" | "),
+          fonte: [cur.fonte, extra.fonte].filter(Boolean).join(" | "), // uma combinação nunca baixa o risco: fica o maior (uma proposta K.1 sem risco conta como médio)
+          risco: maxRisk(cur.risco || (cur.origin === "k1" || cur.status === "adiada" || !cur.origin || cur.origin === "auditor" ? "medio" : ""), extra.risco || "medio"), nota: [cur.nota, extra.nota].filter(Boolean).join(" | "),
         });
         r.combinadas++;
       }
