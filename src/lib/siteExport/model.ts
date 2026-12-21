@@ -77,6 +77,8 @@ export interface Exam {
   audio: { label: string; url: string }[];
   /** Official total (200) when the items' points add up to it; 0 when they do not (missing or alternative items). */
   pointsTotal: number;
+  /** What pointsTotal was checked against (set by toExam): lets an approved points correction recompute it. */
+  scoring?: { expected: number; poolOk: boolean };
   /** Asset files to ship: path inside the exam folder → absolute path on disk. */
   assets: Map<string, string>;
   createdAt: string;
@@ -303,6 +305,7 @@ function toExam(job: AnyObj, raw: AnyObj, criteria: AnyObj | null): Exam | null 
     // National exams are out of 200 points unless the cotations table says otherwise.
     pointsTotal: !poolOk ? 0 : checkedTotal(questions.filter((q) => q.weight > 0).map((q) => ({ points: Number(q.points), weight: q.weight })),
       Number(md.scoringPolicy?.totalPoints) || 200),
+    scoring: { expected: Number(md.scoringPolicy?.totalPoints) || 200, poolOk },
     assets,
     createdAt: String(job.createdAt || ""),
   };

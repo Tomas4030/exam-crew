@@ -92,6 +92,15 @@ export function checkedTotal(questions: { points: number; weight: number }[], of
   return Math.abs(sum - official) < 0.5 ? official : 0;
 }
 
+/**
+ * Recalcula o total de uma prova depois de correções de cotação. `scoring` (total oficial e se o conjunto de itens
+ * opcionais é coerente) vem de toExam; sem ele (provas montadas à mão) o total fica como está.
+ */
+export function recomputePointsTotal(e: { questions: { points: string; weight: number }[]; pointsTotal: number; scoring?: { expected: number; poolOk: boolean } }): void {
+  if (!e.scoring) return;
+  e.pointsTotal = !e.scoring.poolOk ? 0 : checkedTotal(e.questions.filter((q) => q.weight > 0).map((q) => ({ points: Number(q.points), weight: q.weight })), e.scoring.expected);
+}
+
 /** "≈ 12 %", "< 1 %", "0 %": an estimate, never shown with decimals (plain text: escape before HTML). */
 export function percent(share: number): string {
   if (share <= 0) return "0 %";

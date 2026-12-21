@@ -13,6 +13,8 @@ const { locOf, contentHash, readCorrections } = await import("../../src/lib/ques
 const { applyCorrection } = await import("../../src/lib/questionQuality/recovery.ts");
 const { renderItem } = await import("../../src/lib/bomAluno/catalog.ts");
 const { qualityDir, writeJsonAtomic } = await import("../../src/lib/questionQuality/store.ts");
+const { criteriaPdfPath } = await import("../../src/lib/questionQuality/criteriaPdf.ts");
+const { assignBatches } = await import("../../src/lib/questionQuality/batches.ts");
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const SIZE = Number(arg("--tamanho", "45"));
@@ -35,11 +37,11 @@ const items = [];
 for (const c of pending) {
   const hit = byLoc.get(c.loc);
   const job = c.loc.split("#")[0];
-  const crit = fs.readdirSync("data/uploads/criteria").find((f) => f.startsWith(job + "_") && f.endsWith(".pdf"));
+  const crit = criteriaPdfPath(job);
   const raw = JSON.parse(fs.readFileSync(`data/output/${job}.json`, "utf8")).questions.find((x) => x.questionId === c.loc.split("#")[1]);
   const it = {
     id: c.id, loc: c.loc, itemId: c.itemId, prioridade: prio.get(c.itemId) || 0, forma: c.form, proposta: c.payload, motivo: c.reason, evidenciaAuditor: c.evidence,
-    pdfEnunciado: fs.existsSync(`data/uploads/${job}.pdf`) ? `data/uploads/${job}.pdf` : null, pdfCriterios: crit ? `data/uploads/criteria/${crit}` : null,
+    pdfEnunciado: fs.existsSync(`data/uploads/${job}.pdf`) ? `data/uploads/${job}.pdf` : null, pdfCriterios: crit ? path.relative(process.cwd(), crit).split(path.sep).join("/") : null,
     paginaEnunciado: raw?.sourcePage ?? null,
   };
   if (!hit) { items.push({ ...it, erro: "pergunta não está no catálogo atual" }); continue; }
@@ -56,19 +58,21 @@ for (const c of pending) {
   items.push(it);
 }
 
-// lotes: provas inteiras, prioridade primeiro, depois disciplina e ano
+// lotes: provas inteiras, prioridade primeiro, depois disciplina e ano. A repartição é estável entre execuções:
+// uma prova já atribuída a um lote existente (k1/validacao/lote-*.entrada.json) fica nesse lote; só as provas novas
+// são repartidas, pela ordem determinística (prioridade, disciplina, ano, id da prova), a seguir às existentes.
 const jobs = new Map();
 for (const it of items) { const j = it.loc.split("#")[0]; if (!jobs.has(j)) jobs.set(j, []); jobs.get(j).push(it); }
-const order = [...jobs.entries()].sort((a, b) => {
-  const pa = Math.max(...a[1].map((x) => x.prioridade)), pb = Math.max(...b[1].map((x) => x.prioridade));
-  return pb - pa || String(a[1][0].disciplina).localeCompare(String(b[1][0].disciplina)) || String(a[1][0].ano).localeCompare(String(b[1][0].ano));
-});
-const lotes = [];
-let cur = null;
-for (const [job, its] of order) {
-  if (!cur || cur.itens.length + its.length > SIZE) { cur = { id: `lote-${String(lotes.length + 1).padStart(2, "0")}`, provas: [], itens: [] }; lotes.push(cur); }
-  cur.provas.push(job); cur.itens.push(...its);
+const previous = {};
+for (const f of fs.readdirSync(outDir).filter((n) => /^lote-\d+\.entrada\.json$/.test(n)).sort()) {
+  const l = JSON.parse(fs.readFileSync(path.join(outDir, f), "utf8"));
+  previous[l.id] = [...new Set((l.itens || []).map((x) => String(x.loc).split("#")[0]).concat(l.provas || []))];
 }
+const meta = new Map([...jobs.entries()].map(([job, its]) => [job, {
+  size: its.length, prioridade: Math.max(...its.map((x) => x.prioridade)), disciplina: String(its[0].disciplina ?? ""), ano: String(its[0].ano ?? ""),
+}]));
+const plan = assignBatches(meta, previous, SIZE);
+const lotes = plan.map((p) => ({ id: p.id, provas: p.provas, itens: p.provas.flatMap((j) => jobs.get(j) || []) }));
 for (const l of lotes) writeJsonAtomic(path.join(outDir, `${l.id}.entrada.json`), l);
 writeJsonAtomic(path.join(outDir, "manifesto.json"), {
   geradoEm: new Date().toISOString(), propostas: items.length, provas: jobs.size,

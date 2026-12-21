@@ -8,11 +8,12 @@ import { fileURLToPath } from "node:url";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 process.chdir(repo);
+const QQ = process.env.QQ_DATA_DIR || path.join("data", "question-quality");
 const run = process.argv[2];
 if (!run) throw new Error("falta o runId");
-const F = fs.readFileSync(path.join("data", "question-quality", "runs", run, "findings.ndjson"), "utf8").trim().split("\n")
+const F = fs.readFileSync(path.join(QQ, "runs", run, "findings.ndjson"), "utf8").trim().split("\n")
   .map((l) => JSON.parse(l)).filter((x) => x.rule === "criterios.em_falta");
-const Q = new Map(fs.readFileSync(path.join("data", "question-quality", "runs", run, "questions.ndjson"), "utf8").trim().split("\n")
+const Q = new Map(fs.readFileSync(path.join(QQ, "runs", run, "questions.ndjson"), "utf8").trim().split("\n")
   .map((l) => { const x = JSON.parse(l); return [x.loc, x]; }));
 
 const critFiles = fs.readdirSync("data/uploads/criteria");
@@ -69,6 +70,6 @@ const res = {
   porDisciplina: Object.fromEntries(by("disciplina")), porAno: Object.fromEntries(by("ano")), porFase: Object.fromEntries(by("fase")),
   provas: new Set(out.map((x) => x.loc.split("#")[0])).size, itens: out,
 };
-fs.mkdirSync("data/question-quality/k1", { recursive: true });
-fs.writeFileSync("data/question-quality/k1/criterios.json", JSON.stringify(res, null, 1));
+fs.mkdirSync(path.join(QQ, "k1"), { recursive: true });
+fs.writeFileSync(path.join(QQ, "k1", "criterios.json"), JSON.stringify(res, null, 1));
 console.log(JSON.stringify({ total: res.total, provas: res.provas, porCausa: res.porCausa, propostas: res.propostas }, null, 1));

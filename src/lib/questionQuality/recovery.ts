@@ -46,7 +46,21 @@ export type CorrectionPayload =
    * (tem de ser uma das opções); `dropOptionImages` retira imagens partidas de opções que têm o texto completo;
    * `linkOptionImages` liga a uma opção uma imagem que já existe na pasta da prova. `source` diz onde se confirmou.
    */
-  | { op: "fix"; source: string; answer?: string; dropOptionImages?: string[]; linkOptionImages?: Record<string, string> };
+  | { op: "fix"; source: string; answer?: string; dropOptionImages?: string[]; linkOptionImages?: Record<string, string> }
+  /** K.2: corrige a cotação da pergunta e/ou a do critério (números ≥ 0), confirmada nos critérios oficiais (`source`). */
+  | { op: "points"; source: string; points?: number; criterionPoints?: number }
+  /** K.2: associa o critério oficial (`clear: true`, sem `text`: retira um critério errado e a chave que veio dele, e a pergunta volta a «sem critério») (texto tal como está no PDF), a cotação do critério e, se houver, a chave (letras de opções existentes numa pergunta de escolha). */
+  | { op: "criterion"; source: string; text?: string; points?: number; answer?: string; clear?: boolean }
+  /**
+   * K.2: repõe conteúdo em falta transcrito do PDF oficial. `statement` substitui o enunciado, `appendStatement` acrescenta-lhe
+   * texto, `options` altera (ou acrescenta, se a letra não existe) opções, `figures` acrescenta figuras. Imagens: caminhos
+   * «assets/…» dentro de data/output/<job>/ (ficheiros que existem).
+   */
+  | { op: "content"; source: string; statement?: string; appendStatement?: string; options?: { letter: string; text?: string; image?: string }[]; figures?: { src: string; caption?: string }[] }
+  /** K.2: liga a cada opção (letra) uma imagem da pasta da prova (`link`) ou retira a imagem de uma opção com texto (`drop`). */
+  | { op: "images"; source: string; link?: Record<string, string>; drop?: string[] }
+  /** K.2: várias operações pela ordem dada; cada uma aplica-se ao resultado da anterior. Não há `multi` dentro de `multi`. */
+  | { op: "multi"; steps: CorrectionPayload[] };
 
 export interface RecoveryResult {
   verdict: RecoveryVerdict;
@@ -412,7 +426,31 @@ export class CorrectionMismatch extends Error {}
  */
 /** Valida a forma de uma correção (vinda do motor ou editada à mão no painel) antes de a aplicar. */
 export function assertCorrectionShape(c: unknown): asserts c is CorrectionPayload {
+  shapeOf(c, false);
+}
+
+/** Caminho de imagem relativo à pasta da prova: «assets/…», sem «\», «:», «..», segmentos vazios nem «/» inicial. */
+export function isSafeAssetPath(v: unknown): v is string {
+  return typeof v === "string" && v.length <= 300 && /^assets\/[^\\:]+$/.test(v) && !v.split("/").some((x) => x === "" || x === "." || x === "..");
+}
+
+/** Todos os caminhos de imagem que uma correção refere (recursivo em `multi`), para os verificar contra a pasta da prova. */
+export function imagePathsOf(c: CorrectionPayload): string[] {
+  switch (c.op) {
+    case "fix": return Object.values(c.linkOptionImages || {});
+    case "images": return Object.values(c.link || {});
+    case "content": return [...(c.options || []).flatMap((o) => (o.image ? [o.image] : [])), ...(c.figures || []).map((f) => f.src)];
+    case "multi": return c.steps.flatMap(imagePathsOf);
+    default: return [];
+  }
+}
+
+function shapeOf(c: unknown, inMulti: boolean): void {
   const bad = (m: string): never => { throw new CorrectionMismatch(`correção inválida: ${m}`); };
+  const isText = (x: unknown, max: number) => typeof x === "string" && x.trim().length > 0 && x.length <= max;
+  const isSrc = (x: unknown) => isText(x, 1000);
+  const isPts = (x: unknown) => typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 1000;
+  const isLetter = (x: unknown) => typeof x === "string" && /^[A-Za-z0-9][A-Za-z0-9 .\-]{0,7}$/.test(x);
   const isStr = (x: unknown) => typeof x === "string" && x.length > 0 && x.length <= 300;
   const strList = (x: unknown) => Array.isArray(x) && x.length <= 200 && x.every(isStr);
   const intList = (x: unknown) => Array.isArray(x) && x.length <= 200 && x.every((i) => Number.isInteger(i) && i >= 0);
@@ -445,8 +483,71 @@ export function assertCorrectionShape(c: unknown): asserts c is CorrectionPayloa
       if (o.dropOptionImages !== undefined && !strList(o.dropOptionImages)) bad("dropOptionImages inválido");
       if (o.linkOptionImages !== undefined) {
         const m = o.linkOptionImages as Record<string, unknown>;
-        if (!m || typeof m !== "object" || Array.isArray(m) || !Object.values(m).every((v) => isStr(v) && /^assets\/[^\\:]*$/.test(String(v)) && !String(v).split("/").includes(".."))) bad("linkOptionImages inválido");
+        if (!m || typeof m !== "object" || Array.isArray(m) || !Object.values(m).every((v) => isSafeAssetPath(v))) bad("linkOptionImages inválido");
       }
+      break;
+    }
+    case "points":
+      if (!isSrc(o.source)) bad("falta a fonte oficial (source)");
+      if (o.points === undefined && o.criterionPoints === undefined) bad("points sem points nem criterionPoints");
+      if ((o.points !== undefined && !isPts(o.points)) || (o.criterionPoints !== undefined && !isPts(o.criterionPoints))) bad("cotação tem de ser um número entre 0 e 1000");
+      break;
+    case "criterion":
+      if (!isSrc(o.source)) bad("falta a fonte oficial (source)");
+      if (o.clear !== undefined) {
+        if (o.clear !== true) bad("clear tem de ser true");
+        if (o.text !== undefined || o.points !== undefined || o.answer !== undefined) bad("clear não pode coexistir com text, points nem answer");
+        break;
+      }
+      if (!isText(o.text, 20000)) bad("critério sem texto");
+      if (o.points !== undefined && !isPts(o.points)) bad("cotação tem de ser um número entre 0 e 1000");
+      if (o.answer !== undefined && !isStr(o.answer)) bad("answer inválido");
+      break;
+    case "content": {
+      if (!isSrc(o.source)) bad("falta a fonte oficial (source)");
+      if (o.statement === undefined && o.appendStatement === undefined && o.options === undefined && o.figures === undefined) bad("content sem conteúdo");
+      if (o.statement !== undefined && !isText(o.statement, 20000)) bad("statement inválido");
+      if (o.appendStatement !== undefined && !isText(o.appendStatement, 20000)) bad("appendStatement inválido");
+      if (o.options !== undefined) {
+        const os = o.options as Record<string, unknown>[];
+        if (!Array.isArray(os) || !os.length || os.length > 30) bad("options inválido");
+        const seen = new Set<string>();
+        for (const x of os) {
+          if (!x || typeof x !== "object" || !isLetter(x.letter)) bad("opção sem letra válida");
+          const L = String(x.letter).toUpperCase();
+          if (seen.has(L)) bad(`opção ${L} repetida`);
+          seen.add(L);
+          if (x.text === undefined && x.image === undefined) bad(`a opção ${L} não traz texto nem imagem`);
+          if (x.text !== undefined && !isText(x.text, 5000)) bad(`texto da opção ${L} inválido`);
+          if (x.image !== undefined && !isSafeAssetPath(x.image)) bad(`caminho de imagem inválido na opção ${L}`);
+        }
+      }
+      if (o.figures !== undefined) {
+        const fs = o.figures as Record<string, unknown>[];
+        if (!Array.isArray(fs) || !fs.length || fs.length > 30) bad("figures inválido");
+        for (const x of fs) {
+          if (!x || typeof x !== "object" || !isSafeAssetPath(x.src)) bad("caminho de imagem inválido numa figura");
+          if (x.caption !== undefined && !isText(x.caption, 500)) bad("legenda inválida");
+        }
+      }
+      break;
+    }
+    case "images": {
+      if (!isSrc(o.source)) bad("falta a fonte oficial (source)");
+      if (o.link === undefined && o.drop === undefined) bad("images sem link nem drop");
+      if (o.link !== undefined) {
+        const m = o.link as Record<string, unknown>;
+        if (!m || typeof m !== "object" || Array.isArray(m) || !Object.keys(m).length || !Object.keys(m).every(isLetter) || !Object.values(m).every(isSafeAssetPath)) bad("caminho de imagem inválido em link");
+      }
+      if (o.drop !== undefined && (!Array.isArray(o.drop) || !o.drop.length || !(o.drop as unknown[]).every(isLetter))) bad("drop inválido");
+      const lk = Object.keys((o.link as Record<string, string>) || {}).map((l) => l.toUpperCase());
+      if ((o.drop as string[] | undefined)?.some((l) => lk.includes(String(l).toUpperCase()))) bad("a mesma opção em link e em drop");
+      break;
+    }
+    case "multi": {
+      if (inMulti) bad("multi dentro de multi");
+      if (!Array.isArray(o.steps) || !o.steps.length || o.steps.length > 20) bad("steps em falta (1 a 20)");
+      for (const st of o.steps as unknown[]) shapeOf(st, true);
       break;
     }
     case "choice":
@@ -520,6 +621,63 @@ export function applyCorrection(q: Question, c: CorrectionPayload): Question {
         return o;
       });
       return { ...q, options, ...(c.answer ? { answer: c.answer } : {}) };
+    }
+    case "points":
+      return { ...q, ...(c.points !== undefined ? { points: String(c.points) } : {}), ...(c.criterionPoints !== undefined ? { criterionPoints: String(c.criterionPoints) } : {}) };
+    case "criterion": {
+      if (c.clear) {
+        if (q.parts) throw new CorrectionMismatch("a pergunta tem espaços (parts): a chave deles não se retira por aqui");
+        if (!q.criterion && !q.criterionPoints && !q.answer) throw new CorrectionMismatch("a pergunta já está sem critério");
+        return { ...q, criterion: "", criterionPoints: "", answer: "" };
+      }
+      let answer = q.answer;
+      if (c.answer !== undefined) {
+        if (q.parts) throw new CorrectionMismatch("a pergunta tem espaços (parts): a chave não se define por aqui");
+        if (q.isChoice) {
+          const have = new Set(opts.map((o) => o.letter.toUpperCase()));
+          const ks = c.answer.split(/[\s,;]+/).filter(Boolean).map((k) => k.toUpperCase());
+          if (!ks.length || ks.some((k) => !have.has(k))) throw new CorrectionMismatch(`a chave ${c.answer} não é feita de letras de opções existentes`);
+          if (ks.length > 1 && !q.multi) throw new CorrectionMismatch("várias letras numa pergunta de resposta única");
+          answer = ks.join(", ");
+        } else answer = c.answer;
+      }
+      return { ...q, criterion: c.text!.trim(), answer, ...(c.points !== undefined ? { criterionPoints: String(c.points) } : {}) };
+    }
+    case "content": {
+      let options = opts;
+      if (c.options) {
+        options = opts.map((o) => ({ ...o }));
+        for (const u of c.options) {
+          const L = u.letter.trim().toUpperCase();
+          const i = options.findIndex((o) => o.letter.toUpperCase() === L);
+          if (i >= 0) options[i] = { ...options[i], ...(u.text !== undefined ? { text: u.text } : {}), ...(u.image !== undefined ? { image: u.image } : {}) };
+          else options.push({ letter: L, text: u.text ?? "", ...(u.image !== undefined ? { image: u.image } : {}) });
+        }
+      }
+      let statement = c.statement !== undefined ? c.statement : q.statement;
+      if (c.appendStatement) statement = `${statement.trim()}\n\n${c.appendStatement.trim()}`.trim();
+      const known = new Set(q.figures.map((f) => f.src).filter(Boolean));
+      const figures = [...q.figures, ...(c.figures || []).filter((f) => !known.has(f.src)).map((f) => ({ src: f.src, caption: f.caption || "" }))];
+      const isChoice = q.parts || !c.options ? q.isChoice : q.isChoice || (options.length >= 2 && /multiple_choice|multi_select|true_false/.test(q.type));
+      return { ...q, statement, options, figures, isChoice, ...(c.figures?.length ? { needsContext: false } : {}) };
+    }
+    case "images": {
+      const letters = new Set(opts.map((o) => o.letter.toUpperCase()));
+      for (const l of [...(c.drop || []), ...Object.keys(c.link || {})]) if (!letters.has(l.toUpperCase())) throw new CorrectionMismatch(`a opção ${l} não existe`);
+      for (const l of c.drop || []) {
+        const o = opts.find((x) => x.letter.toUpperCase() === l.toUpperCase())!;
+        if (!o.text.trim()) throw new CorrectionMismatch(`a opção ${l} ficaria sem texto nem imagem`);
+      }
+      const drop = new Set((c.drop || []).map((l) => l.toUpperCase()));
+      const link = Object.fromEntries(Object.entries(c.link || {}).map(([l, p]) => [l.toUpperCase(), p]));
+      return { ...q, options: opts.map((o) => { const L = o.letter.toUpperCase(); return link[L] ? { ...o, image: link[L] } : drop.has(L) ? { ...o, image: undefined } : o; }) };
+    }
+    case "multi": {
+      let cur = q;
+      c.steps.forEach((st, i) => {
+        try { cur = applyCorrection(cur, st); } catch (err) { throw new CorrectionMismatch(`passo ${i + 1} (${st.op}): ${err instanceof Error ? err.message : String(err)}`); }
+      });
+      return cur;
     }
     default:
       throw new CorrectionMismatch("operação desconhecida");

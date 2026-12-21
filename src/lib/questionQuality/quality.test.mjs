@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { analyzeRecovery, applyCorrection, CorrectionMismatch } from "./recovery.ts";
 import { provenRecovery } from "./proof.ts";
-import { applyApprovedCorrections, contentHash, locOf, mergeProposals, updateCorrection } from "./corrections.ts";
+import { applyApprovedCorrections, checkCorrection, contentHash, locOf, mergeProposals, updateCorrection } from "./corrections.ts";
 import { currentReview, readReviews, saveReviews, setReview, addReprocess, readReprocess } from "./reviews.ts";
 import { activeExclusions, decide, DEFAULT_POLICY, readPolicy, savePolicy, simulate } from "./policy.ts";
 import { findDuplicates } from "./duplicates.ts";
@@ -585,4 +585,239 @@ test("correções: ordenação com a primeira frase já colocada pelo enunciado 
   assert.equal(renderItem(plain, exam([plain]), "/exercicios/", null).ui.fixed, undefined);
   // um fixed que já não é o início da chave é ignorado (nunca fixa uma opção errada)
   assert.deepEqual(interactionOf({ ...plain, quality: { order: { fixed: ["D"] } } }, ""), { kind: "order", key: ["B", "D", "A", "C"] });
+});
+
+// ---------------------------------------------------------------- K.2: points, criterion, content, images, multi
+
+const SRC = "Critérios 635, 1.ª F. 2025, p. 5";
+const choiceQ = (o = {}) => q({ type: "multiple_choice", isChoice: true, options: ["A", "B", "C", "D"].map((l) => ({ letter: l, text: `op ${l}` })), ...o });
+const approvedFile = (qq, e, payload) => {
+  const file = { v: 1, corrections: {} };
+  mergeProposals(file, [{ loc: locOf(e.jobId, e, qq), itemId: "it", v: "1", baseHash: contentHash(qq), payload, verdict: "recuperavel", form: payload.op, reason: "", evidence: [] }]);
+  return file;
+};
+
+test("K.2: forma das operações novas (válida e inválida)", async () => {
+  const { assertCorrectionShape } = await import("./recovery.ts");
+  const ok = [
+    { op: "points", source: SRC, points: 12 }, { op: "points", source: SRC, criterionPoints: 0 }, { op: "points", source: SRC, points: 8, criterionPoints: 8 },
+    { op: "criterion", source: SRC, text: "Chave: (C)", points: 5, answer: "C" },
+    { op: "content", source: SRC, statement: "novo" }, { op: "content", source: SRC, appendStatement: "mais" },
+    { op: "content", source: SRC, options: [{ letter: "E", text: "x" }, { letter: "A", image: "assets/k2/a.png" }], figures: [{ src: "assets/k2/f.png", caption: "Figura 1" }] },
+    { op: "images", source: SRC, link: { A: "assets/k2/a.png" }, drop: ["B"] },
+    { op: "multi", steps: [{ op: "points", source: SRC, points: 5 }, { op: "criterion", source: SRC, text: "t" }] },
+  ];
+  for (const c of ok) assertCorrectionShape(c);
+  const bad = [
+    [{ op: "points", points: 12 }, /fonte/], [{ op: "points", source: SRC }, /points/], [{ op: "points", source: SRC, points: -1 }, /cotação/],
+    [{ op: "points", source: SRC, points: "12" }, /cotação/], [{ op: "points", source: SRC, criterionPoints: NaN }, /cotação/],
+    [{ op: "criterion", source: SRC, text: "  " }, /sem texto/], [{ op: "criterion", text: "t" }, /fonte/],
+    [{ op: "content", source: SRC }, /sem conteúdo/], [{ op: "content", source: SRC, statement: "" }, /statement/],
+    [{ op: "content", source: SRC, options: [{ letter: "A" }] }, /nem imagem/], [{ op: "content", source: SRC, options: [{ letter: "A", text: "x" }, { letter: "a", text: "y" }] }, /repetida/],
+    [{ op: "content", source: SRC, options: [{ letter: "A", image: "../x.png" }] }, /inválido/], [{ op: "content", source: SRC, figures: [{ src: "assets/..\\x.png" }] }, /inválido/],
+    [{ op: "content", source: SRC, figures: [{ src: "/etc/passwd" }] }, /inválido/], [{ op: "images", source: SRC }, /link nem drop/],
+    [{ op: "images", source: SRC, link: { A: "assets/C:/x.png" } }, /inválido/], [{ op: "images", source: SRC, link: { A: "assets/a.png" }, drop: ["a"] }, /link e em drop/],
+    [{ op: "multi", steps: [] }, /steps/], [{ op: "multi", steps: [{ op: "multi", steps: [{ op: "points", source: SRC, points: 1 }] }] }, /multi dentro de multi/],
+    [{ op: "multi", steps: [{ op: "points", source: SRC }] }, /points/],
+  ];
+  for (const [c, re] of bad) assert.throws(() => assertCorrectionShape(c), (e) => e instanceof CorrectionMismatch && re.test(e.message), JSON.stringify(c));
+});
+
+test("K.2: points corrige a cotação e o total da prova é recalculado; sem aprovação nada muda", () => {
+  const a = q({ id: "a", number: "1", points: "80" }), b = q({ id: "b", number: "2", points: "120" });
+  const mk = () => exam([{ ...a }, { ...b }], { scoring: { expected: 200, poolOk: true } });
+  const e0 = mk();
+  const payload = { op: "points", source: SRC, points: 100, criterionPoints: 100 };
+  const file = approvedFile(e0.questions[0], e0, payload);
+  // proposta por aprovar: a pergunta e o total ficam como estavam
+  const e1 = mk();
+  assert.equal(applyApprovedCorrections(e1.jobId, e1, file).applied, 0);
+  assert.deepEqual([e1.questions[0].points, e1.pointsTotal], ["80", 200]);
+  assert.equal(JSON.stringify(e1.questions), JSON.stringify(mk().questions));
+  updateCorrection(file, locOf(e0.jobId, e0, e0.questions[0]), { action: "approve", by: "t" });
+  const e2 = mk();
+  assert.equal(applyApprovedCorrections(e2.jobId, e2, file).applied, 1);
+  assert.equal(e2.questions[0].points, "100");
+  assert.equal(e2.questions[0].criterionPoints, "100");
+  assert.equal(e2.questions[1].points, "120", "a outra pergunta não muda");
+  assert.equal(e2.pointsTotal, 0, "100 + 120 já não somam 200");
+  // uma pergunta sem cotação (total 0) que a recebe volta a fechar os 200
+  const c1 = q({ id: "c", number: "1", points: "" }), c2 = q({ id: "d", number: "2", points: "200" });
+  const e3 = exam([c1, c2], { pointsTotal: 0, scoring: { expected: 200, poolOk: true } });
+  const f3 = approvedFile(c1, e3, { op: "points", source: SRC, points: 0 });
+  assert.equal(applyApprovedCorrections(e3.jobId, e3, f3).applied, 0);
+  const e4 = exam([{ ...c1 }, { ...c2, points: "190" }], { pointsTotal: 0, scoring: { expected: 200, poolOk: true } });
+  const f4 = approvedFile(e4.questions[0], e4, { op: "points", source: SRC, points: 10 });
+  updateCorrection(f4, locOf(e4.jobId, e4, e4.questions[0]), { action: "approve", by: "t" });
+  assert.equal(applyApprovedCorrections(e4.jobId, e4, f4).applied, 1);
+  assert.equal(e4.pointsTotal, 200);
+  assert.throws(() => applyCorrection(c1, { op: "points", source: SRC }), CorrectionMismatch);
+});
+
+test("K.2: criterion recuperado conta como critério (autoavaliação ou escolha com chave) e a chave só usa opções existentes", () => {
+  const open = q({ type: "essay", points: "10" });
+  const e = exam([open]);
+  assert.ok(renderItem(open, e, "/x/", null).excl.includes("criterio_em_falta"));
+  const withCrit = applyCorrection(open, { op: "criterion", source: SRC, text: "  Tópicos: a) x; b) y — 10 pontos ", points: 10 });
+  assert.equal(withCrit.criterion, "Tópicos: a) x; b) y — 10 pontos");
+  assert.equal(withCrit.criterionPoints, "10");
+  const r = renderItem(withCrit, exam([withCrit]), "/x/", null);
+  assert.equal(r.eval, "self");
+  assert.deepEqual(r.excl, []);
+  assert.match(r.criterionHtml, /Tópicos/);
+
+  const ch = choiceQ();
+  assert.ok(renderItem(ch, exam([ch]), "/x/", null).excl.includes("chave_em_falta"));
+  const keyed = applyCorrection(ch, { op: "criterion", source: SRC, text: "Chave: (B)", answer: "b" });
+  assert.equal(keyed.answer, "B");
+  const rk = renderItem(keyed, exam([keyed]), "/x/", null);
+  assert.equal(rk.eval, "choice");
+  assert.deepEqual(rk.key, { answer: ["B"] });
+  assert.deepEqual(rk.excl, []);
+  assert.throws(() => applyCorrection(ch, { op: "criterion", source: SRC, text: "t", answer: "E" }), /letras de opções existentes/);
+  assert.throws(() => applyCorrection(ch, { op: "criterion", source: SRC, text: "t", answer: "A, B" }), /resposta única/);
+  assert.equal(ch.criterion, "", "a pergunta original não é tocada");
+});
+
+test("K.2: content repõe enunciado, opções e figuras; o texto novo é escapado na página e no treino", () => {
+  const qq = choiceQ({ statement: "Enunciado base." });
+  const e = exam([qq]);
+  const out = applyCorrection(qq, { op: "content", source: SRC, appendStatement: "Cenário <script>alert(1)</script> & mais.", options: [{ letter: "b", text: "novo <img src=x onerror=alert(2)>" }, { letter: "E", text: "extra" }], figures: [{ src: "assets/k2/f.png", caption: "Fig <b>1</b>" }] });
+  assert.equal(out.statement, "Enunciado base.\n\nCenário <script>alert(1)</script> & mais.");
+  assert.deepEqual(out.options.map((o) => o.letter), ["A", "B", "C", "D", "E"]);
+  assert.equal(out.options[1].text, "novo <img src=x onerror=alert(2)>");
+  assert.equal(out.figures.length, 1);
+  assert.equal(qq.options.length, 4, "a original não é tocada");
+  const e2 = exam([out], { assets: new Map([["assets/k2/f.png", "C:/x/f.png"]]) });
+  const html = JSON.stringify(renderItem(out, e2, "/x/", null));
+  assert.ok(!/<script>|<img src=x|<b>1<\/b>/.test(html.replace(/<img src=\\"\/x\/media[^>]*>/g, "")), "nada do texto novo chega como HTML");
+  assert.match(html, /&lt;script&gt;/);
+  const rep = applyCorrection(qq, { op: "content", source: SRC, statement: "Outro enunciado" });
+  assert.equal(rep.statement, "Outro enunciado");
+  // uma pergunta de escolha sem opções passa a escolha quando as opções são repostas
+  const bare = q({ type: "multiple_choice", statement: "x" });
+  const full = applyCorrection(bare, { op: "content", source: SRC, options: [{ letter: "A", text: "a" }, { letter: "B", text: "b" }] });
+  assert.equal(full.isChoice, true);
+});
+
+test("K.2: images liga e retira imagens; caminhos inseguros ou inexistentes são recusados", () => {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "qq-out-"));
+  try {
+    fs.mkdirSync(path.join(out, "job_test_1", "assets", "k2"), { recursive: true });
+    fs.writeFileSync(path.join(out, "job_test_1", "assets", "k2", "a.png"), "x");
+    fs.writeFileSync(path.join(out, "segredo.png"), "x");
+    const qq = choiceQ({ options: ["A", "B"].map((l) => ({ letter: l, text: l === "B" ? "b" : "", image: l === "B" ? "assets/old.png" : undefined })) });
+    const e = exam([qq], { scoring: { expected: 200, poolOk: true } });
+    const good = { op: "images", source: SRC, link: { A: "assets/k2/a.png" }, drop: ["B"] };
+    assert.equal(checkCorrection(qq, good, { jobId: "job_test_1", output: out }), "");
+    const done = applyCorrection(qq, good);
+    assert.equal(done.options[0].image, "assets/k2/a.png");
+    assert.equal(done.options[1].image, undefined);
+    assert.match(checkCorrection(qq, { op: "images", source: SRC, link: { A: "assets/k2/nao.png" } }, { jobId: "job_test_1", output: out }), /não existe/);
+    assert.match(checkCorrection(qq, { op: "images", source: SRC, link: { A: "assets/../../segredo.png" } }, { jobId: "job_test_1", output: out }), /inválid/);
+    assert.match(checkCorrection(qq, { op: "images", source: SRC, link: { Z: "assets/k2/a.png" } }), /não existe/);
+    assert.match(checkCorrection(qq, { op: "images", source: SRC, drop: ["A"] }), /sem texto nem imagem/);
+    assert.match(checkCorrection(qq, { op: "content", source: SRC, figures: [{ src: "assets/k2/nao.png" }] }, { jobId: "job_test_1", output: out }), /não existe/);
+    // aprovada: a imagem entra nos ficheiros a publicar; com caminho em falta a pergunta fica original e há aviso
+    const file = approvedFile(qq, e, { op: "content", source: SRC, figures: [{ src: "assets/k2/a.png", caption: "F" }] });
+    updateCorrection(file, locOf(e.jobId, e, qq), { action: "approve", by: "t" });
+    const e1 = exam([qq]);
+    assert.equal(applyApprovedCorrections(e1.jobId, e1, file, out).applied, 1);
+    assert.ok(e1.assets.has("assets/k2/a.png"));
+    const e2 = exam([qq]);
+    const bad = applyApprovedCorrections(e2.jobId, e2, file, path.join(out, "vazio"));
+    assert.equal(bad.applied, 0);
+    assert.match(bad.warnings[0], /não existe/);
+    assert.equal(e2.questions[0].figures.length, 0);
+  } finally { fs.rmSync(out, { recursive: true, force: true }); }
+});
+
+test("K.2: multi aplica e verifica por ordem; um passo que falha deixa a pergunta original", () => {
+  const qq = choiceQ({ points: "10" });
+  const steps = [{ op: "content", source: SRC, options: [{ letter: "E", text: "extra" }] }, { op: "criterion", source: SRC, text: "Chave: (E)", answer: "E", points: 10 }, { op: "points", source: SRC, points: 12 }];
+  const out = applyCorrection(qq, { op: "multi", steps });
+  assert.deepEqual([out.options.length, out.answer, out.points, out.criterionPoints], [5, "E", "12", "10"]);
+  // a ordem importa: a chave E só existe depois do primeiro passo
+  assert.match(checkCorrection(qq, { op: "multi", steps: [steps[1], steps[0]] }), /passo 1 \(criterion\)/);
+  assert.equal(checkCorrection(qq, { op: "multi", steps }), "");
+  const e = exam([qq], { scoring: { expected: 200, poolOk: true } });
+  const file = approvedFile(qq, e, { op: "multi", steps: [steps[1]] });
+  updateCorrection(file, locOf(e.jobId, e, qq), { action: "approve", by: "t" });
+  const e1 = exam([qq]);
+  const r = applyApprovedCorrections(e1.jobId, e1, file);
+  assert.equal(r.applied, 0);
+  assert.match(r.warnings[0], /passo 1/);
+  assert.equal(e1.questions[0].answer, "", "a pergunta fica original");
+});
+
+test("K.2: k2-aplicar combina propostas num multi, é idempotente e nunca toca em correções decididas", async () => {
+  const { juntarPropostas } = await import("../../../scripts/question-quality/k2-aplicar.mjs");
+  const A = q({ id: "a", number: "1", points: "10" }), B = q({ id: "b", number: "2", points: "10" }), C = q({ id: "c", number: "3", points: "10" }), D = q({ id: "d", number: "4", points: "10" });
+  const e = exam([A, B, C, D]);
+  const site = new Map(e.questions.map((x) => [locOf(e.jobId, e, x), { q: x, e, p: paper(e) }]));
+  const loc = (x) => locOf(e.jobId, e, x);
+  const identity = { itemOf: () => "item" };
+  const file = { v: 1, corrections: {} };
+  // B: proposta anterior (do auditor); C: já aprovada; D: sem nada
+  mergeProposals(file, [{ loc: loc(B), itemId: "i", v: "1", baseHash: contentHash(B), payload: { op: "criterion", source: SRC, text: "crit B" }, verdict: "recuperavel", form: "x", reason: "r", evidence: [] }]);
+  mergeProposals(file, [{ loc: loc(C), itemId: "i", v: "1", baseHash: contentHash(C), payload: { op: "points", source: SRC, points: 5 }, verdict: "recuperavel", form: "x", reason: "r", evidence: [] }]);
+  updateCorrection(file, loc(C), { action: "approve", by: "t" });
+  const before = JSON.stringify(file.corrections[loc(C)]);
+  const lote = [{ frente: "cotacoes", propostas: [
+    { loc: loc(A), payload: { op: "points", source: SRC, points: 12 }, fonte: "p. 5", risco: "baixo", nota: "n" },
+    { loc: loc(B), payload: { op: "points", source: SRC, points: 7 }, fonte: "p. 6", risco: "medio", nota: "m" },
+    { loc: loc(C), payload: { op: "points", source: SRC, points: 9 }, fonte: "p. 7" },
+    { loc: loc(D), payload: { op: "points", source: SRC, points: -3 } },
+    { loc: "job_test_1#nao_existe", payload: { op: "points", source: SRC, points: 1 } },
+    { loc: loc(D), payload: { op: "content", source: SRC, figures: [{ src: "assets/k2/nao-existe.png" }] } },
+  ] }];
+  const r1 = juntarPropostas(file, lote, site, identity, "2026-12-21T00:00:00Z").cotacoes;
+  assert.deepEqual([r1.novas, r1.combinadas, r1.jaPresentes, r1.recusadas], [1, 1, 0, 4]);
+  assert.equal(file.corrections[loc(A)].status, "proposta");
+  assert.equal(file.corrections[loc(A)].origin, "k2");
+  assert.deepEqual([file.corrections[loc(A)].fonte, file.corrections[loc(A)].risco], ["p. 5", "baixo"]);
+  const cb = file.corrections[loc(B)];
+  assert.equal(cb.payload.op, "multi");
+  assert.deepEqual(cb.payload.steps.map((s) => s.op), ["criterion", "points"], "a anterior vem primeiro");
+  assert.equal(cb.status, "proposta");
+  assert.equal(cb.history.at(-1).action, "combinada");
+  assert.equal(JSON.stringify(file.corrections[loc(C)]), before, "a aprovada não é tocada");
+  assert.match(Object.keys(r1.motivos).join("|"), /«aprovada»/);
+  assert.ok(Object.keys(r1.motivos).some((m) => /forma inválida/.test(m)) && Object.keys(r1.motivos).some((m) => /desconhecida/.test(m)));
+  assert.equal(file.corrections[loc(D)], undefined, "a recusada não cria nada");
+  // idempotente
+  const snap = JSON.stringify(file);
+  const r2 = juntarPropostas(file, lote, site, identity, "2027-01-01T00:00:00Z").cotacoes;
+  assert.deepEqual([r2.novas, r2.combinadas, r2.jaPresentes], [0, 0, 2]);
+  assert.equal(JSON.stringify(file), snap);
+  // idempotente também quando a proposta é ela própria um multi (já combinado)
+  const r3 = juntarPropostas(file, [{ frente: "x", propostas: [{ loc: loc(B), payload: cb.payload }] }], site, identity, "2027-01-02T00:00:00Z").x;
+  assert.deepEqual([r3.novas, r3.combinadas, r3.jaPresentes], [0, 0, 1]);
+  assert.equal(JSON.stringify(file), snap);
+  // uma auditoria posterior não substitui uma proposta K.2 por decidir
+  assert.equal(mergeProposals(file, [{ ...cb, payload: { op: "fix", source: SRC } }]).kept, 1);
+  assert.equal(JSON.stringify(file), snap);
+});
+
+test("K.2: criterion com clear retira o critério errado (e a chave) e a pergunta volta a «sem critério»", async () => {
+  const { assertCorrectionShape } = await import("./recovery.ts");
+  assertCorrectionShape({ op: "criterion", source: SRC, clear: true });
+  for (const [c, re] of [
+    [{ op: "criterion", source: SRC, clear: true, text: "t" }, /coexistir/], [{ op: "criterion", source: SRC, clear: true, answer: "A" }, /coexistir/],
+    [{ op: "criterion", source: SRC, clear: true, points: 3 }, /coexistir/], [{ op: "criterion", source: SRC, clear: false }, /clear/], [{ op: "criterion", clear: true }, /fonte/],
+  ]) assert.throws(() => assertCorrectionShape(c), (e) => e instanceof CorrectionMismatch && re.test(e.message), JSON.stringify(c));
+  const wrong = choiceQ({ answer: "C", criterion: "Chave: (C)", criterionPoints: "5" });
+  const e = exam([wrong]);
+  assert.equal(renderItem(wrong, e, "/x/", null).eval, "choice");
+  const cleared = applyCorrection(wrong, { op: "criterion", source: SRC, clear: true });
+  assert.deepEqual([cleared.criterion, cleared.criterionPoints, cleared.answer], ["", "", ""]);
+  assert.equal(wrong.answer, "C", "a original não é tocada");
+  assert.ok(renderItem(cleared, exam([cleared]), "/x/", null).excl.includes("chave_em_falta"));
+  const open = q({ type: "essay", criterion: "texto da variante irmã", criterionPoints: "10" });
+  assert.equal(applyCorrection(open, { op: "criterion", source: SRC, clear: true }).criterion, "");
+  assert.ok(renderItem(applyCorrection(open, { op: "criterion", source: SRC, clear: true }), exam([open]), "/x/", null).excl.includes("criterio_em_falta"));
+  assert.throws(() => applyCorrection(q({}), { op: "criterion", source: SRC, clear: true }), /já está sem critério/);
+  // dentro de um multi: limpar e voltar a associar o critério certo
+  const both = applyCorrection(wrong, { op: "multi", steps: [{ op: "criterion", source: SRC, clear: true }, { op: "criterion", source: SRC, text: "Chave: (B)", answer: "B", points: 5 }] });
+  assert.deepEqual([both.answer, both.criterion, both.criterionPoints], ["B", "Chave: (B)", "5"]);
 });

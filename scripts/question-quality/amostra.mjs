@@ -15,7 +15,7 @@ const pick = (arr, k) => { const a = [...arr], out = []; while (a.length && out.
 
 const { loadSiteData } = await import("../../src/lib/siteExport/model.ts");
 const { locOf, readCorrections } = await import("../../src/lib/questionQuality/corrections.ts");
-const dir = path.join("data", "question-quality");
+const dir = process.env.QQ_DATA_DIR || path.join("data", "question-quality");
 const runId = JSON.parse(fs.readFileSync(path.join(dir, "latest.json"), "utf8")).runId;
 const findings = fs.readFileSync(path.join(dir, "runs", runId, "findings.ndjson"), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 const corrections = Object.values(readCorrections(dir).corrections).filter((c) => c.status === "proposta");

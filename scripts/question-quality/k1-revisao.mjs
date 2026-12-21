@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const D = path.join("data", "question-quality", "k1", "validacao");
+const D = path.join(process.env.QQ_DATA_DIR || path.join("data", "question-quality"), "k1", "validacao");
 const at = "2026-12-21";
 const C = (nota) => ({ revisaoIndependente: "confirmada", notaRevisao: nota });
 const REV = {

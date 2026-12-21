@@ -8,6 +8,7 @@ import { checkCorrection, contentHash, locOf, readCorrections, saveCorrections, 
 import { addReprocess, currentReview, readReprocess, readReviews, saveReviews, setReview, type ReviewStatus } from "./reviews";
 import { readPolicy, savePolicy, type Policy } from "./policy";
 import { qualityDir, readJson, withLock } from "./store";
+import { criteriaPdfPath } from "./criteriaPdf";
 import { RULE_BY_ID } from "./rules";
 import type { RunSummary } from "./engine";
 
@@ -224,12 +225,9 @@ export async function detail(loc: string, dir = qualityDir()) {
 const pageOf = (n: unknown) => (Number.isInteger(n) && (n as number) > 0 ? `#page=${n}` : "");
 const sourcePageOf = (o: unknown) => (o && typeof o === "object" ? (o as { sourcePage?: unknown }).sourcePage : undefined);
 
-/** O PDF dos critérios de uma prova (data/uploads/criteria/<job>_*.pdf), se existir. */
+/** O PDF dos critérios de uma prova (data/uploads/criteria/<job>_*.pdf), se existir; escolha determinística em criteriaPdf.ts. */
 export function criteriaPdf(jobId: string): string | null {
-  if (!/^[A-Za-z0-9_-]{4,80}$/.test(jobId)) return null;
-  const d = path.join(process.cwd(), "data", "uploads", "criteria");
-  const f = fs.existsSync(d) ? fs.readdirSync(d).find((x) => x.startsWith(`${jobId}_`) && x.endsWith(".pdf")) : undefined;
-  return f ? path.join(d, f) : null;
+  return criteriaPdfPath(jobId);
 }
 
 export type PanelAction =
@@ -273,10 +271,10 @@ export async function act(locs: string[], a: PanelAction, by: string, dir = qual
         if (hit && cur && a.action === "approve" && cur.baseHash !== contentHash(hit.q)) throw new Error("a pergunta mudou desde a proposta: corre a auditoria de novo");
         if (hit && a.action === "edit") {
           if (!a.payload) throw new Error("falta a correção editada");
-          const err = checkCorrection(hit.q, a.payload);
+          const err = checkCorrection(hit.q, a.payload, { jobId: s.loc.split("#")[0] });
           if (err) throw new Error(`a correção editada não encaixa: ${err}`);
         }
-        if (hit && cur && a.action === "approve") { const err = checkCorrection(hit.q, cur.payload); if (err) throw new Error(`a correção não encaixa: ${err}`); }
+        if (hit && cur && a.action === "approve") { const err = checkCorrection(hit.q, cur.payload, { jobId: s.loc.split("#")[0] }); if (err) throw new Error(`a correção não encaixa: ${err}`); }
         updateCorrection(f, s.loc, { action: a.action, by, note: a.note, payload: a.payload, baseHash: hit && a.action === "edit" ? contentHash(hit.q) : undefined });
         done.push(s.loc);
       }

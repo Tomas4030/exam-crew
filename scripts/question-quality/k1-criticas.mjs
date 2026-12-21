@@ -39,11 +39,11 @@ const CASES = [
 const EVIDENCE_ONLY = [
   { loc: "exam_1796659106769_18_jt11lg#grupo_v_q2_1", rule: "opcoes.vazia", recomendacao: "exclusao_temporaria",
     fonte: "Enunciado 715 2016 2.ª fase, p. 12: quatro gráficos x(t)",
-    recuperado: ["data/question-quality/k1/recuperadas/fq2016f2_v2_1_C.png", "data/question-quality/k1/recuperadas/fq2016f2_v2_1_D.png"],
+    recuperado: [path.join(process.env.QQ_DATA_DIR || "data/question-quality", "k1", "recuperadas", "fq2016f2_v2_1_C.png"), path.join(process.env.QQ_DATA_DIR || "data/question-quality", "k1", "recuperadas", "fq2016f2_v2_1_D.png")],
     nota: "Faltam as imagens das opções C e D. Foram recortadas do PDF oficial, mas juntá-las exige escrever na pasta da prova (não autorizado nesta fase)." },
   { loc: "exam_1797009175339_eduqa_2ezzb1#grupo_i_q2", rule: "imagens.corrompida", recomendacao: "exclusao_temporaria",
     fonte: "Enunciado 142 2002 1.ª fase 2.ª chamada, p. 3: nota à margem «₁H ₂He»",
-    recuperado: ["data/question-quality/k1/recuperadas/qui2002_grupo_i_q2_figura.png"],
+    recuperado: [path.join(process.env.QQ_DATA_DIR || "data/question-quality", "k1", "recuperadas", "qui2002_grupo_i_q2_figura.png")],
     nota: "A figura (90 bytes) está vazia; o recorte do PDF foi recuperado, mas substituí-la exige escrever na pasta da prova." },
 ];
 

@@ -1,6 +1,6 @@
 """Fase K.1.5: classifica a causa de cada diferença de cotação (regra criterios.cotacao) lendo os PDFs oficiais.
 
-Não altera cotações: só lê os PDFs e grava data/question-quality/k1/cotacoes.json.
+Não altera cotações: só lê os PDFs e grava k1/cotacoes.json em QQ_DATA_DIR (por omissão data/question-quality).
   pipeline/.venv/Scripts/python.exe scripts/question-quality/k1-cotacoes.py <runId>
 """
 import collections
@@ -13,7 +13,8 @@ import fitz
 
 sys.stdout.reconfigure(encoding="utf-8")
 RUN = sys.argv[1]
-base = os.path.join("data", "question-quality", "runs", RUN)
+QQ = os.environ.get("QQ_DATA_DIR") or os.path.join("data", "question-quality")
+base = os.path.join(QQ, "runs", RUN)
 findings = [json.loads(l) for l in open(os.path.join(base, "findings.ndjson"), encoding="utf-8") if '"criterios.cotacao"' in l]
 questions = {}
 for l in open(os.path.join(base, "questions.ndjson"), encoding="utf-8"):
@@ -240,7 +241,7 @@ for f in findings:
 cnt = collections.Counter(r["causa"] for r in out)
 real = [r for r in out if r["noTreino"]]
 cnt_real = collections.Counter(r["causa"] for r in real)
-os.makedirs(os.path.join("data", "question-quality", "k1"), exist_ok=True)
+os.makedirs(os.path.join(QQ, "k1"), exist_ok=True)
 json.dump({"run": RUN, "total": len(out), "porCausa": cnt, "noTreino": len(real), "noTreinoPorCausa": cnt_real, "itens": out},
-          open(os.path.join("data", "question-quality", "k1", "cotacoes.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+          open(os.path.join(QQ, "k1", "cotacoes.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 print(json.dumps({"total": len(out), "porCausa": cnt, "noTreino": len(real), "noTreinoPorCausa": cnt_real}, ensure_ascii=False, indent=1))
