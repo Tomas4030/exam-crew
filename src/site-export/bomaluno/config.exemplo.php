@@ -35,7 +35,7 @@ return array(
     // Rede de segurança: mesmo com opportunistic_purge => false, o 1.º pedido a seguir a abrir uma base cujo último purge
     // registado seja mais antigo que purge_interval (por exemplo depois de repor uma cópia antiga) apaga já o texto expirado.
     'purge_on_open' => true,
-    // Dias que as cópias <base>.sqlite.pre-vN.bak (feitas antes de migrar) ficam em _dados. Guardam texto de respostas:
+    // Dias que as cópias <base>.sqlite.pre-vN.bak (feitas antes de migrar) e .copia-*.bak (php lib/cli.php copia) ficam em _dados. Guardam texto de respostas:
     // o purge apaga as mais antigas. Omissão 7; máximo 30 (valores maiores são limitados a 30; mínimo 1).
     'backup_keep_days' => 7,
 
@@ -49,6 +49,10 @@ return array(
     // reutilizadas. Recomendação: usar SQLite ou correr periodicamente OPTIMIZE TABLE ba_answer_text (o comando
     // "php lib/cli.php purge" já o faz depois de apagar linhas em MySQL/MariaDB).
     // --- M4 · conta (lib/modules/conta.php). Valores por omissão entre parênteses. ---
+    // Interruptor das contas: só true liga registo e entrada. Por omissão estão desligadas (e as ligações para a conta escondidas) até
+    // haver decisão sobre menores e proteção de dados. O treino sem conta não depende disto.
+    // 'accounts_enabled' => true,
+    // Conferir tudo sem mostrar credenciais: php lib/cli.php diagnostico --rede
     // 'session_ttl' => 2592000,              // duração da sessão em segundos (30 dias)
     // 'cookie_secure' => true,               // false SÓ para http local
     // 'cookie_path' => null,                 // null: pasta-mãe de treino/ (ex.: /exercicios/)
@@ -59,7 +63,9 @@ return array(
     // 'google_jwks_file' => null,            // JWKS local (testes); senão usa google_jwks_url com cache em _dados
     // 'google_jwks_url' => 'https://www.googleapis.com/oauth2/v3/certs', 'google_jwks_ttl' => 21600, 'google_leeway' => 30,
     // Email: 'file' (omissão) escreve _dados/outbox/*.eml e NUNCA envia; 'mail' (função mail()), 'smtp' ou 'null' só por configuração.
-    // 'mail_adapter' => 'file', 'mail_from' => 'nao-responder@exemplo.pt',
+    // Sem 'smtp' ou 'mail' (e site_url) o registo por email e a recuperação ficam fechados: não se promete uma mensagem que não chega.
+    // 'mail_adapter' => 'file', 'mail_from' => 'Bom Aluno <nao-responder@exemplo.pt>',
+    // secure: 'tls' (STARTTLS, porta 587) ou 'ssl' (porta 465); o certificado do servidor é sempre verificado.
     // 'mail_smtp' => array('host' => '', 'port' => 587, 'secure' => 'tls', 'user' => '', 'pass' => '', 'timeout' => 10),
     // Limites [máximo, janela em segundos]:
     // 'auth_limits' => array('login_ip' => array(100, 900), 'login_email' => array(8, 900), 'register_ip' => array(60, 3600),
@@ -98,7 +104,7 @@ return array(
     // 'report_limits' => array('owner' => array(20, 3600), 'ip' => array(120, 3600)),
     // ATENÇÃO: os comentários dos relatos (ba_reports.comment e a exportação) são TEXTO EM BRUTO, não HTML. Quem os mostrar
     // (painel, email, ExamCrew) tem de os escapar (htmlspecialchars ou equivalente); nunca os inserir como HTML.
-    // Destino de inscrição (desligado). href = url + params + subject + origem; nunca notas, respostas, emails ou ids.
+    // Destino de inscrição (desligado). href = url + params + subject (disciplina) + origem (resultado | historico | progresso); nunca notas, respostas, emails ou ids.
     // 'signup' => array('enabled' => false, 'url' => '', 'label' => 'Conhecer as explicações',
-    //     'params' => array('utm_source' => 'bomaluno'), 'subject_param' => 'subject', 'origin_param' => 'origem'),
+    //     'params' => array('utm_source' => 'bomaluno', 'utm_medium' => 'treino', 'utm_campaign' => 'CAMPANHA'), 'subject_param' => 'subject', 'origin_param' => 'origem'),
 );

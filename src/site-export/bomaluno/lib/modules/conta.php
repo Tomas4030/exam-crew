@@ -23,6 +23,7 @@
 function ba_acc_defaults()
 {
     return array(
+        'accounts_enabled' => null,      // true liga registo e entrada; null ou false: desligados (null só liga em test_mode)
         'session_ttl' => 2592000,        // 30 dias
         'cookie_secure' => true,         // false só para http local
         'cookie_path' => null,           // null => pasta-mãe de treino/ (ex.: /exercicios/)
@@ -60,6 +61,40 @@ function ba_acc_cfg($k)
         return array_merge($d[$k], $c[$k]);
     }
     return isset($c[$k]) ? $c[$k] : $d[$k];
+}
+
+/** Contas ligadas? Só por decisão expressa (accounts_enabled => true); o modo de teste liga-as por omissão. */
+function ba_acc_enabled()
+{
+    $v = ba_acc_cfg('accounts_enabled');
+    return $v === null ? !empty(ba_config()['test_mode']) : $v === true;
+}
+
+/** Mostrar ligações para a conta? Com as contas desligadas, só a quem ainda tem sessão (para sair, exportar ou eliminar). */
+function ba_acc_visible($ctx)
+{
+    return ba_acc_enabled() || ba_acc_session_user($ctx) !== null;
+}
+
+/** Há envio real de email? 'file' só guarda em disco, por isso só conta em modo de teste. Sem site_url as ligações não abrem. */
+function ba_acc_email_ready()
+{
+    $ad = (string)ba_acc_cfg('mail_adapter');
+    if (!empty(ba_config()['test_mode'])) {
+        return true;
+    }
+    return ($ad === 'mail' || ($ad === 'smtp' && ba_acc_cfg('mail_smtp')['host'] !== '')) && (string)ba_acc_cfg('site_url') !== '';
+}
+
+/** Registo e entrada param aqui com as contas desligadas; com $email, também quando não há como enviar a mensagem prometida. */
+function ba_acc_gate($email = false)
+{
+    if (!ba_acc_enabled()) {
+        ba_fail('contas_desligadas', 'A conta ainda não está disponível. Podes treinar sem conta.', 503);
+    }
+    if ($email && !ba_acc_email_ready()) {
+        ba_fail('email_indisponivel', 'De momento não conseguimos enviar emails. Tenta mais tarde.', 503);
+    }
 }
 
 ba_register_routes(array(
@@ -217,7 +252,11 @@ function ba_acc_mail($to, $subject, $body, $now)
             return (bool)@mail($to, ba_acc_mime_subject($subject), $body, $headers);
         }
         if ($ad === 'smtp') {
-            return ba_acc_smtp_send(ba_acc_cfg('mail_smtp'), $from, $to, ba_acc_mail_raw($from, $to, $subject, $body, $now));
+            $r = ba_acc_smtp_run(ba_acc_cfg('mail_smtp'), $from, $to, ba_acc_mail_raw($from, $to, $subject, $body, $now));
+            if (!$r['ok']) {
+                error_log('[bomaluno] falha ao enviar email: SMTP ' . $r['step'] . ' ' . $r['code']); // sem endereços nem conteúdo
+            }
+            return $r['ok'];
         }
     } catch (Throwable $e) {
         error_log('[bomaluno] falha ao enviar email: ' . get_class($e));
@@ -232,55 +271,84 @@ function ba_acc_mail_raw($from, $to, $subject, $body, $now)
         . 'To: ' . $to . "\r\n"
         . 'Subject: ' . ba_acc_mime_subject($subject) . "\r\n"
         . 'Date: ' . gmdate('D, d M Y H:i:s', $now) . " +0000\r\n"
-        . 'Message-ID: <' . ba_new_id() . "@bomaluno.invalid>\r\n"
+        . 'Message-ID: <' . ba_new_id() . '@' . ba_acc_mail_host($from) . ">\r\n"
         . "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n"
         . str_replace("\n", "\r\n", str_replace("\r\n", "\n", $body)) . "\r\n";
 }
 
-/** SMTP mínimo (STARTTLS/SSL + AUTH LOGIN). Desligado por omissão; não é exercitado pelos testes (sem rede). */
-function ba_acc_smtp_send($s, $from, $to, $raw)
+/** Endereço simples de «Nome <a@b.pt>» ou «a@b.pt» (o envelope SMTP não aceita o nome). */
+function ba_acc_mail_addr($v)
 {
-    if (empty($s['host'])) {
-        return false;
+    return trim(preg_match('/<([^<>]+)>/', (string)$v, $m) ? $m[1] : (string)$v);
+}
+
+/** Domínio com que o servidor se apresenta (EHLO, Message-ID): o do remetente. Um nome inventado conta como sinal de spam. */
+function ba_acc_mail_host($from)
+{
+    $h = strtolower(substr((string)strrchr(ba_acc_mail_addr($from), '@'), 1));
+    return preg_match('/^[a-z0-9.-]+$/', $h) ? $h : 'localhost';
+}
+
+/**
+ * SMTP mínimo (STARTTLS ou SSL, com o certificado verificado, e AUTH LOGIN). Com $raw === null só liga, cifra e autentica: não
+ * envia nada. Devolve {ok, step: etapa onde parou, code: código do servidor ou ''}; nunca credenciais, endereços nem conteúdo.
+ */
+function ba_acc_smtp_run($s, $from, $to, $raw)
+{
+    $step = 'configuração';
+    $code = '';
+    $end = function ($ok) use (&$step, &$code) {
+        return array('ok' => $ok, 'step' => $ok ? 'fim' : $step, 'code' => $code);
+    };
+    $from = ba_acc_mail_addr($from);
+    $to = ba_acc_mail_addr($to);
+    if (empty($s['host']) || preg_match('/[\s<>]/', $from . $to) || !in_array($s['secure'], array('tls', 'ssl', ''), true)) {
+        return $end(false);
     }
-    $timeout = (int)$s['timeout'];
-    $remote = (($s['secure'] === 'ssl') ? 'ssl://' : 'tcp://') . $s['host'] . ':' . (int)$s['port'];
-    $fp = @stream_socket_client($remote, $en, $es, $timeout);
+    $timeout = max(1, (int)$s['timeout']);
+    $step = 'ligação';
+    $ctx = stream_context_create(array('ssl' => array('peer_name' => $s['host'])));
+    $fp = @stream_socket_client(($s['secure'] === 'ssl' ? 'ssl://' : 'tcp://') . $s['host'] . ':' . (int)$s['port'], $en, $es, $timeout, STREAM_CLIENT_CONNECT, $ctx);
     if (!$fp) {
-        return false;
+        return $end(false);
     }
     stream_set_timeout($fp, $timeout);
-    $reply = function () use ($fp) {
+    $reply = function ($name, $expect) use ($fp, &$step, &$code) {
+        $step = $name;
         $code = '';
         while (($l = fgets($fp, 1024)) !== false) {
             $code = substr($l, 0, 3);
-            if (isset($l[3]) && $l[3] === ' ') {
+            if (!isset($l[3]) || $l[3] !== '-') {
                 break;
             }
         }
-        return $code;
+        $code = preg_match('/^\d{3}$/', $code) ? $code : '';
+        return in_array($code, (array)$expect, true);
     };
-    $cmd = function ($c, $expect) use ($fp, $reply) {
-        fwrite($fp, $c . "\r\n");
-        return $reply() === $expect;
+    $cmd = function ($name, $c, $expect) use ($fp, $reply) {
+        @fwrite($fp, $c . "\r\n");
+        return $reply($name, $expect);
     };
-    $ok = $reply() === '220' && $cmd('EHLO bomaluno.invalid', '250');
+    $ehlo = 'EHLO ' . ba_acc_mail_host($from);
+    $ok = $reply('saudação', '220') && $cmd('EHLO', $ehlo, '250');
     if ($ok && $s['secure'] === 'tls') {
-        $ok = $cmd('STARTTLS', '220') && @stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)
-            && $cmd('EHLO bomaluno.invalid', '250');
+        $ok = $cmd('STARTTLS', 'STARTTLS', '220');
+        if ($ok) {
+            $step = 'certificado TLS';
+            $ok = @stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT) === true && $cmd('EHLO', $ehlo, '250');
+        }
     }
-    if ($ok && $s['user'] !== '') {
-        $ok = $cmd('AUTH LOGIN', '334') && $cmd(base64_encode($s['user']), '334') && $cmd(base64_encode($s['pass']), '235');
+    if ($ok && (string)$s['user'] !== '') {
+        $ok = $cmd('autenticação', 'AUTH LOGIN', '334') && $cmd('autenticação', base64_encode($s['user']), '334')
+            && $cmd('autenticação', base64_encode($s['pass']), '235');
     }
-    $ok = $ok && $cmd('MAIL FROM:<' . $from . '>', '250') && $cmd('RCPT TO:<' . $to . '>', '250') && $cmd('DATA', '354');
-    if ($ok) {
-        $data = preg_replace('/^\./m', '..', $raw);
-        fwrite($fp, $data . "\r\n.\r\n");
-        $ok = $reply() === '250';
+    if ($ok && $raw !== null) {
+        $ok = $cmd('remetente', 'MAIL FROM:<' . $from . '>', '250') && $cmd('destinatário', 'RCPT TO:<' . $to . '>', array('250', '251'))
+            && $cmd('DATA', 'DATA', '354') && $cmd('mensagem', preg_replace('/^\./m', '..', rtrim($raw, "\r\n")) . "\r\n.", '250');
     }
     @fwrite($fp, "QUIT\r\n");
     fclose($fp);
-    return $ok;
+    return $end($ok);
 }
 
 function ba_acc_link($fragment, $token)
@@ -468,6 +536,7 @@ const BA_ACC_MSG_GENERIC = 'Se este email puder ser usado, enviámos uma mensage
 
 function ba_act_conta_register($ctx)
 {
+    ba_acc_gate(true);
     $in = $ctx['in'];
     $now = $ctx['now'];
     ba_acc_throttle('register_ip', $ctx['ip'], $now);
@@ -517,6 +586,7 @@ function ba_act_conta_register($ctx)
  */
 function ba_act_conta_verify($ctx)
 {
+    ba_acc_gate();
     $now = $ctx['now'];
     ba_acc_throttle('token_ip', $ctx['ip'], $now);
     $token = ba_acc_token_in($ctx['in']);
@@ -549,6 +619,7 @@ function ba_act_conta_verify($ctx)
 
 function ba_act_conta_login($ctx)
 {
+    ba_acc_gate();
     $in = $ctx['in'];
     $now = $ctx['now'];
     ba_acc_throttle('login_ip', $ctx['ip'], $now);
@@ -596,6 +667,7 @@ function ba_act_conta_logout($ctx)
 
 function ba_act_conta_forgot($ctx)
 {
+    ba_acc_gate(true);
     $now = $ctx['now'];
     ba_acc_throttle('forgot_ip', $ctx['ip'], $now);
     $email = ba_acc_norm_email(isset($ctx['in']['email']) ? $ctx['in']['email'] : null);
@@ -614,6 +686,7 @@ function ba_act_conta_forgot($ctx)
 
 function ba_act_conta_reset($ctx)
 {
+    ba_acc_gate();
     $now = $ctx['now'];
     ba_acc_throttle('token_ip', $ctx['ip'], $now);
     $token = ba_acc_token_in($ctx['in']);
@@ -865,6 +938,7 @@ function ba_acc_google_verify($jwt, $now)
 
 function ba_act_conta_google($ctx)
 {
+    ba_acc_gate();
     $now = $ctx['now'];
     if ((string)ba_acc_cfg('google_client_id') === '') {
         ba_acc_google_unavailable(); // sem rede nem leitura da base
@@ -923,11 +997,13 @@ function ba_act_conta_me($ctx)
     $visitor = isset($ctx['token']) && $ctx['token'] !== '' && ba_owner_by_token($ctx['token']) ? true : false;
     // O client id do Google é público (vai no botão); null = entrar com Google indisponível.
     $gid = (string)ba_acc_cfg('google_client_id');
-    $google = $gid !== '' ? array('clientId' => $gid) : null;
+    $on = ba_acc_enabled();
+    $google = $on && $gid !== '' ? array('clientId' => $gid) : null;
+    $acc = array('enabled' => $on, 'email' => $on && ba_acc_email_ready());
     if (!$u) {
-        return array('user' => null, 'visitor' => $visitor, 'subjects' => array(), 'google' => $google);
+        return array('user' => null, 'visitor' => $visitor, 'subjects' => array(), 'google' => $google, 'accounts' => $acc);
     }
-    return array('user' => ba_acc_user_public($u), 'visitor' => $visitor, 'subjects' => ba_acc_subject_rows($u['id']), 'google' => $google);
+    return array('user' => ba_acc_user_public($u), 'visitor' => $visitor, 'subjects' => ba_acc_subject_rows($u['id']), 'google' => $google, 'accounts' => $acc);
 }
 
 /** Preferências permitidas por disciplina (nada de dados pessoais além do que o aluno escolhe). */

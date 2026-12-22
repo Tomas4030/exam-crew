@@ -42,19 +42,28 @@ C:/xampp/php/php.exe -S 127.0.0.1:8795 -t <pasta> scripts/bom-aluno/php-router.p
 3. Confirmar no servidor que `/exercicios/_app/bomaluno/catalogo.json` e `/exercicios/_dados/` respondem 403.
 4. Primeiro envio com `enabled => false` em config.php: a API responde 503 e o resto do site não depende dela.
 5. Cron diário recomendado: `php exercicios/_app/bomaluno/lib/cli.php purge` (apaga o texto escrito com mais de 90 dias, os `.bak` antigos e, em MySQL, corre `OPTIMIZE TABLE`). Sem cron, o purge corre no primeiro pedido de cada dia.
-6. Ativar com `enabled => true`.
+6. `php exercicios/_app/bomaluno/lib/cli.php diagnostico --rede` sem erros.
+7. Ativar com `enabled => true`.
+
+## Cópias de segurança
+
+- SQLite: `php exercicios/_app/bomaluno/lib/cli.php copia` faz uma cópia de um só instante, com o site a funcionar ou parado (`enabled => false`), e confirma-a. Não migra nem altera a base. Fica em `_dados/` (fechada à web) e o purge apaga-a ao fim de `backup_keep_days`; com `enabled => false` o purge não corre e tem de ser apagada à mão. Se for interrompida, o resto (`.parte`) não serve para repor e sai na cópia ou no purge seguintes, passada uma hora; com o site parado, apagá-lo também à mão. Precisa de SQLite 3.27 ou mais.
+- As respostas escritas que fariam 90 dias dentro do prazo da cópia não seguem nela (com 7 dias, as que já têm 83 ou mais); tudo o resto segue. Repor uma cópia perde só esse texto, que estava a dias de ser apagado.
+- Uma cópia no mesmo servidor não protege da perda do servidor: guardar outra fora, cifrada, e apagá-la ao fim dos mesmos `backup_keep_days`. Guardada mais tempo, volta a ter texto com mais de 90 dias.
+- MySQL/MariaDB: `mysqldump` ou as cópias do alojamento. Levam todo o texto: guardadas N dias, contêm texto até 90 + N dias.
+- Repor: `enabled => false`, apagar `bomaluno.sqlite-journal`, `bomaluno.sqlite-wal` e `bomaluno.sqlite-shm` se existirem (se ficarem, o SQLite aplica-os à cópia e pode corrompê-la), pôr a cópia no lugar de `bomaluno.sqlite`, `enabled => true`.
 
 ## Retenção do texto escrito (90 dias)
 
 - `retention_days` nunca passa de 90. As leituras escondem o texto expirado logo no prazo; o apagamento físico corre no purge.
 - SQLite: `secure_delete` ligado e o WAL esvaziado depois do purge (o texto apagado não fica nos bytes do ficheiro).
 - MySQL/MariaDB: o InnoDB pode manter páginas libertadas até serem reutilizadas; o purge corre `OPTIMIZE TABLE ba_answer_text`. Preferir SQLite se for possível.
-- As cópias `*.pre-vN.bak` feitas antes de migrar são apagadas ao fim de `backup_keep_days` (omissão 7, máximo 30). Cópias feitas à mão (FTP, cópias do alojamento) ficam fora deste controlo e têm de respeitar o mesmo prazo.
+- As cópias `*.pre-vN.bak` feitas antes de migrar são apagadas ao fim de `backup_keep_days` (omissão 7, máximo 30). Levam todo o texto da base, por isso podem conter texto com até 90 dias mais esse prazo; depois de confirmar a migração, apagá-las à mão. As de `cli.php copia` não têm este efeito (ver «Cópias de segurança»). Cópias feitas à mão (FTP, cópias do alojamento) ficam fora deste controlo e têm de respeitar o mesmo prazo.
 
 ## Migrações
 
 - Uma por ficheiro em `lib/migrations/` (001 núcleo, 002 estudo, 003 conta, 004 comunidade, 005 regras congeladas e prazos das tentativas, 006 primeira tentativa por família e estatísticas agregadas, 007 versões da correção, retificações e estatísticas por versão). Cada uma aplicada fica registada em `ba_meta` (`migration:<n>`); o PHP aplica todas as que faltam, por ordem, no primeiro pedido. Aplicar duas vezes não muda nada.
-- Antes de uma exportação com migrações novas: copiar `_dados/bomaluno.sqlite` (ou `mysqldump`) para fora da pasta pública. O PHP também deixa uma cópia `.pre-vN.bak` (ver retenção).
+- Antes de uma exportação com migrações novas: `php lib/cli.php copia` (ou `mysqldump`) e levar a cópia para fora da pasta pública. O PHP também deixa uma cópia `.pre-vN.bak` (ver retenção).
 - Nada foi publicado: a 003 foi alterada no lugar durante a V1. Bases de ensaio criadas antes de 17-12 têm de ser recriadas.
 - Depois da 007 numa base com dados: `php lib/cli.php stats-rebuild` (as estatísticas passam para `ba_first_answers`, `ba_family_stats` e `ba_owner_quality`; `ba_item_first` e `ba_item_stats` deixam de ser lidas e o `stats-rebuild` completo esvazia-as).
 
@@ -103,9 +112,10 @@ C:/xampp/php/php.exe -S 127.0.0.1:8795 -t <pasta> scripts/bom-aluno/php-router.p
 
 | Serviço | Estado local | Para ligar |
 |---|---|---|
+| Contas | Desligadas por omissão; registo, entrada e ligações para a conta fechados | `accounts_enabled => true`, só depois da decisão RGPD e de menores |
 | Google (entrar com Google) | Verificação RS256 testada com chaves de teste; sem client id o botão não aparece | `google_client_id` e JWKS (URL ou cópia em `google_jwks_file`) em config.php |
-| Email (verificação, recuperação) | Caixa de saída em ficheiro (`_dados/outbox/`), nunca envia | SMTP ou serviço do responsável e `site_url` em config.php |
+| Email (verificação, recuperação) | Envio SMTP testado com um servidor falso local (STARTTLS, certificado verificado, entrada); nunca com um servidor real | `mail_adapter => 'smtp'`, `mail_smtp`, `mail_from` e `site_url` em config.php; `diagnostico --rede` e depois `cli.php email-teste --para=<o seu endereço>` |
 | Destino de inscrição (explicador) | Desligado | URL e parâmetros aprovados em config.php (`signup`) |
 | Publicidade no treino | Desligada | `ads` em config.php e o gancho `window.BA_AD_RENDER` na página |
-| Métricas agregadas | Desligadas (`metrics_enabled => false`) | Ligar em config.php |
+| Métricas agregadas | Desligadas (`metrics_enabled => false`) | Ligar em config.php; quadro por disciplina: `php lib/export-relatos.php --inscricoes` |
 | Contas em produção | — | Validação RGPD e de menores, e política de cópias de segurança compatível com os 90 dias |

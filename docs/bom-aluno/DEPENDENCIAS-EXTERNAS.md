@@ -11,7 +11,7 @@ Estado a 18-12-2026, ronda 5. Configuração em `<base>/_dados/config.php` (mode
 | Base de dados MySQL/MariaDB no alojamento (motor, versão, quota, ligações simultâneas) | Responsável pelo alojamento | Funciona com SQLite em `_dados/`; sem ensaio de concorrência no servidor da empresa | `dsn`, `user`, `pass` |
 | Versão de PHP do alojamento (o código exige 7.4 ou mais, com pdo_sqlite ou pdo_mysql, openssl, zlib) | Alojamento | Não arranca | painel do alojamento |
 | Client id do Google (início de sessão com Google) | Responsável (consola Google) | Só conta com email e palavra-passe; botão Google escondido | `google_client_id` |
-| Envio de email (SMTP) para verificação e recuperação de palavra-passe | Responsável | Contas por email não se verificam (o adaptador `file` só escreve em `_dados`) | `mail_adapter`, `mail_from`, `mail_smtp` |
+| Envio de email (SMTP) para verificação e recuperação de palavra-passe | Responsável | Registo por email e recuperação fechados (503); não se promete uma mensagem que não chega | `mail_adapter`, `mail_from`, `mail_smtp` |
 | Endereço definitivo do formulário Da Vinci e parâmetros de campanha acordados | Outra equipa | Convite de inscrição desligado (`signup.enabled = false`) | `signup` |
 | Totais de formulários enviados e contactos qualificados por campanha | Outra equipa | Só se medem convite visto e clique (o resto não é visível a partir de /exercicios/) | relatório da outra equipa |
 | Fornecedor de anúncios para os espaços do treino (resultado, histórico, progresso) | Responsável | Espaços desligados; nada reservado | `ads` e o gancho `window.BA_AD_RENDER` |
@@ -27,7 +27,7 @@ Estado a 18-12-2026, ronda 5. Configuração em `<base>/_dados/config.php` (mode
 | Confirmar as exclusões por omissão (623: três temas fora da tabela; 735: «Matemática e Arte»; 639: Oralidade) e os tópicos «sem decisão» | Responsável pedagógico | Assinaladas nos ficheiros | Idem |
 | Taxonomia para os temas opcionais da 635 (inferência estatística, primitivas e integrais, matrizes) e para 138, 839, 848, 849 | Equipa de conteúdos | Não existe no catálogo | Não se pode verificar a cobertura das alternativas da 635 nem ligar perguntas |
 | Regras de correção numérica (163 revistas: 63 validadas tecnicamente, 72 incorretas, 24 para revisão humana, 4 ambíguas) | Responsável, uma a uma em `/bom-aluno/numerica` | 51 aprovadas em 2026-12-22 | As restantes continuam em autoavaliação |
-| Proteção de menores, fundamento legal, transparência e prazos (RGPD) antes de ativar contas, medição ou publicidade personalizada | Responsável e encarregado de proteção de dados | Por decidir | Contas e medição devem ficar desligadas em produção até haver decisão |
+| Proteção de menores, fundamento legal, transparência e prazos (RGPD) antes de ativar contas, medição ou publicidade personalizada | Responsável e encarregado de proteção de dados | Por decidir | Contas desligadas por omissão (`accounts_enabled`), tal como a medição (`metrics_enabled`) |
 | D5: o que era o «título histórico das provas unificadas» | Responsável | Não identificado no código | Títulos atuais mantêm-se (nome unificado, 301 do endereço antigo) |
 | H1 das disciplinas: manter o complemento só para leitores de ecrã ou torná-lo visível | Responsável | Complemento invisível com o ano | Nenhum (avisos resolvidos) |
 | Ligação «Calendário» do topo do site aponta para a página de 2026 | Outra equipa | Fora de /exercicios/ | Nenhum no treino |
@@ -47,10 +47,10 @@ Sem estes documentos a simulação de 2027 fica indisponível, com a explicaçã
 
 O Bom Aluno só vê o que acontece em /exercicios/: o convite mostrado e o clique. Um clique não prova que o formulário foi enviado, por isso a aplicação nunca conta inscrições sozinha. O circuito proposto, por decidir com a equipa da Da Vinci:
 
-1. O convite abre o formulário com os parâmetros fixos da campanha (`utm_source=bomaluno`, `utm_medium=treino`, `utm_campaign=<campanha>`), a disciplina (`subject`) e a origem (`origem`: resultado, histórico ou progresso). Não leva nota, respostas, tema, identificador do aluno nem da tentativa.
+1. O convite abre o formulário com os parâmetros fixos da campanha (`utm_source=bomaluno`, `utm_medium=treino`, `utm_campaign=<campanha>`), a disciplina (`subject`) e a origem (`origem`: `historico` ao carregar em «Rever» no histórico, `resultado` nos outros casos). Não leva nota, respostas, tema, identificador do aluno nem da tentativa.
 2. O formulário da Da Vinci guarda esses parâmetros junto de cada envio. É a única alteração pedida do lado deles.
 3. A Da Vinci envia um total por dia e por disciplina (só números, sem nomes nem contactos), por exemplo uma vez por semana.
-4. O responsável regista cada total com `php lib/export-relatos.php --inscricao-confirmada=N --disciplina=<id> --dia=AAAA-MM-DD`. O total fica no contador `inscricao_confirmada`, ao lado de `inscricao_vista` e `inscricao_clique`. Os três contadores saem juntos na exportação, e é aí que se compara vista, clique e inscrição.
+4. O responsável regista cada total com `php lib/export-relatos.php --inscricao-confirmada=N --disciplina=<id> --dia=AAAA-MM-DD`. O total fica no contador `inscricao_confirmada`, ao lado de `inscricao_vista` e `inscricao_clique`. Uma disciplina que não existe é recusada, para um erro de escrita não perder o total. O quadro com treinos, convites, cliques e inscrições por disciplina sai com `php lib/export-relatos.php --inscricoes` (`--csv` para abrir no Excel).
 
 Falta decidir: o nome da campanha, se a Da Vinci aceita guardar os parâmetros, a periodicidade do total e quem o envia. Sem isso, a medição fica no clique. As métricas só funcionam com `metrics_enabled = true`, que depende da decisão sobre proteção de dados (ver «Decisões e aprovações humanas»).
 

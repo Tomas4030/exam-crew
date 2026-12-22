@@ -23,6 +23,8 @@ return array(
 
 Tudo o resto fica desligado até haver decisão: contas com Google ou email, métricas, convite de inscrição, publicidade.
 
+Conferir em qualquer altura, também com `enabled => false`: `php exercicios/_app/bomaluno/lib/cli.php diagnostico --rede`. Mostra o que está certo, desligado ou errado; nunca mostra credenciais e não envia emails.
+
 ## Núcleo
 
 | Chave | Omissão | Produção | Efeito |
@@ -36,13 +38,14 @@ Tudo o resto fica desligado até haver decisão: contas com Google ou email, mé
 | `max_text_chars`, `max_body_bytes`, `max_items_per_attempt` | 20000, 65536, 120 | omissão | Limites de pedido |
 | `rate_ip_per_min`, `rate_owner_per_min` | 300, 240 | omissão; rever atrás de CDN | Limites de ritmo (por `REMOTE_ADDR`) |
 | `opportunistic_purge`, `purge_interval`, `purge_on_open` | `true`, 86400, `true` | omissão; com cron pode ficar `opportunistic_purge => false` | Purge diário |
-| `backup_keep_days` | 7 | 7 (1 a 30) | Cópias `.pre-vN.bak` antes de migrar |
+| `backup_keep_days` | 7 | 7 (1 a 30) | Cópias `.pre-vN.bak` antes de migrar e `.copia-*.bak` de `cli.php copia` |
 | `exam_year_rollover` | `'08-01'` | omissão | Mudança do «ano do exame» (hora de Lisboa) |
 
 ## Contas (desligadas até à decisão RGPD e de menores)
 
 | Chave | Omissão | Efeito |
 |---|---|---|
+| `accounts_enabled` | `null` (desligadas; ligadas só com `test_mode`) | `true` liga registo e entrada. Desligadas: as ações respondem 503 `contas_desligadas` e as ligações para a conta só aparecem a quem já tinha sessão, que pode sair, exportar e eliminar |
 | `session_ttl` | 2592000 (30 dias) | Duração da sessão |
 | `cookie_secure` | `true` | `false` só em http local |
 | `cookie_path` | `null` (pasta-mãe de `treino/`) | Caminho do cookie |
@@ -50,7 +53,7 @@ Tudo o resto fica desligado até haver decisão: contas com Google ou email, mé
 | `verify_ttl`, `reset_ttl`, `password_min` | 172800, 3600, 8 | Prazos e mínimo de palavra-passe |
 | `google_client_id` | `''` | Vazio: botão do Google escondido (503 `google_indisponivel`) |
 | `google_jwks_url`, `google_jwks_file`, `google_jwks_ttl`, `google_leeway` | URL da Google, `null`, 21600, 30 | Verificação dos tokens do Google |
-| `mail_adapter` | `'file'` | `file` (caixa de saída em `_dados/outbox`), `mail`, `smtp` ou `null` |
+| `mail_adapter` | `'file'` | `file` (caixa de saída em `_dados/outbox`), `mail`, `smtp` ou `null`. Sem `smtp`/`mail` e `site_url`, o registo por email e a recuperação ficam fechados (503 `email_indisponivel`) |
 | `mail_from`, `mail_smtp` | — | Remetente e servidor SMTP (`host`, `port`, `secure`, `user`, `pass`, `timeout`) |
 | `auth_limits` | ver `config.exemplo.php` | Limites de entrada, registo, recuperação e Google |
 
@@ -84,8 +87,8 @@ O tempo do plano é escolhido pelo aluno (10 a 120 minutos, 25 por omissão); n�
 
 | Chave | Omissão | Efeito |
 |---|---|---|
-| `signup` | `enabled => false` | Convite depois do resultado. `url` (http ou https), `label`, `params` fixos da campanha (`utm_*`), `subject_param`, `origin_param`. A aplicação só envia a origem; nunca nota, respostas, tema nem identificadores |
-| `metrics_enabled` | `false` | Contadores diários agregados: `treino_inicio`, `treino_entregue`, `revisao_aberta`, `inscricao_vista`, `inscricao_clique` (vista e clique 1 por sessão e dia). Inscrições confirmadas só pela linha de comandos (`php lib/export-relatos.php --inscricao-confirmada=N`) |
+| `signup` | `enabled => false` | Convite depois do resultado. `url` (http ou https), `label`, `params` fixos da campanha (`utm_*`), `subject_param`, `origin_param`. Seguem a disciplina (`subject`) e a origem (`origem`: `historico` ao carregar em «Rever» no histórico, `resultado` nos outros casos: logo após a entrega, ao recarregar ou por ligação direta; `progresso` está aceite mas ainda não tem convite); nunca nota, respostas, tema nem identificadores |
+| `metrics_enabled` | `false` | Contadores diários agregados: `treino_inicio`, `treino_entregue`, `revisao_aberta`, `inscricao_vista`, `inscricao_clique` todos com a disciplina (vista e clique 1 por sessão, disciplina e dia). Inscrições confirmadas só pela linha de comandos (`php lib/export-relatos.php --inscricao-confirmada=N --disciplina=<id>`). Quadro por disciplina: `php lib/export-relatos.php --inscricoes [--desde=] [--ate=] [--csv]` |
 | `ads` | `enabled => false`, sem espaços | Espaços permitidos: `resultado`, `historico`, `progresso` (`height` de 90 a 600 px, reservada antes de carregar). Nunca na sessão nem na revisão. A página tem de definir `window.BA_AD_RENDER(el, slot)`; sem o gancho o espaço não aparece |
 
 Exemplo, para quando houver URL e parâmetros aprovados:

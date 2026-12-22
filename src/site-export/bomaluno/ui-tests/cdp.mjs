@@ -16,12 +16,12 @@ export async function launch(userDir, port = 9333) {
 }
 
 export class Tab {
-  constructor(ws, id) { this.ws = ws; this.id = id; this.n = 0; this.pending = new Map(); this.listeners = []; this.console = []; this.requests = []; this.failed = []; }
+  constructor(ws, id, port) { this.ws = ws; this.id = id; this.port = port; this.n = 0; this.pending = new Map(); this.listeners = []; this.console = []; this.requests = []; this.failed = []; }
   static async open(port, url) {
     const t = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: "PUT" })).json();
     const ws = new WebSocket(t.webSocketDebuggerUrl);
     await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
-    const tab = new Tab(ws, t.id);
+    const tab = new Tab(ws, t.id, port);
     ws.onmessage = (m) => tab.onMsg(JSON.parse(m.data));
     await tab.send("Page.enable"); await tab.send("Runtime.enable"); await tab.send("Network.enable"); await tab.send("Log.enable");
     if (url) await tab.goto(url);
@@ -66,5 +66,5 @@ export class Tab {
   async viewport(w, h, mobile) { await this.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: !!mobile }); }
   async initScript(source) { await this.send("Page.addScriptToEvaluateOnNewDocument", { source }); }
   async offline(on) { await this.send("Network.emulateNetworkConditions", { offline: on, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }); }
-  async close() { try { this.ws.close(); await fetch(`http://127.0.0.1:${9333}/json/close/${this.id}`); } catch { /* ignorar */ } }
+  async close() { try { this.ws.close(); await fetch(`http://127.0.0.1:${this.port}/json/close/${this.id}`); } catch { /* ignorar */ } }
 }

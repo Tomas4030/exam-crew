@@ -1041,10 +1041,10 @@ function ba_act_com_signup($ctx)
     $ads = ba_com_ads_public();
     $url = isset($c['url']) && is_string($c['url']) ? trim($c['url']) : '';
     if (empty($c['enabled']) || !preg_match('#^https?://[^\s]+$#i', $url)) {
-        return array('enabled' => false, 'label' => null, 'href' => null, 'ads' => $ads);
+        return array('enabled' => false, 'label' => null, 'href' => null, 'ads' => $ads, 'accounts' => ba_acc_visible($ctx));
     }
     $origin = isset($ctx['in']['origin']) ? $ctx['in']['origin'] : null;
-    if (!is_string($origin) || !in_array($origin, array('resultado', 'revisao'), true)) {
+    if (!is_string($origin) || !in_array($origin, array('resultado', 'historico', 'progresso', 'revisao'), true)) {
         ba_fail('origem_invalida', 'A origem é inválida.', 400);
     }
     $params = array();
@@ -1068,7 +1068,7 @@ function ba_act_com_signup($ctx)
         $frag = '#' . $p[1];
     }
     $href = $url . (strpos($url, '?') === false ? '?' : '&') . http_build_query($params, '', '&', PHP_QUERY_RFC3986) . $frag;
-    return array('enabled' => true, 'label' => (string)$c['label'], 'href' => $href, 'ads' => $ads);
+    return array('enabled' => true, 'label' => (string)$c['label'], 'href' => $href, 'ads' => $ads, 'accounts' => ba_acc_visible($ctx));
 }
 
 // --- eventos agregados -----------------------------------------------------------------------------------------------
@@ -1108,7 +1108,7 @@ function ba_act_com_event($ctx)
     $now = $ctx['now'];
     $day = gmdate('Y-m-d', $now);
     if ($name === 'inscricao_clique' || $name === 'inscricao_vista') {
-        // 1 por sessão, dia e evento (chave HMAC, apagada ao fim de 2 dias; sem relação com contas).
+        // 1 por sessão, disciplina, dia e evento (chave HMAC, apagada ao fim de 2 dias; sem relação com contas).
         $k = substr(ba_com_hmac(($name === 'inscricao_clique' ? 'ev|' : 'vi|') . $day . '|' . $subject . '|' . ba_com_owner_key($ctx)), 0, 40);
         ba_exec('DELETE FROM ba_event_seen WHERE day < ?', array(gmdate('Y-m-d', $now - 86400)));
         try {
@@ -1128,6 +1128,44 @@ function ba_act_com_event($ctx)
 function ba_com_confirm_signups($n, $subject, $day)
 {
     ba_com_bump($day, 'inscricao_confirmada', $subject, (int)$n);
+}
+
+/**
+ * Inscrições por disciplina entre dois dias (AAAA-MM-DD, inclusive; null = sem limite): treinos entregues, convites vistos,
+ * cliques e inscrições confirmadas. As disciplinas que mudaram de nome somam na atual; '' = sem disciplina. Só totais.
+ */
+function ba_com_signup_report($from = null, $to = null)
+{
+    $names = array();
+    foreach (ba_catalog_root()['subjects'] as $s) {
+        $names[$s['id']] = $s['name'];
+    }
+    $cols = array('treino_entregue' => 'delivered', 'inscricao_vista' => 'seen', 'inscricao_clique' => 'clicks', 'inscricao_confirmada' => 'confirmed');
+    $zero = array_fill_keys(array_values($cols), 0);
+    $by = array();
+    $total = $zero;
+    foreach (ba_rows('SELECT name, subject, SUM(hits) AS n FROM ba_event_daily WHERE day >= ? AND day <= ? GROUP BY name, subject',
+        array($from === null ? '0000-00-00' : $from, $to === null ? '9999-12-31' : $to)) as $r) {
+        if (!isset($cols[$r['name']])) {
+            continue;
+        }
+        $sid = $r['subject'] === '' ? '' : ba_subject_current($r['subject']);
+        if (!isset($by[$sid])) {
+            $by[$sid] = array('subject' => $sid, 'name' => $sid === '' ? 'Sem disciplina' : (isset($names[$sid]) ? $names[$sid] : $sid)) + $zero;
+        }
+        $by[$sid][$cols[$r['name']]] += (int)$r['n'];
+        $total[$cols[$r['name']]] += (int)$r['n'];
+    }
+    $rows = array_values($by);
+    usort($rows, function ($a, $b) {
+        foreach (array('confirmed', 'clicks', 'seen', 'delivered') as $k) {
+            if ($a[$k] !== $b[$k]) {
+                return $b[$k] - $a[$k];
+            }
+        }
+        return strcmp($a['subject'], $b['subject']);
+    });
+    return array('v' => 1, 'from' => $from, 'to' => $to, 'total' => $total, 'subjects' => $rows);
 }
 
 function ba_com_counters()

@@ -84,16 +84,29 @@ function ba_purge_checkpoint($db)
     }
 }
 
-/** Apaga as cópias *.pre-vN.bak (feitas antes de migrar) com mais de backup_keep_days. Devolve quantas apagou. */
+/** Apaga as cópias *.pre-vN.bak (antes de migrar) e *.copia-*.bak (cli.php copia) com mais de backup_keep_days. Devolve quantas apagou. */
 function ba_purge_backups($now)
 {
     $c = ba_config();
     $dir = rtrim($c['data_dir'], '/\\\\');
     $limit = (int)$c['backup_keep_days'] * 86400;
     $n = 0;
-    foreach (glob($dir . '/*.pre-v*.bak') ?: array() as $f) {
+    foreach (array_merge(glob($dir . '/*.pre-v*.bak') ?: array(), glob($dir . '/*.copia-*.bak') ?: array()) as $f) {
         $m = @filemtime($f);
         if (is_file($f) && $m !== false && $now - $m >= $limit && @unlink($f)) {
+            $n++;
+        }
+    }
+    return $n + ba_purge_partial_backups($now);
+}
+
+/** Restos de uma cópia interrompida (cli.php copia morto a meio): podem ter texto fora do prazo. Uma hora chega para não apanhar uma a decorrer. */
+function ba_purge_partial_backups($now)
+{
+    $n = 0;
+    foreach (glob(rtrim(ba_config()['data_dir'], '/\\\\') . '/*.copia-*.parte*') ?: array() as $f) {
+        $m = @filemtime($f);
+        if (is_file($f) && $m !== false && $now - $m >= 3600 && @unlink($f)) {
             $n++;
         }
     }

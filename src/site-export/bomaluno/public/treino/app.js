@@ -11,7 +11,7 @@
   var API = root.getAttribute("data-api") || (BASE + "treino/api.php");
   var MAXTXT = 20000;
   var PFX = "ba1:";
-  var S = { names: {}, skew: 0, subjects: null, opts: {}, signup: undefined };
+  var S = { names: {}, skew: 0, subjects: null, opts: {}, signup: null, signups: {}, from: "" };
 
   /* ================= 1. utilitários ================= */
   var mem = {};
@@ -233,11 +233,11 @@
       throw e;
     });
   }
-  /** Medição: só estes quatro nomes; o servidor decide se guarda. Nunca bloqueia nem mostra erros. */
+  /** Medição: só o nome do evento e a disciplina; o servidor decide se guarda. Nunca bloqueia nem mostra erros. */
   /* Contadores agregados (o servidor só conta com metrics_enabled). Com Global Privacy Control ou «Do Not Track» ligados no
      navegador, nada é enviado. */
   function noTrack() { try { return navigator.globalPrivacyControl === true || navigator.doNotTrack === "1" || window.doNotTrack === "1"; } catch (e) { return false; } }
-  function track(name) { if (noTrack()) return; try { api("event", { body: { name: name } }).catch(noop); } catch (e) { /* ignorar */ } }
+  function track(name, sid) { if (noTrack()) return; try { api("event", { body: sid ? { name: name, subject: sid } : { name: name } }).catch(noop); } catch (e) { /* ignorar */ } }
 
   /* ---------- vista e foco ---------- */
   var viewEl = h("div", { class: "ba-view" });
@@ -314,6 +314,7 @@
     var p = parseHash();
     if (APP === "conta") { viewConta(p, tok); return; }
     stopSession();
+    if (!p.a) S.from = "";
     if (p.x === "hist") { viewHistory(p, tok); return; }
     if (p.x === "prog" && p.d) { viewProgress(p, tok); return; }
     if (p.a) { openAttempt(p, tok); return; }
@@ -321,10 +322,15 @@
     viewHome(tok);
   }
 
+  /** Ligação para a conta, com o separador; nada se o servidor disser que não é de mostrar (contas desligadas e sem sessão aberta). */
+  function contaLink(label) { return S.accounts === false ? null : [" · ", h("a", { href: BASE + "conta/" }, label)]; }
+  function setAccounts(r) { if (r && typeof r.accounts === "boolean") S.accounts = r.accounts; }
+
   /* ================= 3. início do treino ================= */
   function loadSubjects() {
     if (S.subjects) return Promise.resolve(S.subjects);
     return api("options").then(function (r) {
+      setAccounts(r);
       S.subjects = Array.isArray(r.subjects) ? r.subjects : [];
       S.subjects.forEach(function (s) { if (s && s.id && s.name) S.names[s.id] = s.name; });
       return S.subjects;
@@ -336,6 +342,7 @@
     if (S.opts[ck]) return Promise.resolve(S.opts[ck]);
     return api("options", { query: { subject: sid, year: year || null } }).then(function (r) {
       S.opts[ck] = r;
+      setAccounts(r);
       if (r.subject && typeof r.subject === "object" && r.subject.name) S.names[sid] = r.subject.name;
       return r;
     });
@@ -368,7 +375,7 @@
         box.appendChild(h("p", { class: "ex-note" }, "Escolhe a disciplina numa página de exercícios e carrega em «Treinar»."));
         box.appendChild(h("a", { class: "ex-btn-light", href: BASE }, "Ver as disciplinas"));
       }
-      box.appendChild(h("p", { class: "ba-links" }, h("a", { href: "#x=hist" }, "O meu histórico neste dispositivo"), " · ", h("a", { href: BASE + "conta/" }, "Conta (opcional)")));
+      box.appendChild(h("p", { class: "ba-links" }, h("a", { href: "#x=hist" }, "O meu histórico neste dispositivo"), contaLink("Conta (opcional)")));
       setView(box);
     }).catch(function (e) { if (tok === routeTok) errorView(e, function () { viewHome(tok); }); });
   }
@@ -696,7 +703,7 @@
       return r;
     }
     box.appendChild(more);
-    box.appendChild(h("p", { class: "ba-links" }, h("a", { href: "#" }, "Outras disciplinas"), " · ", h("a", { href: BASE + "conta/" }, "Conta (opcional)")));
+    box.appendChild(h("p", { class: "ba-links" }, h("a", { href: "#" }, "Outras disciplinas"), contaLink("Conta (opcional)")));
     refresh();
     if (p.t || p.p) more.open = false;
     setView(box);
@@ -843,7 +850,7 @@
     var lg = jget(OK("log")) || []; lg.push({ id: res.attempt, subject: sid, ts: nowLocal() }); jset(OK("log"), lg.slice(-100));
     var t0 = nowLocal();
     jset(OK("att:" + res.attempt), { id: res.attempt, subject: sid, seq: 0, cur: 1, recs: {}, savedAt: t0, expiresAt: t0 + LOCAL_TTL });
-    track("treino_inicio");
+    track("treino_inicio", sid);
     replaceHash({ d: sid, a: res.attempt });
     openSession({ attempt: res.attempt, subject: sid, createdAt: res.createdAt, items: res.items, answers: [], lastSeq: 0, program: res.program, simulation: res.simulation }, { explain: explain || "", fresh: true });
   }
@@ -1789,7 +1796,7 @@
     stopSessionKeep();
     store(OK("att:" + id), null);
     var act = jget(OK("active")); if (act && act.id === id) store(OK("active"), null);
-    track("treino_entregue");
+    track("treino_entregue", subj);
     replaceHash({ d: subj, a: id });
     viewResult(id, result, { d: subj, a: id });
   }
@@ -1822,13 +1829,16 @@
   function viewResult(id, result, p) {
     var tok = routeTok;
     p = p || {};
+    var from = S.from || "resultado"; // «historico» quando se reabre pelo histórico; recarregar a página conta como resultado
+    S.from = "";
+    S.signup = null;
     setView(loading("A carregar o resultado…"));
     api("review", { query: { attempt: id } }).then(function (rv) {
       if (tok !== routeTok) return;
       R = { id: id, subject: p.d || "", result: rv.result || result, items: rv.items || [], selfEstimate: rv.selfEstimate || 0, filter: "all", cur: 0, tracked: false, program: rv.program || null, scope: rv.scope || null, sim: rv.simulation || null, retif: rv.retification || null };
       R.unsent = !!p.unsent;
       if (!R.subject) { var a = jget(OK("active")); R.subject = a && a.subject || ""; }
-      return loadSignup("resultado").then(function () { if (tok === routeTok) renderResult(); });
+      return loadSignup(from, R.subject).then(function () { if (tok === routeTok) renderResult(); });
     }).catch(function (e) {
       if (tok !== routeTok) return;
       if (result) {
@@ -1883,7 +1893,7 @@
         bad > 0 ? h("button", { type: "button", class: "ex-btn-light", onclick: function () { R.filter = "erros"; R.cur = 0; renderReview(); } }, "Rever " + (bad === 1 ? "o erro" : "os " + bad + " erros")) : null,
         todo > 0 ? h("button", { type: "button", class: "ex-btn-light", onclick: function () { R.filter = "avaliar"; R.cur = 0; renderReview(); } }, todo === 1 ? "Avaliar a que está por avaliar" : "Avaliar as " + todo + " por avaliar") : null,
         R.subject ? h("a", { class: "ex-btn-light", href: "#d=" + encodeURIComponent(R.subject) }, "Outro treino") : null),
-      h("p", { class: "ba-links" }, h("a", { href: "#x=hist" }, "O meu histórico"), " · ", h("a", { href: BASE + "conta/" }, "Guardar e continuar noutro dispositivo")));
+      h("p", { class: "ba-links" }, h("a", { href: "#x=hist" }, "O meu histórico"), contaLink("Guardar e continuar noutro dispositivo")));
     var nextHost = h("div", { class: "ba-next" }), signupHost = h("div", { class: "ba-signuphost" });
     box.appendChild(nextHost);
     box.appendChild(signupHost);
@@ -1934,8 +1944,8 @@
     host.appendChild(h("aside", { class: "ba-signup", "aria-label": "Explicações com um professor" },
       h("p", { class: "ba-signup-t" }, SIGNUP_MSG[perf] || SIGNUP_MSG.mid),
       h("div", { class: "ba-row" },
-        h("a", { class: "ex-btn-light", href: sg.href, rel: "noopener", onclick: function () { track("inscricao_clique"); } }, sg.label || "Conhecer as explicações"), off)));
-    track("inscricao_vista"); // o servidor conta 1 por sessão e dia (taxa de cliques = cliques / vistas)
+        h("a", { class: "ex-btn-light", href: sg.href, rel: "noopener", onclick: function () { track("inscricao_clique", R.subject); } }, sg.label || "Conhecer as explicações"), off)));
+    track("inscricao_vista", R.subject); // o servidor conta 1 por sessão, disciplina e dia (taxa de cliques = cliques / vistas)
   }
   /** Aviso de retificação (C15) no resultado: data, perguntas afetadas e resultado antes e agora. */
   /* Resumo de um lado da retificação, na forma enviada pelo servidor: {counts, final, simulation}. Simulação: pontos.
@@ -2008,10 +2018,14 @@
     if (sm.autoDelivered || auto) out.appendChild(h("p", { class: "ex-note" }, "A prova foi entregue automaticamente quando o tempo (com a tolerância) terminou, com as respostas que estavam guardadas."));
     return out;
   }
-  /** Configuração da inscrição (e da publicidade): só a origem segue no pedido, nunca disciplina, nota nem respostas. */
-  function loadSignup(origin) {
-    if (S.signup !== undefined) return Promise.resolve(S.signup);
-    return api("signup", { query: { origin: origin || "resultado" } }).then(function (r) { S.signup = r; return r; }).catch(function () { S.signup = null; return null; });
+  /** Configuração da inscrição (e da publicidade): seguem a origem e a disciplina, nunca nota, respostas, tema nem identificadores.
+      Uma ligação por origem e disciplina; S.signup é a da vista aberta. Uma falha não fica guardada: a vista seguinte tenta de novo. */
+  function loadSignup(origin, sid) {
+    var k = origin + "|" + (sid || ""), tok = routeTok, q = { origin: origin };
+    if (sid) q.subject = sid;
+    S.signup = S.signups[k] || null;
+    if (S.signup) return Promise.resolve(S.signup);
+    return api("signup", { query: q }).then(function (r) { S.signups[k] = r; setAccounts(r); if (tok === routeTok) S.signup = r; return r; }).catch(function () { return null; });
   }
 
   /* ---------- revisão ---------- */
@@ -2023,7 +2037,7 @@
     });
   }
   function renderReview() {
-    if (!R.tracked) { R.tracked = true; track("revisao_aberta"); }
+    if (!R.tracked) { R.tracked = true; track("revisao_aberta", R.subject); }
     var list = filtered();
     var nErr = R.items.filter(function (it) { return it.verdict === "wrong"; }).length;
     var nAv = R.items.filter(needsSelf).length;
@@ -2247,7 +2261,7 @@
   var STAT = { in_progress: "Em curso", delivered: "Entregue", expired: "Expirado" };
   function viewHistory(p, tok) {
     setView(loading("A carregar o histórico…"));
-    Promise.all([api("history"), loadSubjects().catch(function () { return []; }), loadSignup("resultado")]).then(function (rs) {
+    Promise.all([api("history"), loadSubjects().catch(function () { return []; }), loadSignup("historico")]).then(function (rs) {
       if (tok !== routeTok) return;
       var list = rs[0].attempts || [];
       var box = h("section", { class: "ba-panel ba-history" }, h("h2", null, "O meu histórico"),
@@ -2263,10 +2277,10 @@
             a.retified && a.retified.at ? h("div", { class: "ex-note ba-retif" }, h("strong", null, "Retificada a " + fmtDMY(a.retified.at) + "."), " " + retifChanges(a.retified.changes) + "O resultado foi atualizado.") : null,
             a.textExpired ? h("div", { class: "ex-note" }, a.message || "O texto desta resposta foi eliminado ao fim de 90 dias. O teu progresso continua disponível.") :
               a.textExpiresAt ? h("div", { class: "ex-muted ba-sm" }, "O texto das respostas fica disponível até " + fmtDate(a.textExpiresAt) + ".") : null),
-          a.status === "delivered" ? h("button", { type: "button", class: "ex-btn-light", onclick: function () { go({ d: a.subject, a: a.attempt }); } }, "Rever") :
+          a.status === "delivered" ? h("button", { type: "button", class: "ex-btn-light", onclick: function () { S.from = "historico"; go({ d: a.subject, a: a.attempt }); } }, "Rever") :
             a.status === "in_progress" ? h("button", { type: "button", class: "ex-btn", onclick: function () { go({ d: a.subject, a: a.attempt }); } }, "Continuar") : null);
       })));
-      box.appendChild(h("p", { class: "ba-links" }, h("a", { href: "#" }, "Voltar ao início"), " · ", h("a", { href: BASE + "conta/" }, "Conta (opcional)")));
+      box.appendChild(h("p", { class: "ba-links" }, h("a", { href: "#" }, "Voltar ao início"), contaLink("Conta (opcional)")));
       placeAd(box, "historico");
       setView(box);
     }).catch(function (e) { if (tok === routeTok) errorView(e, function () { viewHistory(p, tok); }); });
@@ -2287,7 +2301,7 @@
     var pq = { subject: sid };
     if (p.s === "livre" || p.s === "programa") pq.scope = p.s;
     if (p.s === "programa" && /^\d{4}$/.test(p.y || "")) pq.year = Number(p.y);
-    Promise.all([api("progress", { query: pq }), loadSubjects().catch(function () { return []; }), loadSignup("resultado")]).then(function (rs) {
+    Promise.all([api("progress", { query: pq }), loadSubjects().catch(function () { return []; }), loadSignup("progresso", sid)]).then(function (rs) {
       if (tok !== routeTok) return;
       var d = rs[0] || {}, tot = d.totals || {}, cov = d.coverage || {}, topics = Array.isArray(cov.topics) ? cov.topics : [];
       var byId = {}; topics.forEach(function (t) { byId[t.id] = t; });
@@ -2412,19 +2426,20 @@
     document.head.appendChild(s);
   }
 
+  function contaOff() {
+    setView(h("section", { class: "ba-panel" }, h("h2", null, "A conta ainda não está disponível"),
+      h("p", null, "Podes treinar sem conta: o teu progresso fica neste dispositivo."), h("a", { class: "ex-btn", href: BASE + "treino/" }, "Ir para o treino")));
+  }
   function viewConta(p, tok) {
     setView(loading());
     api("me").then(function (me) {
       setOwner(me);
       if (tok !== routeTok) return;
+      if (me && !me.user && me.accounts && me.accounts.enabled === false) { contaOff(); return; }
       contaView(me || {}, p, tok);
     }).catch(function (e) {
       if (tok !== routeTok) return;
-      if (isUnavailable(e)) {
-        setView(h("section", { class: "ba-panel" }, h("h2", null, "A conta ainda não está disponível"),
-          h("p", null, "Podes treinar sem conta: o teu progresso fica neste dispositivo."), h("a", { class: "ex-btn", href: BASE + "treino/" }, "Ir para o treino")));
-        return;
-      }
+      if (isUnavailable(e)) { contaOff(); return; }
       errorView(e, function () { viewConta(p, tok); });
     });
   }
@@ -2466,7 +2481,8 @@
         $$("button", tabs).forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-m") === m)); });
         forms.appendChild(m === "login" ? loginForm() : m === "register" ? registerForm() : m === "forgot" ? forgotForm() : resetForm());
       }
-      [["login", "Entrar"], ["register", "Criar conta"]].forEach(function (x) {
+      var mailOk = !me.accounts || me.accounts.email !== false; // sem envio de email não se promete uma mensagem
+      [["login", "Entrar"]].concat(mailOk ? [["register", "Criar conta"]] : []).forEach(function (x) {
         tabs.appendChild(h("button", { type: "button", class: "ex-pill", "data-m": x[0], "aria-pressed": "false", onclick: function () { note(""); show(x[0]); } }, x[1]));
       });
       var googleHost = h("div", { class: "ba-google", hidden: true });
@@ -2476,7 +2492,7 @@
         return h("form", { class: "ba-form", novalidate: false, onsubmit: function (ev) {
           ev.preventDefault();
           act(go1, function () { return api("login", { body: { email: em.input.value.trim(), password: pw.input.value } }).then(function () { refresh(); }); });
-        } }, em.el, pw.el, h("div", { class: "ba-row" }, go1, h("button", { type: "button", class: "ba-linkbtn", onclick: function () { note(""); show("forgot"); } }, "Esqueci-me da palavra-passe")));
+        } }, em.el, pw.el, h("div", { class: "ba-row" }, go1, mailOk ? h("button", { type: "button", class: "ba-linkbtn", onclick: function () { note(""); show("forgot"); } }, "Esqueci-me da palavra-passe") : null));
       }
       function registerForm() {
         var nm = field("Primeiro nome ou nome de utilizador", "text", "name", { auto: "nickname", required: true, suffix: "r" });

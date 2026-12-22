@@ -1445,7 +1445,7 @@ function ba_act_estudo_options($ctx)
         foreach (ba_catalog_root()['subjects'] as $s) {
             $list[] = array('id' => $s['id'], 'name' => $s['name'], 'grade' => $s['grade'], 'url' => isset($s['url']) ? $s['url'] : null);
         }
-        return array('subjects' => $list);
+        return array('subjects' => $list, 'accounts' => ba_acc_visible($ctx));
     }
     $subjectId = ba_in_subject($ctx['in']);
     $st = ba_estudo_state($ctx['owner'], $subjectId, $ctx['now']);
@@ -1548,6 +1548,7 @@ function ba_act_estudo_options($ctx)
     }
     return array(
         'moved' => $moved,
+        'accounts' => ba_acc_visible($ctx),
         'subject' => array('id' => $s['id'], 'name' => $s['name'], 'grade' => $s['grade'], 'url' => $s['url']),
         'topics' => array_values($topics),
         'papers' => $papers,

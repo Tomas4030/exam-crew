@@ -1,4 +1,4 @@
-// Ensaio de browser do treino (Chrome headless via DevTools). Uso: node run.mjs  (servidor em 127.0.0.1:8795; ver RESULTADOS.md)
+// Ensaio de browser do treino (Chrome headless via DevTools). Uso: node run.mjs  (servidor em 127.0.0.1:8795 ou BA_UI_ADDR; ver RESULTADOS.md)
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -6,9 +6,14 @@ import { launch, Tab } from "./cdp.mjs";
 
 // Perfil temporário do browser fora do repositório (BA_UI_TMP para escolher outra pasta).
 const SCR = process.env.BA_UI_TMP || path.join(os.tmpdir(), "bomaluno-ui-test");
-const HOST = "http://127.0.0.1:8795/exercicios/treino/";
-const OUT = new URL("./capturas/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
-const only = process.argv[2] || "";
+const ADDR = process.env.BA_UI_ADDR || "127.0.0.1:8795"; // outra porta para ensaiar sem tocar no site aberto
+const HOST = `http://${ADDR}/exercicios/treino/`;
+// Em partes ao mesmo tempo: node run.mjs 1,2,3 com BA_UI_ADDR, BA_UI_CDP (porta do Chrome), BA_UI_TMP e BA_UI_OUT próprios.
+const CDP = Number(process.env.BA_UI_CDP) || 9333;
+const OUTDIR = process.env.BA_UI_OUT ? path.resolve(process.env.BA_UI_OUT) : new URL(".", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+const OUT = path.join(OUTDIR, "capturas") + "/";
+fs.mkdirSync(OUT, { recursive: true });
+const only = (process.argv[2] || "").split(",").filter(Boolean);
 const results = [];
 const allTabs = [];
 function check(name, ok, detail) { results.push({ name, ok: !!ok, detail: detail === undefined ? "" : String(detail) }); console.log((ok ? "OK   " : "FALHA"), name, detail === undefined ? "" : "· " + detail); }
@@ -73,14 +78,14 @@ async function setN(t, n) {
 async function pickRadio(t, name, value) { await t.ev(`(function(){var i=document.querySelector('input[name="${name}"][value="${value}"]'); i.click();})()`); }
 
 async function scenario(name, fn) {
-  if (only && !name.startsWith(only)) return;
+  if (only.length && !only.includes(name.split(" ")[0])) return;
   console.log("\n== " + name);
   let t;
-  try { t = await Tab.open(9333); allTabs.push(t); await t.initScript(TESTJS); await fn(t); }
+  try { t = await Tab.open(CDP); allTabs.push(t); await t.initScript(TESTJS); await fn(t); }
   catch (e) { check(name + " · erro de execução", false, e.message); try { await t.shot(OUT + "erro-" + name.slice(0, 2) + ".jpg"); console.log((await t.ev("document.querySelector('#ba-app').innerText")).slice(0, 300)); console.log(JSON.stringify((t.responses || []).filter((x) => x.status !== 200))); console.log(t.requests.filter((x) => /a=save/.test(x.url)).map((x) => (x.post || "").slice(0, 90)).join("\n")); } catch { /* ignorar */ } }
 }
 
-const { proc } = await launch(SCR + "/chrome-profile-run");
+const { proc } = await launch(SCR + "/chrome-profile-run", CDP);
 try {
   /* ---------- 1 · História A: percurso completo ---------- */
   await scenario("1 História A (623): percurso completo", async (t) => {
@@ -261,7 +266,7 @@ try {
   await scenario("4 Outro separador tenta gravar depois da entrega", async (t) => {
     await startOptions(t, HOST + "#d=12-historia-a", async () => { await pickRadio(t, "ba-fmt", "escolha"); await setN(t, 5); });
     const url = await t.ev("location.href");
-    const b = await Tab.open(9333, url);
+    const b = await Tab.open(CDP, url);
     allTabs.push(b);
     await b.waitFor("document.querySelector('.ba-session')", 10000, "separador B");
     for (let n = 1; n <= 5; n++) await fillQ(t, n);
@@ -387,7 +392,7 @@ try {
 
   /* ---------- 9 · conta ---------- */
   await scenario("9 Conta: ecrã, sem Google sem client id", async (t) => {
-    await t.goto("http://127.0.0.1:8795/exercicios/conta/");
+    await t.goto(`http://${ADDR}/exercicios/conta/`);
     await t.waitFor("document.querySelector('.ba-conta')", 10000, "conta");
     await t.shot(OUT + "15-conta.jpg");
     const text = await txt(t, ".ba-conta");
@@ -611,7 +616,7 @@ try {
     await mk();
     const own = await lsKeys(t, "/^ba1:u[^:]+:att:/");
     check("com sessão iniciada o texto fica sob a chave da conta (ba1:u<id>:att:…)", own.length === 1 && !(await lsKeys(t, "/^ba1:v[0-9a-f]{12}:att:/")).length, own.join(","));
-    await t.goto("http://127.0.0.1:8795/exercicios/conta/");
+    await t.goto(`http://${ADDR}/exercicios/conta/`);
     await t.waitFor("document.querySelector('.ba-conta') && /Terminar sessão/.test(document.querySelector('.ba-conta').innerText)", 10000, "conta com sessão");
     await t.shot(OUT + "23-conta-sessao.jpg");
     await clickText(t, ".ba-conta button", "Terminar sessão");
@@ -867,7 +872,7 @@ try {
     await t.waitFor("!!document.querySelector('.ba-pendinghost .ba-lock')", 10000, "entrega pendente");
     const key = await t.ev("var i=(location.hash.match(/a=([a-f0-9]+)/)||[])[1]; JSON.parse(localStorage.getItem(Object.keys(localStorage).filter(function(k){return k.indexOf(':att:'+i)>0;})[0])).deliverKey");
     check("entrega sem ligação: pendente, com a deliverKey guardada, e a mensagem diz que nada se perde", /^[a-f0-9]{32}$/.test(key) && /Nada se perde nem se entrega duas vezes/.test(await txt(t, ".ba-pendinghost")), key);
-    const B = await Tab.open(9333, HOST + "#");
+    const B = await Tab.open(CDP, HOST + "#");
     allTabs.push(B);
     await B.waitFor("localStorage.getItem('ba1:visitor')", 8000);
     const first = await apiCall(B, "deliver", { body: { attempt: id, deliverKey: key } }); // «o pedido chegou»: a resposta perdeu-se no primeiro separador
@@ -905,7 +910,7 @@ try {
     const recOf = `(function(){var k=Object.keys(localStorage).filter(function(k){return k.indexOf(':att:${id}')>0;})[0];if(!k)return null;var r=JSON.parse(localStorage.getItem(k));return {dirty:!!(r.recs[String(${P})]&&r.recs[String(${P})].dirty)};})()`;
     check("sem ligação: a alteração da pergunta " + P + " fica por enviar no dispositivo", ((await t.ev(recOf)) || {}).dirty === true);
     // outro separador do mesmo aluno, com ligação, entrega com a sua própria chave
-    const B = await Tab.open(9333, HOST + "#");
+    const B = await Tab.open(CDP, HOST + "#");
     allTabs.push(B);
     await B.waitFor("localStorage.getItem('ba1:visitor')", 8000);
     const other = await apiCall(B, "deliver", { body: { attempt: id, deliverKey: "outro-separador-0001" } });
@@ -953,16 +958,19 @@ try {
     const href = await t.ev("document.querySelector('.ba-signup a').href");
     const u = new URL(href);
     const keys = [...u.searchParams.keys()].sort().join(",");
-    check("o URL só leva os parâmetros de campanha da configuração e a origem", /^https:\/\/davinci\.invalid\/inscricao/.test(href) && keys === "origem,utm_campaign,utm_medium,utm_source", keys);
-    check("o URL não leva tema, tentativa, nota nem respostas", !new RegExp(id + "|fisica|11-|acert|nota|resposta", "i").test(u.search), u.search);
+    const subj = await t.ev("decodeURIComponent((location.hash.match(/d=([^&]+)/)||[])[1]||'')");
+    check("o URL só leva os parâmetros de campanha da configuração, a disciplina e a origem", /^https:\/\/davinci\.invalid\/inscricao/.test(href) && keys === "origem,subject,utm_campaign,utm_medium,utm_source", keys);
+    check("a disciplina e a origem do convite são as do resultado", !!subj && u.searchParams.get("subject") === subj && u.searchParams.get("origem") === "resultado", u.search);
+    check("o URL não leva tema, tentativa, nota nem respostas", !new RegExp(id + "|acert|nota|resposta|tema", "i").test(u.search), u.search);
     const sreq = t.requests.filter((r) => /a=signup/.test(r.url));
-    check("o pedido da configuração leva só a origem (sem disciplina)", sreq.length >= 1 && sreq.every((r) => /origin=resultado$/.test(r.url) && !/subject/.test(r.url)), sreq.map((r) => r.url.replace(/^.*\?/, "")).join(" | "));
+    check("o pedido da configuração leva só a origem e a disciplina", sreq.length >= 1 && sreq.every((r) => [...new URL(r.url).searchParams.keys()].sort().join() === "a,origin,subject"), sreq.map((r) => r.url.replace(/^.*\?/, "")).join(" | "));
     check("a ligação é secundária e normal: sem janelas novas", await t.ev("var a=document.querySelector('.ba-signup a'); a.className.indexOf('ex-btn-light')>=0 && !a.target && !document.querySelector('[role=dialog]')"));
     await t.shot(OUT + "29-inscricao-resultado.jpg");
     await t.ev("document.querySelector('.ba-signup a').addEventListener('click',function(e){e.preventDefault();},true)");
     await click(t, ".ba-signup a");
     await t.sleep(600);
-    check("o clique é medido pela ação existente (inscricao_clique)", t.requests.some((r) => r.post && /inscricao_clique/.test(r.post)));
+    check("o clique é medido pela ação existente (inscricao_clique)", t.requests.some((r) => r.post && /inscricao_clique/.test(r.post) && JSON.parse(r.post).subject === subj));
+    check("todos os eventos levam a disciplina", t.requests.filter((r) => r.post && /a=event/.test(r.url)).every((r) => JSON.parse(r.post).subject === subj));
     check("o convite visto é medido (inscricao_vista), sem dados do aluno no evento", t.requests.some((r) => r.post && /inscricao_vista/.test(r.post) && !/nota|resposta|attempt/.test(r.post)));
     {
       const before = t.requests.length;
@@ -972,6 +980,19 @@ try {
       check("com Global Privacy Control nada é medido", !t.requests.slice(before).some((r) => r.post && /inscricao_/.test(r.post)));
       await t.ev("delete navigator.globalPrivacyControl; true");
     }
+    // reaberto pelo histórico: origem «historico»; recarregar conta como resultado
+    await t.goto(HOST + "#x=hist"); await t.waitFor("document.querySelector('.ba-histitem button')", 12000);
+    await clickText(t, ".ba-histitem button", "Rever"); await t.waitFor("document.querySelector('.ba-signup a')", 12000);
+    const hu = new URL(await t.ev("document.querySelector('.ba-signup a').href"));
+    check("reaberto pelo histórico, o convite leva essa origem e a disciplina", hu.searchParams.get("origem") === "historico" && hu.searchParams.get("subject") === subj, hu.search);
+    // contas desligadas no servidor: nenhuma ligação para a conta, e a página explica
+    await setMock(t, { signup: { merge: { accounts: false } }, options: { merge: { accounts: false } }, me: { merge: { user: null, accounts: { enabled: false, email: false } } } });
+    await t.ev("location.reload()"); await t.waitFor("document.querySelector('.ba-signup a')", 12000);
+    check("contas desligadas: o resultado não aponta para a conta", await t.ev("!document.querySelector('.ba-result a[href$=\"/conta/\"], .ba-links a[href$=\"/conta/\"]')"));
+    await t.goto(`http://${ADDR}/exercicios/conta/`); await t.waitFor("/ainda não está disponível/.test(document.body.innerText)", 12000);
+    check("contas desligadas: a página da conta não mostra formulários", await t.ev("!document.querySelector('.ba-form')"));
+    await setMock(t, {});
+    await t.goto(HOST + "#d=" + encodeURIComponent(subj) + "&a=" + id); await t.waitFor("document.querySelector('.ba-signup-t')", 12000);
     // adaptação ao desempenho (respostas simuladas do review: tudo errado / tudo certo)
     const N = await t.ev("document.querySelectorAll('.ba-navbtn, .ba-rbtn').length");
     const patch = (v) => { const o = {}; for (let i = 1; i <= 5; i++) o[i] = { verdict: v }; return o; };
@@ -1244,12 +1265,12 @@ try {
   const hosts = new Set();
   const consoleAll = [];
   for (const t of allTabs) { t.requests.forEach((r) => { try { hosts.add(new URL(r.url).host); } catch { /* data: */ } }); t.console.forEach((c) => consoleAll.push(c)); }
-  const ext = [...hosts].filter((h) => h && h !== "127.0.0.1:8795");
+  const ext = [...hosts].filter((h) => h && h !== ADDR);
   // googletagmanager/googlesyndication vêm do head.php do site (fora do app); o app não os pede
   check("rede: o app só pede 127.0.0.1 (e o CDN do MathJax)", ext.every((h) => /^(cdn\.jsdelivr\.net|www\.googletagmanager\.com|pagead2\.googlesyndication\.com)$/.test(h)), [...hosts].join(", "));
   const mine = consoleAll.filter((c) => !/jsdelivr|site\.webmanifest|favicon|apple-touch|Manifest fetch|safari-pinned|ERR_INTERNET|ERR_NAME_NOT_RESOLVED|status of 404|status of 409|status of 503|a=options|a=google/.test(c.text || ""));
   check("consola sem erros da aplicação", mine.length === 0, JSON.stringify(mine).slice(0, 400));
-  fs.writeFileSync(new URL("./resultados.json", import.meta.url), JSON.stringify({ when: new Date().toISOString(), results, consoleIgnored: consoleAll.length - mine.length, skipped }, null, 1));
+  fs.writeFileSync(path.join(OUTDIR, "resultados.json"), JSON.stringify({ when: new Date().toISOString(), results, consoleIgnored: consoleAll.length - mine.length, skipped }, null, 1));
   console.log(`\n${results.filter((r) => r.ok).length}/${results.length} verificações OK` + (skipped.length ? ` · ${skipped.length} não executada(s): ${skipped.map((x) => x.name).join("; ")}` : ""));
   for (const t of allTabs) { try { t.ws.close(); } catch { /* ignorar */ } }
   proc.kill();
