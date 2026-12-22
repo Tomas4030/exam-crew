@@ -9,7 +9,7 @@ import { examSubject, phaseLabel } from "@/lib/subject";
 import { checkedTotal } from "./stats";
 import { keyRowForVersion } from "./keyRow";
 import { applyApprovedCorrections, readCorrections } from "@/lib/questionQuality/corrections";
-import { basicGradeCode, examCodeOf, ExamKind, examKindOf, fallbackSubject, ninthGradeCode, SiteSubject, siteSubjectNames, slugify, subjectByExamCode } from "./subjects";
+import { basicGradeCode, currentSubjectOf, examCodeOf, ExamKind, examKindOf, fallbackSubject, ninthGradeCode, SiteSubject, siteSubjectNames, slugify, subjectByExamCode } from "./subjects";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyObj = Record<string, any>;
@@ -92,6 +92,8 @@ export interface Exam {
 
 export interface Paper {
   id: string;
+  /** Where the exam was published before joining the current discipline (joinCurrentSubjects): redirected; the grade is part of the item ids. */
+  former?: { grade: string; slug: string; examSlug: string };
   subject: SiteSubject;
   grade: string;
   kind: ExamKind;
@@ -132,7 +134,7 @@ export async function loadSiteData(opts: { corrections?: boolean } = {}) {
   dropEmptyQuestions(exams);
   sameNameForSameCode(exams);
   attachAudio(exams, await readLatestUnits().catch(() => []));
-  const papers = linkPapers(exams.filter((e) => e.questions.length));
+  const papers = joinCurrentSubjects(linkPapers(exams.filter((e) => e.questions.length)));
   const taxonomy = loadTaxonomy();
   return { papers, taxonomy, concepts: loadConcepts(taxonomy), guides: loadGuides(taxonomy) };
 }
@@ -561,6 +563,33 @@ function linkPapers(exams: Exam[]): Paper[] {
     used.add(slug);
     p.slug = slug;
     p.versions.forEach((v) => (v.slug = v.version === p.versions[0].version ? slug : `${slug}-versao-${v.version}`));
+  }
+  return papers;
+}
+
+/**
+ * Moves the exams of old codes to the page of the discipline they belong to today (subjects.ts SUCCESSORS). Runs after
+ * linkPapers, so `former` has the address each exam had. The exams already on the page keep theirs; one that would take
+ * the same (2006 has both 123 and 623) gets its code in the slug. The addresses left behind stay reserved too: Português A
+ * (138) left the page that Português B for deaf students (239) joined, and each old address must lead to its own exam.
+ */
+export function joinCurrentSubjects(papers: Paper[]): Paper[] {
+  const moves = papers.flatMap((p) => { const to = currentSubjectOf(p); return to ? [{ p, to }] : []; });
+  const moving = new Set(moves.map((m) => m.p));
+  const taken = new Set(papers.filter((p) => !moving.has(p)).map((p) => `${p.grade}|${p.subject.slug}|${p.slug}`));
+  for (const { p } of moves) taken.add(`${p.grade}|${p.subject.slug}|${p.slug}`);
+  for (const { p, to } of moves) {
+    p.former = { grade: p.grade, slug: p.subject.slug, examSlug: p.slug };
+    const scope = `${to.grade}|${to.subject.slug}|`;
+    const base = [p.year || "sem-ano", phaseSlug(p.phase)].filter(Boolean).join("-");
+    let slug = p.slug;
+    if (taken.has(scope + slug)) slug = `${base}-prova-${p.code}`;
+    for (let n = 2; taken.has(scope + slug); n++) slug = `${base}-prova-${p.code}-${n}`;
+    taken.add(scope + slug);
+    p.slug = slug;
+    p.subject = to.subject;
+    p.grade = to.grade;
+    for (const e of p.versions) { e.subject = to.subject; e.grade = to.grade; e.slug = slug; }
   }
   return papers;
 }

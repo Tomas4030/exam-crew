@@ -490,6 +490,8 @@ ${v7.stats([[v7.num(totalQ, 1000), "exercícios"], [v7.num(papers.length, 1000),
           intro: `<div class="small"><i></i> ${grade}.º ano &nbsp; / &nbsp; ${codeTxt ? `Prova ${esc(codeTxt)}` : "Várias provas"}</div><h1 class="size${subject.name.length < 15 ? 0 : subject.name.length < 28 ? 1 : 2}"><span>${esc(subject.name)}</span></h1><p>${withQ.length ? `Escolhe um tema ou uma prova de ${span.replace("–", " a ")}. Treina com perguntas de exames anteriores.` : `Consulta as provas de ${span.replace("–", " a ")}. Escolhe o ano e a fase para começares a resolver os exercícios.`}</p>${v7.searchForm(B, withQ.length ? `Pesquisa um tema, ano ou fase` : "Pesquisa um ano ou uma fase", `${grade}|${subject.name}`)}<div class="quick"><a href="${esc(gradeUrl(grade))}">← Disciplinas do ${grade}.º ano</a><a href="#arquivo">Ver ${withQ.length ? "temas" : "provas"} ↓</a></div>`,
           scene: `<div class="scene"></div>`,
         };
+        // The prototype's text has the years written in; the exams of old codes moved here change them.
+        if (span) h.intro = h.intro.replace(/(\bprovas? de )\d{4} a \d{4}/, (_, pre) => `${pre}${span.replace("–", " a ")}`);
         // The H1 is the subject's name; the same name exists in several school years, so each page's H1 carries its year
         // and kind of paper in text for screen readers and search engines (class .sr of the layout: the look is unchanged).
         h.intro = h.intro.replace(/(<h1[^>]*><span>[^<]*<\/span>)(<\/h1>)/, `$1<small class="sr"> · ${esc(W.many)} do ${grade}.º ano</small>$2`);
@@ -528,6 +530,16 @@ ${temasHtml}
       // A topic id can be shared by several subjects (Português and Português Língua Não Materna): a guide with an
       // explained question goes only on the page that lists that question, so the link lands on it.
       const topicAnchors = t.entries.map((x) => idn.anchorOf(topicPageKey(grade, subject, t.id), idn.itemOf(x.p, x.e, x.q), rel(t.url)));
+      // Exercises whose exam moved from this page to another subject (138 → Português) keep their #exercicio-N here, on a
+      // link to where the question is now.
+      const pageKey = topicPageKey(grade, subject, t.id);
+      const movedAway = papers.filter((p) => p.former?.grade === grade && p.former.slug === subject.slug).flatMap((p) => {
+        const e = p.versions[0];
+        return e.questions.filter((q) => q.topics.some((x) => x.id === t.id)).flatMap((q) => {
+          const id = idn.itemOf(p, e, q);
+          return idn.anchors.pages[pageKey]?.byItem[id] === undefined ? [] : [{ p, e, q, n: idn.anchorOf(pageKey, id) }];
+        });
+      });
       let guide = opt.guides?.get(t.id);
       let guideExample: { href: string; label: string; criteriaUrl?: string } | undefined;
       const exIdx = guide?.example ? t.entries.findIndex((x) => x.e.key === guide!.example!.exam && x.q.id === guide!.example!.question) : -1;
@@ -556,10 +568,11 @@ ${temasHtml}
   ${guide ? guideHtml(guide, guideExample) : ""}
   ${statsHtml(topicStats(t.id, statPapers))}
   ${filters(t.entries.map((x) => ({ year: x.p.year, choice: autoChecked(x.q) })))}
-  <ol class="ex-qlist">${t.entries.map((x, i) => questionHtml(x.q, x.e, x.p, i + 1, true, topicAnchors[i])).join("\n")}</ol>
+  <ol class="ex-qlist" id="exercicios">${t.entries.map((x, i) => questionHtml(x.q, x.e, x.p, i + 1, true, topicAnchors[i])).join("\n")}</ol>
   <section class="ex-section ex-related" aria-labelledby="ex-rel-h">
     <h2 id="ex-rel-h">Continua a estudar ${esc(subject.name)}</h2>
     ${related.length ? `<div class="ex-grid ex-grid-topics">${related.map(({ x, why }) => `<a class="ex-topic" href="${esc(x.url)}"><small class="ex-topic-theme">${esc(x.theme)}${x.grade !== t.grade ? ` · ${x.grade}.º ano` : ""}</small><strong>${esc(x.title)}</strong><span>${esc(why)} · ${plural(x.entries.length, "exercício", "exercícios")}</span></a>`).join("")}</div>` : ""}
+    ${movedAway.length ? `<p class="ex-muted ex-seen">Perguntas que estão agora em ${esc(movedAway[0].p.subject.name)}: ${movedAway.map(({ p, e, q, n }) => `<a id="exercicio-${n}" href="${esc(examUrl(p, e))}#pergunta-${anchorInExam(p, e, q)}">${esc(p.year)}, ${esc(phaseName(p.phase).toLowerCase())} — ${/item/i.test(q.label) ? "" : "item "}${esc(q.label)}</a>`).join("; ")}.</p>` : ""}
     <p class="ex-muted ex-seen">${seenIn.length > 6 ? `Este tema saiu em ${seenIn.length} ${W.nouns} de ${esc(subject.name)}. ${W.fem ? "As mais recentes" : "Os mais recentes"}:` : (W.fem ? "Este tema saiu nas provas:" : "Este tema saiu nos exames:")} ${seenIn.slice(0, 6).map((p) => `<a href="${esc(examUrl(p, p.versions[0]))}">${KIND[p.kind].short} de ${esc(p.year)}, ${esc(phaseName(p.phase).toLowerCase())}</a>`).join(", ")}.</p>
   </section>
 </div>`,
@@ -600,7 +613,7 @@ ${temasHtml}
           `${plural(e.questions.length, "pergunta", "perguntas")} de ${name}.`),
         crumbs: [...crumbsS, [`${p.year} ${phaseName(p.phase).toLowerCase()}`, url]],
         body: `<header class="ex-hero ex-hero-subject ex-hero-sm" style="--c:${subject.color}"><span class="ex-hero-bg" aria-hidden="true"></span><div class="ex-wrap">{{BACK}}
-  <p class="ex-kicker">${pcode ? `Prova ${esc(pcode)} · ` : ""}${grade}.º ano</p>
+  <p class="ex-kicker">${pcode ? `Prova ${esc(pcode)} · ` : ""}${p.former?.grade ?? grade}.º ano</p>
   <h1>${K.one} de ${esc(name)}</h1>
   <ul class="ex-stats"><li><b>${e.questions.length}</b> perguntas</li>${inExam.length ? `<li><b>${inExam.length}</b> temas</li>` : ""}</ul>
   <div class="ex-hero-actions">
@@ -626,15 +639,33 @@ ${temasHtml}
   // ----- moved pages -----
   // Subject pages whose name was unified (model.ts sameNameForSameCode) were published under their old slug: the old
   // subject and exam URLs answer with a permanent redirect to the new ones, so links and search results keep working.
-  for (const [, s] of subjects) {
+  // The same for the exams of old codes that joined the current discipline (joinCurrentSubjects), with their topic pages.
+  const names = new Set(files.map((f) => f.name));
+  for (const [k, s] of subjects) {
     for (const p of s.papers) {
-      const former = p.versions[0].formerSlug;
-      if (!former || former === s.subject.slug) continue;
-      const oldSubject = `${B}${s.grade}-ano/${former}/`;
-      for (const [from, to] of [[oldSubject, subjectUrl(s.grade, s.subject)], [`${oldSubject}${p.slug}/`, examUrl(p, p.versions[0])]] as const) {
+      const e = p.versions[0];
+      const sUrl = subjectUrl(s.grade, s.subject);
+      const moves: [from: string, to: string, fragment?: string][] = [];
+      for (const former of new Set([p.former?.slug, e.formerSlug])) {
+        if (!former) continue;
+        const oldSubject = `${B}${p.former?.grade ?? s.grade}-ano/${former}/`;
+        if (oldSubject === sUrl) continue;
+        moves.push([oldSubject, sUrl], [`${oldSubject}${p.former?.examSlug ?? p.slug}/`, examUrl(p, e)]);
+        if (p.former) for (const id of new Set(e.questions.flatMap((q) => q.topics.map((t) => t.id)))) {
+          const t = topicPages.get(k)!.get(id);
+          // the exercises are numbered anew there: an old #exercicio-N must not open another one (a fragment here replaces it)
+          if (t) moves.push([`${oldSubject}tema/${t.slug}/`, t.url, "#exercicios"]);
+        }
+      }
+      for (const [from, to, fragment = ""] of moves) {
         const name = `${from.slice(B.length)}index.php`;
-        if (files.some((f) => f.name === name)) continue;
-        files.push({ name, redirect: abs(to), content: `<?php header('Location: ${abs(to).replace(/'/g, "%27")}', true, 301); exit;\n` });
+        // several exams share the old subject and topic addresses; an exam's own address must never be another page
+        if (names.has(name)) {
+          if (p.former && from === `${B}${p.former.grade}-ano/${p.former.slug}/${p.former.examSlug}/`) throw new Error(`endereço antigo ocupado por outra página: ${from}`);
+          continue;
+        }
+        names.add(name);
+        files.push({ name, redirect: abs(to), content: `<?php header('Location: ${abs(to).replace(/'/g, "%27")}${fragment}', true, 301); exit;\n` });
       }
     }
   }
@@ -666,7 +697,7 @@ ${temasHtml}
         n: t.entries.length, w: `${t.theme} ${t.items.join(" ")}`.slice(0, 2000), ...(aliases.length ? { a: aliases.join(" · ") } : {}) });
     }
     for (const p of s.papers) {
-      entries.push({ k: "e", t: `${s.subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()}`, s: `${KIND[p.kind].label} · ${s.grade}.º ano${paperCode(p) ? ` · Prova ${paperCode(p)}` : ""}`,
+      entries.push({ k: "e", t: `${s.subject.name} ${p.year}, ${phaseName(p.phase).toLowerCase()}`, s: `${KIND[p.kind].label} · ${p.former?.grade ?? s.grade}.º ano${paperCode(p) ? ` · Prova ${paperCode(p)}` : ""}`,
         u: examUrl(p, p.versions[0]), g: s.grade, sj: s.subject.name, y: String(p.year), f: p.phase === "ee" ? "3" : p.phase });
     }
   }

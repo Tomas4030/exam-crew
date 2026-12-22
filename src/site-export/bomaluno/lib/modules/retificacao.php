@@ -212,6 +212,14 @@ function ba_regrade_attempt($att, $dry, $runId, $now, &$sum)
         }
         $sum['checked']++;
         $e = isset($idx['byKey'][$r['item_id'] . '@' . $r['v']]) ? $idx['byKey'][$r['item_id'] . '@' . $r['v']] : null;
+        if ($e === null && isset(ba_catalog_moved_papers()[$r['file']])) {
+            // a prova mudou de disciplina e a disciplina da tentativa continua a existir (138: Português A)
+            try {
+                $e = ba_catalog_item_full($r['file'], $r['item_id'], (int)$r['v']);
+            } catch (BaError $ex) {
+                $e = null;
+            }
+        }
         if ($e === null) {
             $sum['missing']++;
             continue;

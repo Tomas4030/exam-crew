@@ -3,6 +3,7 @@
  * Catálogo (contrato C3), produzido pelo exportador e lido só no servidor:
  *   <catalog_dir>/catalogo.json                { v, catalogVersion, subjects:[{id, grade, slug, name, code, url, indexFile}] }
  *   <catalog_dir>/disciplinas/<id>.json        { subject, topics, items:[ItemIndex] }
+ *   <catalog_dir>/movidas.json                 { "<file antigo>": "<file atual>" } (opcional; provas que mudaram de disciplina)
  *   <catalog_dir>/provas/<file>.json           { paper:{key,label,url,...}, items:{ "id@v": ItemFull } }
  * Cache em memória por pedido. Falta de ficheiro => erro claro (503 catalogo_indisponivel).
  */
@@ -98,10 +99,85 @@ function ba_catalog_version()
     return (string)$r['catalogVersion'];
 }
 
+/**
+ * Disciplinas que passaram a fazer parte de outra (catalogo.json «moved»: História → História A). O que está guardado com o
+ * id antigo (tentativas, guardadas, preferências) continua a valer: não se reescreve, lê-se com estas funções.
+ */
+function ba_catalog_moved()
+{
+    $r = ba_catalog_root();
+    return (isset($r['moved']) && is_array($r['moved'])) ? $r['moved'] : array();
+}
+
+/** Id atual de uma disciplina (o mesmo, se não mudou). */
+function ba_subject_current($id)
+{
+    $m = ba_catalog_moved();
+    return isset($m[$id]) ? (string)$m[$id] : $id;
+}
+
+/** Disciplinas para onde foram provas de $id (vazio se nenhuma mudou). */
+function ba_subject_targets($id)
+{
+    $r = ba_catalog_root();
+    return isset($r['movedTo'][$id]) && is_array($r['movedTo'][$id]) ? $r['movedTo'][$id] : array();
+}
+
+/** Para «subject IN (…)»: array(marcadores, ids), com o id atual e o das disciplinas de onde vieram provas suas. */
+function ba_subject_in($id)
+{
+    $id = ba_subject_current($id);
+    $ids = array($id);
+    $r = ba_catalog_root();
+    foreach (isset($r['movedTo']) && is_array($r['movedTo']) ? $r['movedTo'] : array() as $old => $to) {
+        if ((string)$old !== $id && in_array($id, $to, true)) {
+            $ids[] = (string)$old;
+        }
+    }
+    return array(implode(',', array_fill(0, count($ids), '?')), $ids);
+}
+
+/**
+ * De linhas com item_id lidas com ba_subject_in(): só as de perguntas que são hoje da disciplina. Só filtra quando provas
+ * dela, ou de uma disciplina de onde recebeu provas, se dividiram por mais do que uma.
+ */
+function ba_subject_rows($id, $rows)
+{
+    $id = ba_subject_current($id);
+    $split = count(ba_subject_targets($id)) > 0;
+    foreach (ba_subject_in($id)[1] as $old) {
+        $split = $split || ($old !== $id && ba_subject_targets($old) !== array($id)) || ($old !== $id && ba_subject_current($old) === $old);
+    }
+    if (!$split) {
+        return $rows;
+    }
+    $own = array();
+    foreach (ba_catalog_subject_index($id)['byKey'] as $it) {
+        $own[(string)$it['id']] = true;
+    }
+    return array_values(array_filter($rows, function ($r) use ($own) {
+        return isset($own[(string)$r['item_id']]);
+    }));
+}
+
+/** Campo «subject» de um pedido, já com o id atual. */
+function ba_in_subject($in)
+{
+    return ba_subject_current(ba_in_token($in, 'subject'));
+}
+
+/** Nomes antigos de ficheiros de prova => atuais. */
+function ba_catalog_moved_papers()
+{
+    $cfg = ba_config();
+    return is_file(rtrim($cfg['catalog_dir'], '/\\') . '/movidas.json') ? ba_catalog_read('movidas.json') : array();
+}
+
 /** Índice de uma disciplina: ['subject'=>..., 'byKey'=>["id@v"=>ItemIndex]]. 404 se a disciplina não existir. */
 function ba_catalog_subject_index($subjectId)
 {
     $root = ba_catalog_root();
+    $subjectId = ba_subject_current($subjectId);
     foreach ($root['subjects'] as $s) {
         if (isset($s['id']) && $s['id'] === $subjectId) {
             $c = &ba_catalog_cache();
@@ -125,7 +201,8 @@ function ba_catalog_paper($file)
     if (!is_string($file) || !preg_match('/^[A-Za-z0-9_][A-Za-z0-9._-]*$/', $file)) {
         ba_fail('catalogo_invalido', 'Referência de prova inválida.', 500);
     }
-    return ba_catalog_read('provas/' . $file . '.json');
+    $moved = ba_catalog_moved_papers();
+    return ba_catalog_read('provas/' . (isset($moved[$file]) ? $moved[$file] : $file) . '.json');
 }
 
 /** ItemFull de (file, id, v) ou 503 se faltar. */

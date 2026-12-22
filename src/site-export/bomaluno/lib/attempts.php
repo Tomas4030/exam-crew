@@ -113,7 +113,7 @@ function ba_act_start($ctx)
     $in = $ctx['in'];
     $cfg = ba_config();
     $now = $ctx['now'];
-    $subject = ba_in_token($in, 'subject');
+    $subject = ba_in_subject($in);
     $modes = array('treino', 'tema', 'erros', 'novas', 'guardadas', 'prova');
     if (!isset($in['mode']) || !in_array($in['mode'], $modes, true)) {
         ba_fail('pedido_invalido', 'Modo inválido.', 400);
@@ -603,7 +603,7 @@ function ba_act_state($ctx)
     $out = array(
         'attempt' => $att['id'],
         'status' => $status,
-        'subject' => $att['subject'],
+        'subject' => ba_subject_current($att['subject']),
         'mode' => $att['mode'],
         'createdAt' => (int)$att['created_at'],
         'lastSeq' => (int)$att['last_seq'],
@@ -962,7 +962,7 @@ function ba_act_history($ctx)
     foreach ($rows as $a) {
         $status = ba_effective_status($a, $now);
         $e = array(
-            'attempt' => $a['id'], 'subject' => $a['subject'], 'mode' => $a['mode'], 'status' => $status,
+            'attempt' => $a['id'], 'subject' => ba_subject_current($a['subject']), 'mode' => $a['mode'], 'status' => $status,
             'createdAt' => (int)$a['created_at'], 'items' => (int)$a['item_count'],
         );
         if ($a['status'] === 'delivered') {

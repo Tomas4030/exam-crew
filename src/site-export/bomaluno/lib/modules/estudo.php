@@ -167,8 +167,10 @@ function ba_estudo_subject($subjectId)
         );
         if (!isset($papers[$file])) {
             $label = ($e['kind'] !== '' ? ucfirst($e['kind']) : 'Prova');
-            if (isset($s['code']) && $s['code'] !== '') {
-                $label .= ' ' . $s['code'];
+            // o número da própria prova: na mesma disciplina há códigos de épocas diferentes (123 e 623 em História A)
+            $code = isset($it['code']) && $it['code'] !== '' ? $it['code'] : (isset($s['code']) ? $s['code'] : '');
+            if ($code !== '') {
+                $label .= ' ' . $code;
             }
             if ($e['year'] !== null) {
                 $label .= ' · ' . $e['year'];
@@ -337,16 +339,29 @@ function ba_estudo_program_public($prog, $examYear)
 
 function ba_estudo_history($ownerId, $subjectId)
 {
+    list($in, $ids) = ba_subject_in($subjectId);
+    $params = array_merge(array($ownerId), $ids);
     $atts = array();
-    foreach (ba_rows('SELECT id, status, created_at, delivered_at FROM ba_attempts WHERE owner_id = ? AND subject = ?',
-        array($ownerId, $subjectId)) as $a) {
+    foreach (ba_rows('SELECT id, status, created_at, delivered_at FROM ba_attempts WHERE owner_id = ? AND subject IN (' . $in . ')',
+        $params) as $a) {
         $atts[(string)$a['id']] = $a;
     }
     $rows = ba_rows('SELECT i.attempt_id AS attempt_id, i.item_id AS item_id, i.verdict AS verdict, i.eval AS ev
                      FROM ba_attempt_items i JOIN ba_attempts a ON a.id = i.attempt_id
-                     WHERE a.owner_id = ? AND a.subject = ?
-                     ORDER BY a.delivered_at ASC, a.id ASC, i.pos ASC', array($ownerId, $subjectId));
+                     WHERE a.owner_id = ? AND a.subject IN (' . $in . ')
+                     ORDER BY a.delivered_at ASC, a.id ASC, i.pos ASC', $params);
+    list($atts, $rows) = ba_estudo_own_rows($subjectId, $atts, $rows);
     return ba_estudo_history_build($atts, $rows);
+}
+
+/** Tentativas e linhas que são desta disciplina, quando as provas de uma antiga se dividiram (ba_subject_rows). */
+function ba_estudo_own_rows($subjectId, $atts, $rows)
+{
+    $own = ba_subject_rows($subjectId, $rows);
+    if (count($own) !== count($rows)) {
+        $atts = array_intersect_key($atts, array_flip(array_column($own, 'attempt_id')));
+    }
+    return array($atts, $own);
 }
 
 /**
@@ -593,7 +608,9 @@ function ba_estudo_state($owner, $subjectId, $now)
     $hist = ba_estudo_history($owner['id'], $subjectId);
     $rev = ba_estudo_reviews_compute($sd, $hist, $now);
     $saved = array();
-    foreach (ba_rows('SELECT item_id FROM ba_saved WHERE owner_id = ? AND subject = ?', array($owner['id'], $subjectId)) as $r) {
+    list($in, $ids) = ba_subject_in($subjectId);
+    $rows = ba_rows('SELECT item_id FROM ba_saved WHERE owner_id = ? AND subject IN (' . $in . ')', array_merge(array($owner['id']), $ids));
+    foreach (ba_subject_rows($subjectId, $rows) as $r) {
         $saved[(string)$r['item_id']] = true;
     }
     return array('sd' => $sd, 'hist' => $hist, 'rev' => $rev, 'saved' => $saved, 'now' => $now, 'owner' => $owner);
@@ -1412,7 +1429,7 @@ function ba_estudo_select($owner, $subjectId, $mode, $criteria)
 function ba_act_estudo_select($ctx)
 {
     $in = $ctx['in'];
-    $subjectId = ba_in_token($in, 'subject');
+    $subjectId = ba_in_subject($in);
     $sd = ba_estudo_subject($subjectId);
     $req = ba_estudo_parse($in, $sd);
     $seed = $req['seed'] !== null ? $req['seed'] : ba_estudo_derive_seed($ctx['owner'], $ctx['now']);
@@ -1430,7 +1447,7 @@ function ba_act_estudo_options($ctx)
         }
         return array('subjects' => $list);
     }
-    $subjectId = ba_in_token($ctx['in'], 'subject');
+    $subjectId = ba_in_subject($ctx['in']);
     $st = ba_estudo_state($ctx['owner'], $subjectId, $ctx['now']);
     $sd = $st['sd'];
     $s = $sd['subject'];
@@ -1508,7 +1525,29 @@ function ba_act_estudo_options($ctx)
     $allFam = array_keys($sd['usable']);
     $dsum = ba_estudo_difficulty_info($allFam);
     $dsum['program'] = $progScope !== null ? ba_estudo_difficulty_info($progScope) : null;
+    $moved = null;
+    $asked = $ctx['in']['subject'];
+    $targets = ba_subject_targets($asked);
+    if ($asked !== $subjectId || $targets) { // ligação antiga: o navegador passa para a disciplina onde está hoje a prova pedida
+        $moved = array('to' => $subjectId, 'papers' => array());
+        usort($targets, function ($a, $b) {
+            return strlen($b) - strlen($a); // «12-portugues-b» antes de «12-portugues»
+        });
+        foreach (ba_catalog_moved_papers() as $old => $new) {
+            if (!preg_match('/^' . preg_quote($asked, '/') . '-((?:[0-9]{4}|sem-ano).*)$/', $old, $m)) {
+                continue;
+            }
+            foreach ($targets as $sid) {
+                if (strpos($new, $sid . '-') === 0) {
+                    $moved['papers'][$m[1]] = array('to' => $sid, 'file' => $new);
+                    break;
+                }
+            }
+        }
+        $moved['papers'] = $moved['papers'] ?: new stdClass();
+    }
     return array(
+        'moved' => $moved,
         'subject' => array('id' => $s['id'], 'name' => $s['name'], 'grade' => $s['grade'], 'url' => $s['url']),
         'topics' => array_values($topics),
         'papers' => $papers,
@@ -1544,7 +1583,7 @@ function ba_estudo_difficulty_info($families)
 
 function ba_act_estudo_reviews($ctx)
 {
-    $subjectId = ba_in_token($ctx['in'], 'subject');
+    $subjectId = ba_in_subject($ctx['in']);
     $st = ba_estudo_state($ctx['owner'], $subjectId, $ctx['now']);
     $r = $st['rev'];
     return array('due' => $r['due'], 'upcoming' => $r['upcoming'], 'recovered' => $r['recovered'],
@@ -1568,10 +1607,14 @@ function ba_act_estudo_saved($ctx)
     }
     $subject = null;
     if (isset($in['subject'])) {
-        $subject = ba_in_token($in, 'subject');
-        $sd = ba_estudo_subject($subject);
-        if (!isset($sd['usable'][$id])) {
-            $subject = null;
+        $asked = ba_in_subject($in);
+        ba_catalog_subject_index($asked); // 404 se não existir
+        foreach (array_merge(array($asked), ba_subject_targets($in['subject'])) as $s) {
+            $sd = ba_estudo_subject($s);
+            if (isset($sd['usable'][$id])) {
+                $subject = $s;
+                break;
+            }
         }
     } else {
         $root = ba_catalog_root();
@@ -1628,7 +1671,7 @@ function ba_estudo_req($subject, $scope, $source, $n, $topics = array())
  */
 function ba_act_estudo_recommend($ctx)
 {
-    $subjectId = ba_in_token($ctx['in'], 'subject');
+    $subjectId = ba_in_subject($ctx['in']);
     return ba_plan_recommend($ctx['owner'], $subjectId, $ctx['now'], ba_progress_year($ctx['in']), ba_progress_scope_in($ctx['in']));
 }
 // --- simulação -------------------------------------------------------------------------
@@ -1679,7 +1722,7 @@ function ba_estudo_simulation_status($prog, $sd = null)
 function ba_act_estudo_simulate($ctx)
 {
     $in = $ctx['in'];
-    $subjectId = ba_in_token($in, 'subject');
+    $subjectId = ba_in_subject($in);
     $sd = ba_estudo_subject($subjectId);
     $year = ba_exam_year($ctx['now']);
     if (isset($in['year']) && $in['year'] !== null && $in['year'] !== '') {

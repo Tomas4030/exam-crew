@@ -81,7 +81,12 @@ export function buildCatalog(papers: Paper[], taxonomy: Map<string, TaxTheme[]>,
     if (opt.subjects && !opt.subjects.includes(id)) continue;
     (subjects.get(id) || subjects.set(id, []).get(id)!).push(p);
   }
-  const catalog = { v: 1, generatedAt: opt.now || new Date().toISOString(), catalogVersion: "", subjects: [] as unknown[], programs: {} as ProgramsCatalog };
+  const catalog = { v: 1, generatedAt: opt.now || new Date().toISOString(), catalogVersion: "", subjects: [] as unknown[], programs: {} as ProgramsCatalog,
+    /** disciplina que deixou de existir → a atual (joinCurrentSubjects) */ moved: {} as Record<string, string>,
+    /** disciplina → todas aquelas para onde foram provas suas (uma pode dividir-se: Espanhol → iniciação e continuação) */ movedTo: {} as Record<string, string[]> };
+  const current = new Set(papers.map((p) => `${p.grade}-${p.subject.slug}`));
+  /** ficheiro de prova antigo → atual: as tentativas guardam o nome que a prova tinha */
+  const movedPapers: Record<string, string> = {};
   const fillByCode = new Map<string, FillItem[]>();
   const versionHash: string[] = [];
 
@@ -96,6 +101,13 @@ export function buildCatalog(papers: Paper[], taxonomy: Map<string, TaxTheme[]>,
       const e = p.versions[0];
       const examPath = `${subjectUrl}${e.slug}/`;
       const file = `${sid}-${p.slug}`;
+      if (p.former) {
+        const old = `${p.former.grade}-${p.former.slug}`;
+        movedPapers[`${old}-${p.former.examSlug}`] = file;
+        if (!current.has(old)) catalog.moved[old] = sid;
+        const to = (catalog.movedTo[old] ||= []);
+        if (!to.includes(sid)) to.push(sid);
+      }
       const full: Record<string, unknown> = {};
       for (const q of e.questions) {
         const id = idn.itemOf(p, e, q);
@@ -151,7 +163,10 @@ export function buildCatalog(papers: Paper[], taxonomy: Map<string, TaxTheme[]>,
     catalog.programs[code] = { years };
   }
   // The catalog's version changes with any item, rev or exclusion: attempts record it.
+  for (const [a, b] of Object.entries(movedPapers)) versionHash.push(`movida:${a}:${b}`);
   catalog.catalogVersion = crypto.createHash("sha1").update(versionHash.sort().join("\n")).digest("hex").slice(0, 12);
+  for (const old of Object.keys(movedPapers)) if (files.some((f) => f.name === `${root}provas/${old}.json.gz`)) throw new Error(`nome de prova antigo reutilizado: ${old}`);
+  files.push({ name: `${root}movidas.json`, content: JSON.stringify(movedPapers) });
   files.push({ name: `${root}catalogo.json`, content: JSON.stringify(catalog) });
   return { files, report };
 }

@@ -414,6 +414,10 @@
       api("recommend", { query: { subject: sid } }).catch(function (e) { if (e && e.network) throw e; return null; })
     ]).then(function (rs) {
       if (tok !== routeTok) return;
+      var mv = rs[0] && rs[0].moved; // ligação antiga: a disciplina, ou esta prova, faz agora parte de outra
+      var mp = mv && p.p && mv.papers && mv.papers[p.p];
+      if (mp) { p.d = mp.to; p.p = mp.file; replaceHash(p); if (p.d !== mv.to) return viewStart(p, tok); sid = p.d; }
+      else if (mv && mv.to && mv.to !== sid) { sid = mv.to; p.d = sid; replaceHash(p); }
       buildStart(sid, p, rs[0], rs[1]);
     }).catch(function (e) {
       if (tok !== routeTok) return;

@@ -899,7 +899,17 @@ function ba_act_conta_google($ctx)
 function ba_acc_subject_rows($uid)
 {
     $out = array();
-    foreach (ba_rows('SELECT * FROM ba_user_subjects WHERE user_id = ? ORDER BY subject', array($uid)) as $r) {
+    $rows = ba_rows('SELECT * FROM ba_user_subjects WHERE user_id = ? ORDER BY subject', array($uid));
+    $have = array_column($rows, 'subject');
+    foreach ($rows as $r) {
+        $cur = ba_subject_current($r['subject']);
+        if ($cur !== $r['subject']) {
+            if (in_array($cur, $have, true)) {
+                continue; // já há preferências na disciplina atual: valem essas
+            }
+            $have[] = $cur;
+            $r['subject'] = $cur;
+        }
         $p = $r['prefs'] === null ? array() : json_decode($r['prefs'], true);
         $out[] = array('subject' => $r['subject'], 'prefs' => is_array($p) && $p ? $p : new stdClass(),
             'archived' => (int)$r['archived'] === 1, 'updatedAt' => (int)$r['updated_at']);
@@ -989,9 +999,13 @@ function ba_act_conta_profile($ctx)
         $did = true;
     }
     if (array_key_exists('subject', $in)) {
-        $subject = ba_in_token($in, 'subject');
+        $subject = ba_in_subject($in);
         ba_catalog_subject_index($subject); // 404 disciplina_inexistente
-        $row = ba_row('SELECT * FROM ba_user_subjects WHERE user_id = ? AND subject = ?', array($u['id'], $subject));
+        $row = null;
+        // o id atual primeiro; sem linha, a de uma disciplina que deixou de existir e passou a ser esta
+        foreach (array_merge(array($subject), array_map('strval', array_keys(ba_catalog_moved(), $subject, true))) as $sid) {
+            $row = $row ?: ba_row('SELECT * FROM ba_user_subjects WHERE user_id = ? AND subject = ?', array($u['id'], $sid));
+        }
         $prefs = $row && $row['prefs'] !== null ? json_decode($row['prefs'], true) : array();
         $prefs = is_array($prefs) ? $prefs : array();
         if (array_key_exists('prefs', $in)) {

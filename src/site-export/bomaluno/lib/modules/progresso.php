@@ -51,19 +51,22 @@ function ba_progress_scope_in($in)
 function ba_progress_ctx($owner, $subjectId, $now, $year = null, $scope = null)
 {
     $sd = ba_estudo_subject($subjectId);
+    list($in, $ids) = ba_subject_in($subjectId);
+    $params = array_merge(array($owner['id']), $ids);
     $atts = array();
     foreach (ba_rows('SELECT a.id AS id, a.mode AS mode, a.status AS status, a.created_at AS created_at, a.last_activity AS last_activity,
                              a.delivered_at AS delivered_at, a.item_count AS item_count, a.result_json AS result_json,
                              r.deadline_at AS deadline_at,
                              (SELECT COUNT(*) FROM ba_regrade_attempts g WHERE g.attempt_id = a.id) AS retified
                       FROM ba_attempts a LEFT JOIN ba_attempt_rules r ON r.attempt_id = a.id
-                      WHERE a.owner_id = ? AND a.subject = ?', array($owner['id'], $subjectId)) as $a) {
+                      WHERE a.owner_id = ? AND a.subject IN (' . $in . ')', $params) as $a) {
         $atts[(string)$a['id']] = $a;
     }
     $rows = ba_rows('SELECT i.attempt_id AS attempt_id, i.item_id AS item_id, i.verdict AS verdict, i.eval AS ev
                      FROM ba_attempt_items i JOIN ba_attempts a ON a.id = i.attempt_id
-                     WHERE a.owner_id = ? AND a.subject = ?
-                     ORDER BY a.delivered_at ASC, a.id ASC, i.pos ASC', array($owner['id'], $subjectId));
+                     WHERE a.owner_id = ? AND a.subject IN (' . $in . ')
+                     ORDER BY a.delivered_at ASC, a.id ASC, i.pos ASC', $params);
+    list($atts, $rows) = ba_estudo_own_rows($subjectId, $atts, $rows);
     $hist = ba_estudo_history_build($atts, $rows);
     $rev = ba_estudo_reviews_compute($sd, $hist, $now);
     $st = array('sd' => $sd, 'hist' => $hist, 'rev' => $rev, 'saved' => array(), 'now' => $now, 'owner' => $owner);
@@ -272,7 +275,7 @@ function ba_progress_community_rates($ctx)
 
 function ba_act_progress($ctx)
 {
-    $subjectId = ba_in_token($ctx['in'], 'subject');
+    $subjectId = ba_in_subject($ctx['in']);
     $pc = ba_progress_ctx($ctx['owner'], $subjectId, $ctx['now'], ba_progress_year($ctx['in']), ba_progress_scope_in($ctx['in']));
     return ba_progress_build($pc);
 }
@@ -474,7 +477,7 @@ function ba_progress_build($pc)
 
 function ba_act_plan($ctx)
 {
-    $subjectId = ba_in_token($ctx['in'], 'subject');
+    $subjectId = ba_in_subject($ctx['in']);
     $minutes = ba_in_int($ctx['in'], 'minutes', 10, 120, false);
     $pc = ba_progress_ctx($ctx['owner'], $subjectId, $ctx['now'], ba_progress_year($ctx['in']), ba_progress_scope_in($ctx['in']));
     $plan = ba_plan_compute($pc, $minutes === null ? 25 : $minutes);

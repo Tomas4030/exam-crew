@@ -57,16 +57,20 @@ export interface AnchorBook {
   pages: Record<string, AnchorPage>;
 }
 
-export const examPageKey = (p: Pick<Paper, "kind" | "grade" | "code" | "year" | "phase" | "subject">) => `prova|${paperKey(p)}`;
+type PaperRef = Pick<Paper, "kind" | "grade" | "code" | "year" | "phase" | "subject" | "former">;
+export const examPageKey = (p: PaperRef) => `prova|${paperKey(p)}`;
 export const topicPageKey = (grade: string, subject: { code: string; slug: string }, topicId: string) =>
   `tema|${grade}|${subject.code || subject.slug}|${topicId}`;
 
 export const emptyIdentity = (): IdentityBook => ({ v: 1, updatedAt: "", items: {}, byKey: {} });
 export const emptyAnchors = (): AnchorBook => ({ v: 1, updatedAt: "", pages: {} });
 
-/** The paper of an item, without the subject's slug (it can be renamed): kind, grade, code, year and phase. */
-export function paperKey(p: Pick<Paper, "kind" | "grade" | "code" | "year" | "phase" | "subject">): string {
-  return [p.kind, p.grade, p.code || p.subject.slug, p.year, p.phase || "-"].join("|");
+/**
+ * The paper of an item, without the subject's slug (it can be renamed): kind, grade, code, year and phase. An old exam that
+ * joined the current discipline of another grade keeps the grade it had, so its item ids and anchors do not change.
+ */
+export function paperKey(p: PaperRef): string {
+  return [p.kind, p.former?.grade ?? p.grade, p.code || p.subject.slug, p.year, p.phase || "-"].join("|");
 }
 
 const B32 = "abcdefghijklmnopqrstuvwxyz234567";

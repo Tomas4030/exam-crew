@@ -82,6 +82,38 @@ const LIST: SiteSubject[] = [
 
 const BY_CODE = new Map(LIST.map((s) => [s.code, s]));
 
+/**
+ * Exam codes of earlier years whose discipline continues today under another code (or another school year): História was
+ * prova 123 until 2006 and is 623 since. Their exams go on the current discipline's page instead of one of their own.
+ * Only the same discipline: Biologia (102, 602) and Geologia (120, 620) sat beside Biologia e Geologia (702), so they stay
+ * apart, as Física and Química do. Levels come from the exam covers (Espanhol 147, 247 and 747: iniciação; 347: continuação).
+ * `until`: last year of the old use of a code that was given to another prova later (138 was Português A until 2007).
+ */
+const SUCCESSORS: { codes: string[]; to: string; grade: "11" | "12"; until?: number }[] = [
+  { codes: ["123"], to: "623", grade: "12" },
+  { codes: ["135", "435"], to: "635", grade: "12" },
+  { codes: ["138"], to: "639", grade: "12", until: 2007 },
+  { codes: ["139"], to: "639", grade: "12" },
+  { codes: ["239"], to: "138", grade: "12" },
+  { codes: ["119"], to: "719", grade: "11" },
+  { codes: ["114"], to: "714", grade: "11" },
+  { codes: ["132"], to: "732", grade: "11" },
+  { codes: ["117", "217", "317", "417", "517", "617"], to: "517", grade: "11" },
+  { codes: ["126", "150", "226", "227", "250", "326", "350", "426", "450", "550", "626", "650", "726", "826", "926"], to: "550", grade: "11" },
+  { codes: ["101", "201", "301", "401"], to: "501", grade: "11" },
+  { codes: ["147", "247", "747"], to: "547", grade: "11" },
+  { codes: ["347"], to: "847", grade: "11" },
+];
+
+/** The current discipline of an exam of the secundário, when it is on another page; undefined when it is where it belongs. */
+export function currentSubjectOf(p: { code: string; grade: string; year: string | number; subject: SiteSubject }): { subject: SiteSubject; grade: string } | undefined {
+  if (p.grade !== "11" && p.grade !== "12") return undefined;
+  const s = SUCCESSORS.find((x) => x.codes.includes(p.code) && (!x.until || (+p.year > 0 && +p.year <= x.until)));
+  const subject = s && BY_CODE.get(s.to);
+  if (!s || !subject || (p.grade === s.grade && p.subject.slug === subject.slug)) return undefined;
+  return { subject, grade: s.grade };
+}
+
 /** Areas of the home page filter (the designer's grouping). A subject without one shows only under "Todas". */
 export const AREAS = [
   { id: "ciencias", label: "Ciências e Matemática" },

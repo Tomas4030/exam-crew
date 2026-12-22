@@ -179,7 +179,7 @@ function ba_act_com_report($ctx)
     $page = ba_com_page(isset($in['page']) ? $in['page'] : null);
     $hint = null;
     if (isset($in['subject'])) {
-        $hint = ba_in_token($in, 'subject');
+        $hint = ba_in_subject($in);
     }
     $found = ba_com_find_item($itemId, $v, $hint);
     if (!$found) {
@@ -816,7 +816,8 @@ function ba_stats_subject_mean($subject)
     }
     $map = ba_stats_catalog_map($subject);
     $by = array();
-    foreach (ba_rows('SELECT family, key_version, participants, correct FROM ba_family_stats WHERE subject = ?', array($subject)) as $r) {
+    list($in, $ids) = ba_subject_in($subject);
+    foreach (ba_rows('SELECT family, key_version, participants, correct FROM ba_family_stats WHERE subject IN (' . $in . ')', $ids) as $r) {
         $by[$r['family']][] = $r;
     }
     $p = 0;
@@ -862,6 +863,13 @@ function ba_stats_evaluate(array $families)
         $rows = $by[$f];
         $subject = $rows[0]['subject'];
         $map = ba_stats_catalog_map($subject);
+        foreach (ba_subject_targets($subject) as $s) { // a prova pode ter ido para outra disciplina
+            if (isset($map['cur'][$f])) {
+                break;
+            }
+            $subject = $s;
+            $map = ba_stats_catalog_map($s);
+        }
         $b = isset($map['cur'][$f]) ? ba_stats_pick($rows, $map['cur'][$f]) : null;
         if (!$b) {
             $reasons[$f] = 'chave_alterada';
@@ -972,17 +980,19 @@ function ba_com_smooth($correct, $n, $areaRate, $k)
 
 function ba_act_com_stats($ctx)
 {
-    $subject = ba_in_token($ctx['in'], 'subject');
+    $subject = ba_in_subject($ctx['in']);
     ba_catalog_subject_index($subject); // 404 se não existir
     $min = max(1, (int)ba_com_cfg('community_min'), ba_stats_min());
     $fams = array();
-    foreach (ba_rows('SELECT DISTINCT family FROM ba_family_stats WHERE subject = ? ORDER BY family', array($subject)) as $r) {
+    list($in, $ids) = ba_subject_in($subject);
+    foreach (ba_rows('SELECT DISTINCT family FROM ba_family_stats WHERE subject IN (' . $in . ') ORDER BY family', $ids) as $r) {
         $fams[] = $r['family'];
     }
     $items = array();
     $rates = ba_community_rates($fams);
+    $cur = ba_stats_catalog_map($subject)['cur'];
     foreach ($fams as $f) {
-        if (!isset($rates[$f]) || $rates[$f]['participants'] < $min) {
+        if (!isset($rates[$f]) || !isset($cur[$f]) || $rates[$f]['participants'] < $min) {
             continue;
         }
         $e = array('id' => $f, 'participants' => $rates[$f]['participants'], 'level' => $rates[$f]['level'], 'rate' => round($rates[$f]['rate'], 3));
@@ -992,7 +1002,13 @@ function ba_act_com_stats($ctx)
         $items[] = $e;
     }
     $out = array('subject' => $subject, 'min' => $min, 'items' => $items);
-    $owners = (int)ba_val('SELECT COUNT(DISTINCT owner_id) FROM ba_first_answers WHERE subject = ? AND qualified = 1', array($subject));
+    $own = array();
+    foreach (ba_rows('SELECT DISTINCT owner_id, family FROM ba_first_answers WHERE subject IN (' . $in . ') AND qualified = 1', $ids) as $r) {
+        if (count($ids) === 1 || isset($cur[$r['family']])) { // de outra disciplina só contam as perguntas que são hoje desta
+            $own[$r['owner_id']] = true;
+        }
+    }
+    $owners = count($own);
     if ($owners >= $min) {
         $out['area'] = array('participants' => $owners, 'rate' => round(ba_stats_subject_mean($subject), 3));
     }
@@ -1042,7 +1058,7 @@ function ba_act_com_signup($ctx)
     $sp = isset($c['subject_param']) ? $c['subject_param'] : 'subject';
     $op = isset($c['origin_param']) ? $c['origin_param'] : 'origem';
     if (isset($ctx['in']['subject'])) {
-        $params[$sp] = ba_in_token($ctx['in'], 'subject');
+        $params[$sp] = ba_in_subject($ctx['in']);
     }
     $params[$op] = $origin;
     $frag = '';
@@ -1083,7 +1099,7 @@ function ba_act_com_event($ctx)
     }
     $subject = '';
     if (isset($in['subject'])) {
-        $subject = ba_in_token($in, 'subject');
+        $subject = ba_in_subject($in);
         ba_catalog_subject_index($subject); // só disciplinas reais (evita explosão de linhas)
     }
     if (!ba_com_cfg('metrics_enabled')) {
