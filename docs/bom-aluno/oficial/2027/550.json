@@ -62,6 +62,26 @@
         "lastModified": "Wed, 09 Dec 2026 15:27:00 GMT",
         "etag": "\"6b197344-318b6\""
       }
+    },
+    {
+      "papel": "ae_10",
+      "url": "https://dge.mec.pt/sites/default/files/es_10_ingles.pdf",
+      "entidade": "DGE",
+      "documento": "Aprendizagens Essenciais de Inglês, 10.º (março de 2026)",
+      "dataConsulta": "2026-12-22",
+      "sha256": "aba02b2d9cdb46c47acd43c58925cd65b241079d527e89caaf7f4381726858fb",
+      "bytes": 726994,
+      "paginas": 29
+    },
+    {
+      "papel": "ae_11",
+      "url": "https://dge.mec.pt/sites/default/files/es_11_ingles.pdf",
+      "entidade": "DGE",
+      "documento": "Aprendizagens Essenciais de Inglês, 11.º (março de 2026)",
+      "dataConsulta": "2026-12-22",
+      "sha256": "f0d52a020c98122df0488e5281f46e315e59f6091a3bed1d1f00aaf9fa4f830a",
+      "bytes": 801839,
+      "paginas": 29
     }
   ],
   "documentoEncontrado": true,
@@ -90,7 +110,7 @@
     }
   ],
   "correspondencia": {
-    "criterio": "O documento diz que as provas se centram nas competências comunicativa, intercultural e estratégica (AE do 10.º e 11.º anos): propõem-se os tópicos dessas competências no catálogo da língua.",
+    "criterio": "O documento diz que as provas se centram nas competências comunicativa, intercultural e estratégica (AE do 10.º e 11.º anos): propõem-se os tópicos dessas competências no catálogo da língua. Atualizado em 2026-12-22 com as Aprendizagens Essenciais para os tópicos que o documento não nomeia.",
     "temasElegiveis": [
       {
         "id": "ingles.10.competencia-comunicativa.compreensao-oral-e-escrita-nivel-b1-1-b1-2",
@@ -273,25 +293,48 @@
             "excerto": "centram-se nas competências comunicativa, intercultural e estratégica."
           }
         ]
-      }
-    ],
-    "temasExcluidos": [],
-    "temasSemDecisao": [
+      },
       {
         "id": "ingles.10.areas-tematicas-situacionais.temas-do-10-ano",
         "titulo": "Temas do 10.º ano",
         "tema": "Áreas Temáticas/Situacionais",
         "anoCurricular": "10",
-        "porque": "As áreas temáticas/situacionais não são nomeadas no documento (só as competências). Decisão do responsável."
+        "porque": "O documento remete para as AE do 10.º e do 11.º; as áreas temáticas/situacionais constam das AE do 10.º.",
+        "evidencia": [
+          {
+            "fonte": "ae_10",
+            "pagina": 14,
+            "excerto": "A Diversidade Linguística:"
+          },
+          {
+            "fonte": "ae_10",
+            "pagina": 14,
+            "excerto": "O Mundo Tecnológico:"
+          }
+        ]
       },
       {
         "id": "ingles.11.areas-tematicas-situacionais.temas-do-11-ano",
         "titulo": "Temas do 11.º ano",
         "tema": "Áreas Temáticas/Situacionais",
         "anoCurricular": "11",
-        "porque": "As áreas temáticas/situacionais não são nomeadas no documento (só as competências). Decisão do responsável."
+        "porque": "O documento remete para as AE do 10.º e do 11.º; as áreas temáticas/situacionais constam das AE do 11.º.",
+        "evidencia": [
+          {
+            "fonte": "ae_11",
+            "pagina": 14,
+            "excerto": "O Mundo à Nossa Volta:"
+          },
+          {
+            "fonte": "ae_11",
+            "pagina": 14,
+            "excerto": "O Jovem e o Consumo:"
+          }
+        ]
       }
     ],
+    "temasExcluidos": [],
+    "temasSemDecisao": [],
     "duvidas": [
       "Documento comum às provas 501, 547, 847, 517, 550, 848 e 849.",
       "Prova em dois momentos: componente escrita (160 pontos; 105 minutos mais 30 de tolerância; compreensão do oral nos primeiros 20 minutos) e componente oral (40 pontos; máximo 15 minutos). Uma simulação digital só cobriria a escrita.",

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, readdir, rm, access } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, stat } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import os from "node:os";
@@ -194,10 +194,17 @@ test("identificação pelo texto (não pelo nome do ficheiro) e extração simpl
 });
 
 test("sem pedidos de rede: o transporte por omissão recusa hosts não permitidos", async () => {
+  // A pasta real pode já ter programas aprovados pelo responsável: conta só que não muda.
+  const realPrograms = async () => {
+    const dir = path.join(process.cwd(), "data", "bom-aluno", "programa");
+    const names = await readdir(dir, { recursive: true }).catch(() => []);
+    return Promise.all(names.sort().map(async (n) => [n, (await stat(path.join(dir, n))).mtimeMs]));
+  };
+  const before = await realPrograms();
   const { defaultFetcher } = await import("./programDiscovery.ts");
   await assert.rejects(() => defaultFetcher("https://example.org/x.pdf"), /Origem não autorizada/);
   await assert.rejects(() => defaultFetcher("http://eduqa.pt/x.pdf"), /Só HTTPS/);
-  await assert.rejects(() => access(path.join(process.cwd(), "data", "bom-aluno", "programa")), /ENOENT/);
+  assert.deepEqual(await realPrograms(), before, "os programas reais não podem ser alterados pelos testes");
 });
 
 test("programa genérico por ano: catalogPrograms tem 2026 e 2027 (instantâneo) e não 2028; semente 2029; rulesVersion muda com os temas", async () => {

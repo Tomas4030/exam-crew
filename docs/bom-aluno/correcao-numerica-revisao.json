@@ -12,8 +12,8 @@
   "total": 163,
   "porClassificacao": {
    "incorreta": 72,
-   "validada_tecnicamente": 67,
-   "revisao_humana": 20,
+   "validada_tecnicamente": 63,
+   "revisao_humana": 24,
    "ambigua": 4
   },
   "verificadasNoPdf": 133,
@@ -841,7 +841,7 @@
    "etiquetas": [],
    "evidencia": {
     "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2015/Matem%C3%A1tica%20-%2092/1-fase/PF-Mat92-F1-2015-CC.pdf",
-    "pagina": 11,
+    "pagina": 8,
     "excerto": "2",
     "verificadoNoPdf": true,
     "metodo": "texto"
@@ -2157,7 +2157,7 @@
     }
    },
    "classificacao": "incorreta",
-   "motivo": "a unidade lida («KG») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «kg» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória.",
+   "motivo": "a unidade lida («KG») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «kg» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória. Revisto em 2026-12-22: regra só com o valor, porque o enunciado fixa a unidade e a comparação exata recusava «metros», «Kg» ou «quilos».",
    "etiquetas": [
     "unidade_maiusculas",
     "unidade_obrigatoria_indevida"
@@ -2172,17 +2172,9 @@
    "regraCorrigida": {
     "answers": [
      {
-      "value": 27,
-      "unit": "kg"
+      "value": 27
      }
-    ],
-    "units": {
-     "required": false,
-     "accepted": {
-      "kg": 1,
-      "g": 0.001
-     }
-    }
+    ]
    }
   },
   "bafeqsyzxr@1": {
@@ -2619,7 +2611,7 @@
     }
    },
    "classificacao": "incorreta",
-   "motivo": "a unidade lida («M») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «m» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória.",
+   "motivo": "a unidade lida («M») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «m» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória. Revisto em 2026-12-22: regra só com o valor, porque o enunciado fixa a unidade e a comparação exata recusava «metros», «Kg» ou «quilos».",
    "etiquetas": [
     "unidade_maiusculas",
     "unidade_obrigatoria_indevida"
@@ -2634,16 +2626,9 @@
    "regraCorrigida": {
     "answers": [
      {
-      "value": 12,
-      "unit": "m"
+      "value": 12
      }
-    ],
-    "units": {
-     "required": false,
-     "accepted": {
-      "m": 1
-     }
-    }
+    ]
    }
   },
   "baglkfembv@1": {
@@ -2930,8 +2915,8 @@
      }
     ]
    },
-   "classificacao": "validada_tecnicamente",
-   "motivo": "Valor 1400 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "classificacao": "revisao_humana",
+   "motivo": "Valor certo, mas «1.400» com ponto de milhares seria marcado errado. Revisto em 2026-12-22.",
    "etiquetas": [],
    "evidencia": {
     "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_10-3.pdf",
@@ -3008,8 +2993,8 @@
      }
     ]
    },
-   "classificacao": "validada_tecnicamente",
-   "motivo": "Valor 15 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "classificacao": "revisao_humana",
+   "motivo": "O critério aceita «15 ou designação equivalente» (exemplo oficial: «3 × 5»), que o corretor não lê e marcaria errado. Revisto em 2026-12-22.",
    "etiquetas": [],
    "evidencia": {
     "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2010/Matem%C3%A1tica/2-ciclo/ccafericaomat2ciclo2010-3.pdf",
@@ -3193,7 +3178,7 @@
     }
    },
    "classificacao": "incorreta",
-   "motivo": ".",
+   "motivo": "A unidade lida («M») está em maiúsculas; o enunciado já fixa a unidade, por isso basta o valor.",
    "etiquetas": [],
    "evidencia": {
     "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2007/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_07.pdf",
@@ -3668,8 +3653,8 @@
      }
     ]
    },
-   "classificacao": "validada_tecnicamente",
-   "motivo": "Valor 3 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "classificacao": "revisao_humana",
+   "motivo": "O critério oficial aceita «10³» e «1000 = 10³»; o corretor lê 1000 ou não lê, e marcaria errado. Revisto em 2026-12-22.",
    "etiquetas": [],
    "evidencia": {
     "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2009/Matem%C3%A1tica%20(Final%20do%202%C2%BA%20Ciclo)/2-ciclo/ccafericaomat2ciclo2009.pdf",
@@ -4687,8 +4672,8 @@
      }
     ]
    },
-   "classificacao": "validada_tecnicamente",
-   "motivo": "Valor 116999 confere com o critério oficial; sem unidade nem tolerância indevidas; pede só o resultado.",
+   "classificacao": "revisao_humana",
+   "motivo": "Valor certo, mas «116.999» com ponto de milhares seria marcado errado. Revisto em 2026-12-22.",
    "etiquetas": [],
    "evidencia": {
     "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/Aferi%C3%A7%C3%A3o/2004/Matem%C3%A1tica/1-ciclo/cc_pa_mat_1_ciclo_04.pdf",
@@ -5030,7 +5015,7 @@
     }
    },
    "classificacao": "incorreta",
-   "motivo": "a unidade lida («CM2») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «cm²» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória.",
+   "motivo": "a unidade lida («CM2») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «cm²» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória. Revisto em 2026-12-22: regra só com o valor, porque o enunciado fixa a unidade e a comparação exata recusava «metros», «Kg» ou «quilos».",
    "etiquetas": [
     "unidade_maiusculas",
     "unidade_obrigatoria_indevida"
@@ -5045,17 +5030,9 @@
    "regraCorrigida": {
     "answers": [
      {
-      "value": 28,
-      "unit": "cm²"
+      "value": 28
      }
-    ],
-    "units": {
-     "required": false,
-     "accepted": {
-      "cm²": 1,
-      "cm2": 1
-     }
-    }
+    ]
    }
   },
   "batczuzq4y@1": {
@@ -5556,7 +5533,7 @@
    "etiquetas": [],
    "evidencia": {
     "fonte": "https://arquivo-provas.s3.eu-west-1.amazonaws.com/B%C3%A1sico/2015/Matem%C3%A1tica%20-%2092/esp-prova/PF-Mat92-EE-2015-CC.pdf",
-    "pagina": 10,
+    "pagina": 9,
     "excerto": "2",
     "verificadoNoPdf": true,
     "metodo": "texto"
@@ -6473,7 +6450,7 @@
     }
    },
    "classificacao": "incorreta",
-   "motivo": "a unidade lida («M») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «m» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória.",
+   "motivo": "a unidade lida («M») está em maiúsculas/sem sobrescrito: a comparação é exata e a resposta certa «m» seria rejeitada; o enunciado já fixa a unidade, por isso não deve ser obrigatória. Revisto em 2026-12-22: regra só com o valor, porque o enunciado fixa a unidade e a comparação exata recusava «metros», «Kg» ou «quilos».",
    "etiquetas": [
     "unidade_maiusculas",
     "unidade_obrigatoria_indevida"
@@ -6488,16 +6465,9 @@
    "regraCorrigida": {
     "answers": [
      {
-      "value": 90,
-      "unit": "m"
+      "value": 90
      }
-    ],
-    "units": {
-     "required": false,
-     "accepted": {
-      "m": 1
-     }
-    }
+    ]
    }
   },
   "bayyqckt7i@1": {
@@ -6599,5 +6569,62 @@
     "metodo": "texto"
    }
   }
+ },
+ "recomendadasParaAprovacao": {
+  "em": "2026-12-22",
+  "criterio": "Um único número, critério só certo/errado (sem cotação intermédia), sem pedido de cálculos, e item disponível no estudo. Não é aprovação.",
+  "chaves": [
+   "ba36bk7lbs@1",
+   "ba3mdhu5tv@1",
+   "ba3ougpoce@1",
+   "ba53yp5san@1",
+   "ba5gdu2wa6@1",
+   "ba5wpc7gvo@1",
+   "baagmzk77y@1",
+   "bac67nseff@1",
+   "baciunqpwb@1",
+   "bacy7bdkjb@1",
+   "bad4me7jqb@1",
+   "baerqlyplx@1",
+   "baf4vtidhx@1",
+   "bafcnbi4ex@1",
+   "bafgn3oufd@1",
+   "bafxurezqd@1",
+   "bagfi2pgxn@1",
+   "bagkw6ns27@1",
+   "baglkfembv@1",
+   "bahkzoaz6m@1",
+   "baia2qvmml@1",
+   "baj6tytvrq@1",
+   "bajfl7x3ut@1",
+   "bakhnewxkx@1",
+   "balj2zbvii@1",
+   "bamhrklag7@1",
+   "bamlwlc5pq@1",
+   "bamv6iu265@1",
+   "baobkpqqzy@1",
+   "baq4jhq4mf@1",
+   "baqiivrmng@1",
+   "baqucpjrrg@1",
+   "barodwzguq@1",
+   "basbqwodlm@1",
+   "basfckmipg@1",
+   "basws26bdc@1",
+   "bat5endrte@1",
+   "batckvzxsd@1",
+   "bateua57bc@1",
+   "bau5qq5maa@1",
+   "bauhnacypa@1",
+   "baul3bc3wv@1",
+   "bavc5oubgx@1",
+   "bavcrha26z@1",
+   "bavg4nokeu@1",
+   "bavldgbtyd@1",
+   "bax3eptpsv@1",
+   "bayfapyoql@1",
+   "bayyqckt7i@1",
+   "bazkfy7v4r@1",
+   "bazv4d7ty6@1"
+  ]
  }
 }

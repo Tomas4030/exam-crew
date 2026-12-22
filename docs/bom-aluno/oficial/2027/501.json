@@ -62,6 +62,26 @@
         "lastModified": "Wed, 09 Dec 2026 15:27:00 GMT",
         "etag": "\"6b197344-318b6\""
       }
+    },
+    {
+      "papel": "ae_10",
+      "url": "https://www.dge.mec.pt/sites/default/files/es_10_alemao_inic_fe.pdf",
+      "entidade": "DGE",
+      "documento": "Aprendizagens Essenciais de Alemão, 10.º (março de 2026)",
+      "dataConsulta": "2026-12-22",
+      "sha256": "9ada8a05f8826d3aea275f7c8838a6b3ba13bf3ecd70fe15ce6580cd77c3a2e6",
+      "bytes": 643400,
+      "paginas": 26
+    },
+    {
+      "papel": "ae_11",
+      "url": "https://www.dge.mec.pt/sites/default/files/es_11_alemao_inic_fe.pdf",
+      "entidade": "DGE",
+      "documento": "Aprendizagens Essenciais de Alemão, 11.º (março de 2026)",
+      "dataConsulta": "2026-12-22",
+      "sha256": "bc6e44a13ec2149543f2843f29dbeb9c158ce0463df4bf132b35834498c49ca0",
+      "bytes": 540558,
+      "paginas": 32
     }
   ],
   "documentoEncontrado": true,
@@ -90,7 +110,7 @@
     }
   ],
   "correspondencia": {
-    "criterio": "O documento diz que as provas se centram nas competências comunicativa, intercultural e estratégica (AE do 10.º e 11.º anos): propõem-se os tópicos dessas competências no catálogo da língua.",
+    "criterio": "O documento diz que as provas se centram nas competências comunicativa, intercultural e estratégica (AE do 10.º e 11.º anos): propõem-se os tópicos dessas competências no catálogo da língua. Atualizado em 2026-12-22 com as Aprendizagens Essenciais para os tópicos que o documento não nomeia.",
     "temasElegiveis": [
       {
         "id": "alemao.10.competencia-comunicativa.compreensao",
@@ -221,25 +241,38 @@
             "excerto": "centram-se nas competências comunicativa, intercultural e estratégica."
           }
         ]
-      }
-    ],
-    "temasExcluidos": [],
-    "temasSemDecisao": [
+      },
       {
         "id": "alemao.10.areas-tematicas-situacionais.temas-do-nivel-a1-2",
         "titulo": "Temas do nível A1.2",
         "tema": "Áreas Temáticas/Situacionais",
         "anoCurricular": "10",
-        "porque": "As áreas temáticas/situacionais não são nomeadas no documento (só as competências). Decisão do responsável."
+        "porque": "O documento remete para as AE do 10.º e do 11.º; as áreas temáticas/situacionais constam das AE do 10.º.",
+        "evidencia": [
+          {
+            "fonte": "ae_10",
+            "pagina": 14,
+            "excerto": "Identificação e caraterização pessoal: dados pessoais;"
+          }
+        ]
       },
       {
         "id": "alemao.11.areas-tematicas-situacionais.temas-do-nivel-a2-2",
         "titulo": "Temas do nível A2.2",
         "tema": "Áreas Temáticas/Situacionais",
         "anoCurricular": "11",
-        "porque": "As áreas temáticas/situacionais não são nomeadas no documento (só as competências). Decisão do responsável."
+        "porque": "O documento remete para as AE do 10.º e do 11.º; as áreas temáticas/situacionais constam das AE do 11.º.",
+        "evidencia": [
+          {
+            "fonte": "ae_11",
+            "pagina": 13,
+            "excerto": "Identificação e caraterização pessoal: elementos de"
+          }
+        ]
       }
     ],
+    "temasExcluidos": [],
+    "temasSemDecisao": [],
     "duvidas": [
       "Documento comum às provas 501, 547, 847, 517, 550, 848 e 849.",
       "Prova em dois momentos: componente escrita (160 pontos; 105 minutos mais 30 de tolerância; compreensão do oral nos primeiros 20 minutos) e componente oral (40 pontos; máximo 15 minutos). Uma simulação digital só cobriria a escrita.",

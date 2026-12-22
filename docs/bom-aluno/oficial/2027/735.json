@@ -54,6 +54,16 @@
         "lastModified": "Wed, 09 Dec 2026 15:27:00 GMT",
         "etag": "\"6b197344-318b6\""
       }
+    },
+    {
+      "papel": "ae_10",
+      "url": "https://www.dge.mec.pt/sites/default/files/es_10_matematica_b.pdf",
+      "entidade": "DGE",
+      "documento": "Aprendizagens Essenciais de Matemática B, 10.º (março de 2026)",
+      "dataConsulta": "2026-12-22",
+      "sha256": "793aa9957caef09ce8fbf99029060444e26f974c6aa71f60af5d5a5a6711c7e4",
+      "bytes": 1550510,
+      "paginas": 79
     }
   ],
   "documentoEncontrado": true,
@@ -130,7 +140,7 @@
     }
   ],
   "correspondencia": {
-    "criterio": "Referencial próprio da Matemática B (10.º e 11.º anos): mapeamento pelo nome dos nove temas do documento com os temas do catálogo de Matemática B. Nada herdado da 635.",
+    "criterio": "Referencial próprio da Matemática B (10.º e 11.º anos): mapeamento pelo nome dos nove temas do documento com os temas do catálogo de Matemática B. Nada herdado da 635. Atualizado em 2026-12-22 com as Aprendizagens Essenciais para os tópicos que o documento não nomeia.",
     "temasElegiveis": [
       {
         "id": "matematica-b.10.modelos-matematicos-para-a-cidadania.modelos-matematicos-nas-eleicoes",
@@ -539,6 +549,20 @@
             "excerto": "Distâncias inacessíveis"
           }
         ]
+      },
+      {
+        "id": "matematica-b.p2001.funcoes.polinomios",
+        "titulo": "Polinómios e regressão polinomial",
+        "tema": "Funções e gráficos: polinómios e movimentos não lineares (programa de 2001)",
+        "anoCurricular": "11",
+        "porque": "O tópico do catálogo tem o nome do programa de 2001, mas as AE do 10.º tratam as funções polinomiais (grau não superior a 3) no tema Funções, que consta da lista.",
+        "evidencia": [
+          {
+            "fonte": "ae_10",
+            "pagina": 29,
+            "excerto": "Funções polinomiais de grau não superior a 3"
+          }
+        ]
       }
     ],
     "temasExcluidos": [
@@ -605,56 +629,50 @@
         "titulo": "Sucessões e progressões",
         "tema": "Modelos discretos e contínuos não lineares (programa de 2001)",
         "anoCurricular": "11",
-        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
+        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável. Verificado em 2026-12-22: não consta das AE de Matemática B (10.º e 11.º) de março de 2026. Recomendação: fica fora."
       },
       {
         "id": "matematica-b.p2001.modelos-discretos.exponenciais",
         "titulo": "Funções exponenciais, logarítmicas e crescimento logístico",
         "tema": "Modelos discretos e contínuos não lineares (programa de 2001)",
         "anoCurricular": "11",
-        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
+        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável. Verificado em 2026-12-22: não consta das AE de Matemática B (10.º e 11.º) de março de 2026. Recomendação: fica fora."
       },
       {
         "id": "matematica-b.p2001.otimizacao.programacao-linear",
         "titulo": "Programação linear",
         "tema": "Problemas de otimização (programa de 2001)",
         "anoCurricular": "11",
-        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
+        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável. Verificado em 2026-12-22: não consta das AE de Matemática B (10.º e 11.º) de março de 2026. Recomendação: fica fora."
       },
       {
         "id": "matematica-b.p2001.movimentos.periodicos",
         "titulo": "Movimentos periódicos e funções trigonométricas",
         "tema": "Movimentos periódicos (programa de 2001)",
         "anoCurricular": "11",
-        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
-      },
-      {
-        "id": "matematica-b.p2001.funcoes.polinomios",
-        "titulo": "Polinómios e regressão polinomial",
-        "tema": "Funções e gráficos: polinómios e movimentos não lineares (programa de 2001)",
-        "anoCurricular": "11",
-        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
+        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável. Verificado em 2026-12-22: não consta das AE de Matemática B (10.º e 11.º) de março de 2026. Recomendação: fica fora."
       },
       {
         "id": "matematica-b.p2001.funcoes.racionais",
         "titulo": "Funções racionais e assíntotas",
         "tema": "Funções e gráficos: polinómios e movimentos não lineares (programa de 2001)",
         "anoCurricular": "11",
-        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
+        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável. Verificado em 2026-12-22: não consta das AE de Matemática B (10.º e 11.º) de março de 2026. Recomendação: fica fora."
       },
       {
         "id": "matematica-b.p2001.probabilidades.distribuicoes",
         "titulo": "Contagem, variáveis aleatórias e distribuição normal",
         "tema": "Modelos de probabilidades (programa de 2001)",
         "anoCurricular": "11",
-        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
+        "porque": "Tópico do programa de 2001 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável. Verificado em 2026-12-22: não consta das AE de Matemática B (10.º e 11.º) de março de 2026. Recomendação: fica fora."
       }
     ],
     "duvidas": [
       "O tema «Matemática e Arte» (11.º ano do catálogo, 4 tópicos) não está na lista do documento; fica excluído por omissão. Rever.",
       "O 10.º ano do catálogo de Matemática B traz «Geometria Analítica» (plano e espaço) e o documento «Geometria analítica no plano e no espaço»: assumida a equivalência.",
       "Os temas do documento têm nomes semelhantes aos da Matemática A, mas o referencial é outro: nenhum tema ou id da 635 foi usado.",
-      "A prova não inclui formulário; a resolução pode envolver calculadora gráfica com regressões (linear, quadrática, cúbica). A lista de material só sai antes da prova."
+      "A prova não inclui formulário; a resolução pode envolver calculadora gráfica com regressões (linear, quadrática, cúbica). A lista de material só sai antes da prova.",
+      "O documento cita as AE «revistas em 31/08/2026»; a versão obtida no site da DGE em 2026-12-22 tem na capa março de 2026. Confirmar quando a revisão de agosto estiver publicada."
     ]
   },
   "estrutura": {

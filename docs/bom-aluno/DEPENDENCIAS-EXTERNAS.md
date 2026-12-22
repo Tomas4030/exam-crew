@@ -23,10 +23,10 @@ Estado a 18-12-2026, ronda 5. Configuração em `<base>/_dados/config.php` (mode
 
 | Decisão | De quem | Estado | Efeito enquanto falta |
 |---|---|---|---|
-| Aprovar os programas de 2027 por prova (temas elegíveis e excluídos) | Responsável pedagógico | 25 propostas com evidência em `docs/bom-aluno/oficial/2027/`; nenhuma aprovada | Modo «Programa do exame de 2027» indisponível; estudo livre disponível |
+| Aprovar os programas de 2027 por prova (temas elegíveis e excluídos) | Responsável pedagógico | 25 propostas com evidência em `docs/bom-aluno/oficial/2027/`; 21 aprovadas para treino em 2026-12-22 | Só 138, 839, 848 e 849 ficam sem o modo «Programa do exame de 2027»; estudo livre disponível |
 | Confirmar as exclusões por omissão (623: três temas fora da tabela; 735: «Matemática e Arte»; 639: Oralidade) e os tópicos «sem decisão» | Responsável pedagógico | Assinaladas nos ficheiros | Idem |
 | Taxonomia para os temas opcionais da 635 (inferência estatística, primitivas e integrais, matrizes) e para 138, 839, 848, 849 | Equipa de conteúdos | Não existe no catálogo | Não se pode verificar a cobertura das alternativas da 635 nem ligar perguntas |
-| Regras de correção numérica (163 revistas: 67 validadas tecnicamente, 72 incorretas, 20 para revisão humana, 4 ambíguas) | Responsável, uma a uma em `/bom-aluno/numerica` | Nenhuma aprovada | Essas perguntas continuam em autoavaliação |
+| Regras de correção numérica (163 revistas: 63 validadas tecnicamente, 72 incorretas, 24 para revisão humana, 4 ambíguas) | Responsável, uma a uma em `/bom-aluno/numerica` | 51 aprovadas em 2026-12-22 | As restantes continuam em autoavaliação |
 | Proteção de menores, fundamento legal, transparência e prazos (RGPD) antes de ativar contas, medição ou publicidade personalizada | Responsável e encarregado de proteção de dados | Por decidir | Contas e medição devem ficar desligadas em produção até haver decisão |
 | D5: o que era o «título histórico das provas unificadas» | Responsável | Não identificado no código | Títulos atuais mantêm-se (nome unificado, 301 do endereço antigo) |
 | H1 das disciplinas: manter o complemento só para leitores de ecrã ou torná-lo visível | Responsável | Complemento invisível com o ano | Nenhum (avisos resolvidos) |

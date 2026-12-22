@@ -54,6 +54,26 @@
         "lastModified": "Wed, 09 Dec 2026 15:27:00 GMT",
         "etag": "\"6b197344-318b6\""
       }
+    },
+    {
+      "papel": "ae_11",
+      "url": "https://www.dge.mec.pt/sites/default/files/es_11_matematica_a.pdf",
+      "entidade": "DGE",
+      "documento": "Aprendizagens Essenciais de Matemática A, 11.º (março de 2026)",
+      "dataConsulta": "2026-12-22",
+      "sha256": "87c1864336c5e4589603084847fe901f6922940a64865e8c9026a962d5b3553b",
+      "bytes": 1964200,
+      "paginas": 53
+    },
+    {
+      "papel": "ae_12",
+      "url": "https://www.dge.mec.pt/sites/default/files/es_12_matematica_a.pdf",
+      "entidade": "DGE",
+      "documento": "Aprendizagens Essenciais de Matemática A, 12.º (março de 2026)",
+      "dataConsulta": "2026-12-22",
+      "sha256": "d4307d96f9c65e72ebb556fbd2dbd71815b3c5d66869e476bf3a4fa234548f51",
+      "bytes": 1010059,
+      "paginas": 73
     }
   ],
   "documentoEncontrado": true,
@@ -148,7 +168,7 @@
     }
   ],
   "correspondencia": {
-    "criterio": "Mapeamento pelo nome dos temas listados no documento. Tópicos do catálogo sem nome igual ficam sem decisão (não excluídos). Os três temas opcionais não têm tópico no catálogo.",
+    "criterio": "Mapeamento pelo nome dos temas listados no documento. Tópicos do catálogo sem nome igual ficam sem decisão (não excluídos). Os três temas opcionais não têm tópico no catálogo. Atualizado em 2026-12-22 com as Aprendizagens Essenciais para os tópicos que o documento não nomeia.",
     "temasElegiveis": [
       {
         "id": "matematica-a.10.modelos-matematicos-para-a-cidadania.modelos-matematicos-nas-eleicoes",
@@ -676,31 +696,114 @@
             "excerto": "Probabilidade"
           }
         ]
-      }
-    ],
-    "temasExcluidos": [],
-    "temasSemDecisao": [
+      },
       {
         "id": "matematica-a.11.geometria.trigonometria",
         "titulo": "Trigonometria",
         "tema": "Geometria",
         "anoCurricular": "11",
-        "porque": "O tema «Geometria» do 11.º ano do catálogo não tem nome igual a nenhum da lista (que só tem «Geometria sintética no plano» e «Geometria analítica no plano e no espaço»). Pode estar contido na lista; o documento não o diz."
+        "porque": "A lista diz «Geometria analítica no plano e no espaço»; nas AE do 11.º o tema Geometria inclui a geometria analítica e vetorial e a trigonometria.",
+        "evidencia": [
+          {
+            "fonte": "ae_11",
+            "pagina": 28,
+            "excerto": "inclui-se geometria analítica e vetorial e trigonometria"
+          },
+          {
+            "fonte": "ae_11",
+            "pagina": 30,
+            "excerto": "Trigonometria"
+          }
+        ]
       },
       {
         "id": "matematica-a.11.geometria.funcoes-trigonometricas",
         "titulo": "Funções trigonométricas",
         "tema": "Geometria",
         "anoCurricular": "11",
-        "porque": "O tema «Geometria» do 11.º ano do catálogo não tem nome igual a nenhum da lista (que só tem «Geometria sintética no plano» e «Geometria analítica no plano e no espaço»). Pode estar contido na lista; o documento não o diz."
+        "porque": "Conteúdo das AE do 11.º (Trigonometria); o documento lista também o tema «Funções», sem separar por ano.",
+        "evidencia": [
+          {
+            "fonte": "ae_11",
+            "pagina": 32,
+            "excerto": "reconhecer, analisar e aplicar as funções"
+          },
+          {
+            "fonte": "ae_11",
+            "pagina": 32,
+            "excerto": "Funções trigonométricas seno, cosseno e"
+          }
+        ]
       },
       {
         "id": "matematica-a.11.geometria.produto-escalar",
         "titulo": "Produto escalar",
         "tema": "Geometria",
         "anoCurricular": "11",
-        "porque": "O tema «Geometria» do 11.º ano do catálogo não tem nome igual a nenhum da lista (que só tem «Geometria sintética no plano» e «Geometria analítica no plano e no espaço»). Pode estar contido na lista; o documento não o diz."
+        "porque": "Tópico de Geometria (analítica e vetorial) nas AE do 11.º.",
+        "evidencia": [
+          {
+            "fonte": "ae_11",
+            "pagina": 28,
+            "excerto": "inclui-se geometria analítica e vetorial e trigonometria"
+          },
+          {
+            "fonte": "ae_11",
+            "pagina": 33,
+            "excerto": "Produto escalar de dois vetores no plano e no"
+          }
+        ]
       },
+      {
+        "id": "matematica-a.12.probabilidades-e-calculo-combinatorio.calculo-combinatorio",
+        "titulo": "Cálculo combinatório",
+        "tema": "Probabilidades e Cálculo Combinatório",
+        "anoCurricular": "12",
+        "porque": "As AE do 11.º tratam as combinações em Contagem, dentro da Matemática Discreta, que consta da lista. As AE não referem o Triângulo de Pascal nem o Binómio de Newton (12 das 108 perguntas do tópico).",
+        "evidencia": [
+          {
+            "fonte": "ae_11",
+            "pagina": 37,
+            "excerto": "Combinações:"
+          },
+          {
+            "fonte": "ae_11",
+            "pagina": 37,
+            "excerto": "identificar combinações como forma de saber o"
+          }
+        ]
+      },
+      {
+        "id": "matematica-a.p2002.probabilidades.variaveis-aleatorias",
+        "titulo": "Variáveis aleatórias e distribuições de probabilidade",
+        "tema": "Probabilidades e Combinatória (programa de 2002)",
+        "anoCurricular": "12",
+        "porque": "O tópico do catálogo tem o nome do programa de 2002, mas o conteúdo está nas AE do 12.º, tema Probabilidade.",
+        "evidencia": [
+          {
+            "fonte": "ae_12",
+            "pagina": 38,
+            "excerto": "Variáveis aleatórias (discretas)"
+          }
+        ]
+      },
+      {
+        "id": "matematica-a.p2002.probabilidades.modelo-normal",
+        "titulo": "Modelo normal",
+        "tema": "Probabilidades e Combinatória (programa de 2002)",
+        "anoCurricular": "12",
+        "porque": "O tópico do catálogo tem o nome do programa de 2002, mas o conteúdo está nas AE do 12.º, tema Probabilidade.",
+        "evidencia": [
+          {
+            "fonte": "ae_12",
+            "pagina": 40,
+            "excerto": "Modelo Normal"
+          }
+        ]
+      }
+    ],
+    "temasExcluidos": [],
+    "temasSemDecisao": [
       {
         "id": "matematica-a.12.temas-transversais-logica-resolucao-de-problemas-historia-e-.temas-transversais",
         "titulo": "Temas transversais",
@@ -709,48 +812,28 @@
         "porque": "O documento diz que as capacidades transversais (resolução de problemas, raciocínio, comunicação, pensamento computacional) são avaliadas de forma transversal na prova; não é um tema com itens próprios."
       },
       {
-        "id": "matematica-a.12.probabilidades-e-calculo-combinatorio.calculo-combinatorio",
-        "titulo": "Cálculo combinatório",
-        "tema": "Probabilidades e Cálculo Combinatório",
-        "anoCurricular": "12",
-        "porque": "O tópico «Cálculo combinatório» não consta da lista (que só tem «Probabilidade»); o catálogo agrupa-o no mesmo tema. Contagem do 11.º ano está em «Matemática Discreta»."
-      },
-      {
         "id": "matematica-a.p2002.geometria.programacao-linear",
         "titulo": "Programação linear",
         "tema": "Geometria no Plano e no Espaço II (programa de 2002)",
         "anoCurricular": "11",
-        "porque": "Tópico do programa de 2002 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
-      },
-      {
-        "id": "matematica-a.p2002.probabilidades.variaveis-aleatorias",
-        "titulo": "Variáveis aleatórias e distribuições de probabilidade",
-        "tema": "Probabilidades e Combinatória (programa de 2002)",
-        "anoCurricular": "12",
-        "porque": "Tópico do programa de 2002 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
+        "porque": "Tópico do programa de 2002 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável. Verificado em 2026-12-22: não consta das AE de Matemática A de março de 2026. Recomendação: fica fora."
       },
       {
         "id": "matematica-a.p2002.probabilidades.modelo-binomial",
         "titulo": "Modelo binomial",
         "tema": "Probabilidades e Combinatória (programa de 2002)",
         "anoCurricular": "12",
-        "porque": "Tópico do programa de 2002 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
-      },
-      {
-        "id": "matematica-a.p2002.probabilidades.modelo-normal",
-        "titulo": "Modelo normal",
-        "tema": "Probabilidades e Combinatória (programa de 2002)",
-        "anoCurricular": "12",
-        "porque": "Tópico do programa de 2002 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável."
+        "porque": "Tópico do programa de 2002 (currículo anterior do catálogo); o documento só refere as AE revistas em 31/08/2026. Decisão do responsável. Verificado em 2026-12-22: nas AE do 12.º o Binomial só aparece em «Possíveis aprofundamentos» (p. 42). Recomendação: fica fora."
       }
     ],
     "duvidas": [
       "Os temas opcionais «Introdução à inferência estatística», «Primitivas imediatas e Integrais definidos» e «Matrizes» não existem na taxonomia do catálogo (só os programas anteriores têm tópicos afins): sem ids, não é possível verificar a cobertura de cada alternativa nem ligar-lhe itens.",
       "Três alternativas com o mesmo número, o aluno responde a uma: modela-se como um grupo com `choose.answer = 1` de 3 posições, não como melhores N. Cada posição precisaria de `topics` próprios, que hoje não existem no catálogo.",
-      "Tema «Geometria» do 11.º ano (Trigonometria, Funções trigonométricas, Produto escalar): sem decisão, pode estar contido em «Funções» ou «Geometria analítica…».",
       "«Estatística» inclui o tópico «Trabalho de projeto em Estatística (*)»: confirmar se tem itens avaliáveis.",
       "Tema «Funções»: o documento não separa por ano; propõem-se os de 10.º, 11.º e 12.º.",
-      "O ficheiro está na pasta uploads/2026/12 e tem Last-Modified de 9 de dezembro de 2026 (os outros, 6 de novembro), mas o rodapé diz «Novembro de 2026». Não há versão anterior para comparar."
+      "O ficheiro está na pasta uploads/2026/12 e tem Last-Modified de 9 de dezembro de 2026 (os outros, 6 de novembro), mas o rodapé diz «Novembro de 2026». Não há versão anterior para comparar.",
+      "O documento cita as AE «revistas em 31/08/2026»; a versão obtida no site da DGE em 2026-12-22 tem na capa março de 2026. Confirmar quando a revisão de agosto estiver publicada.",
+      "«Cálculo combinatório»: 12 perguntas são sobre o Triângulo de Pascal ou o Binómio de Newton, que as AE não referem; o catálogo não as separa das restantes 96."
     ]
   },
   "estrutura": {
