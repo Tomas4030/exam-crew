@@ -33,10 +33,11 @@ Conferir em qualquer altura, também com `enabled => false`: `php exercicios/_ap
 | `test_mode` | `false` | `false` (nunca `true`) | Relógio controlado e falhas injetáveis dos testes |
 | `allow_synthetic_simulation` | `false` | `false` | Aceita estruturas de simulação de ensaio |
 | `dsn`, `user`, `pass` | `null` | SQLite ou credenciais do alojamento | Base de dados |
+| `sqlite_wal` | `true` | omissão; `false` só se `_dados/` estiver numa pasta de rede | SQLite aguenta vários alunos a gravar ao mesmo tempo |
 | `data_dir`, `catalog_dir` | `_dados/`, `_app/bomaluno/` | omissão | Pastas |
 | `retention_days` | 90 | 90 (máximo 90) | Prazo do texto escrito |
 | `max_text_chars`, `max_body_bytes`, `max_items_per_attempt` | 20000, 65536, 120 | omissão | Limites de pedido |
-| `rate_ip_per_min`, `rate_owner_per_min` | 300, 240 | omissão; rever atrás de CDN | Limites de ritmo (por `REMOTE_ADDR`) |
+| `rate_ip_per_min`, `rate_owner_per_min` | 300, 240 | subir o primeiro para uso em escolas (uma turma partilha o IP); rever atrás de CDN | Limites de ritmo (por `REMOTE_ADDR`) |
 | `opportunistic_purge`, `purge_interval`, `purge_on_open` | `true`, 86400, `true` | omissão; com cron pode ficar `opportunistic_purge => false` | Purge diário |
 | `backup_keep_days` | 7 | 7 (1 a 30) | Cópias `.pre-vN.bak` antes de migrar e `.copia-*.bak` de `cli.php copia` |
 | `exam_year_rollover` | `'08-01'` | omissão | Mudança do «ano do exame» (hora de Lisboa) |
@@ -114,7 +115,7 @@ As páginas do treino e da conta não carregam GTM, gtag nem AdSense do site (`$
 
 | Opção | Omissão | Efeito |
 |---|---|---|
-| `?bomaluno=1` ou `BOM_ALUNO=1` | desligado | Inclui `treino/`, `conta/`, `_app/bomaluno/` e as entradas nas páginas públicas |
+| `?bomaluno=1` ou `BOM_ALUNO=1` (`?bomaluno=0` desliga) | o que o último envio confirmado tinha | Inclui `treino/`, `conta/`, `_app/bomaluno/` e as entradas nas páginas públicas |
 | `?formato=estatico` | comprimido | Reversão do formato das páginas |
 | Programas anuais | nenhum validado | Validados um a um em `/bom-aluno/programa` |
 | Regras numéricas | nenhuma aprovada | Aprovadas uma a uma em `/bom-aluno/numerica` |

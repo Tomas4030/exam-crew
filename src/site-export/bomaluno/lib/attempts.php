@@ -227,7 +227,7 @@ function ba_attempt_create($owner, $subject, $mode, $meta, $rows, $now, $rules)
     $attId = ba_new_id();
     $catVersion = ba_catalog_version();
     $db = ba_db();
-    $db->beginTransaction();
+    ba_begin($db);
     try {
         ba_exec('INSERT INTO ba_attempts (id, owner_id, subject, mode, meta, status, catalog_version, created_at, last_activity, last_seq, item_count)
                  VALUES (?,?,?,?,?,?,?,?,?,?,?)',
@@ -497,7 +497,7 @@ function ba_act_save($ctx)
     }
 
     $db = ba_db();
-    $db->beginTransaction();
+    ba_begin($db);
     try {
         // Bloqueia a linha da tentativa e confirma que continua aberta (serializa com a entrega).
         $st = ba_exec("UPDATE ba_attempts SET last_activity = ?, last_seq = CASE WHEN last_seq < ? THEN ? ELSE last_seq END
@@ -757,7 +757,7 @@ function ba_deliver_attempt($att, $key, $at, $auto)
     $db = ba_db();
     $rules = ba_attempt_rules_row($att['id']);
     $sim = ($rules && $rules['kind'] === 'simulacao');
-    $db->beginTransaction();
+    ba_begin($db);
     try {
         $st = ba_exec("UPDATE ba_attempts SET status = 'delivered', delivered_at = ?, deliver_key = ?, last_activity = ?, duration = ?,
                        deliver_catalog_version = ? WHERE id = ? AND status = 'in_progress' AND last_activity > ?",
@@ -804,7 +804,9 @@ function ba_deliver_attempt($att, $key, $at, $auto)
     // Estatísticas coletivas (C11): a falha nunca impede a entrega.
     if (function_exists('ba_stats_record_delivery')) {
         try {
-            ba_stats_record_delivery($delivered, $items);
+            ba_retry_conflict(function () use ($delivered, $items) {
+                return ba_stats_record_delivery($delivered, $items);
+            });
         } catch (Throwable $e) {
             error_log('[bomaluno] falha nas estatísticas: ' . get_class($e));
         }

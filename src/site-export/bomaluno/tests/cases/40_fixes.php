@@ -92,12 +92,20 @@ ba_test('2 · a cópia feita ao migrar é criada com o relógio do serviço e de
     ba_db();
     ba_exec("DELETE FROM ba_meta WHERE k = 'migration:2'");
     ba_exec('DROP TABLE ba_saved');
+    $hold = new PDO('sqlite:' . $t->dir . '/_dados/bomaluno.sqlite'); // outro pedido a decorrer: o -wal não se esvazia sozinho
+    $hold->query('SELECT COUNT(*) FROM ba_meta')->fetchAll();
+    ba_meta_set('teste:wal', '1');
     ba_db_reset();
     ba_db(); // migra de novo: faz a cópia antes
+    $hold = null;
     $baks = ba_tf_bak_files($t);
     ba_eq(count($baks), 1);
     ba_assert(preg_match('/\.pre-v' . ba_t_latest_schema() . '\.bak$/', $baks[0]) === 1, 'nome .pre-v<n>.bak (n = schema atual): ' . $baks[0]);
     ba_eq(filemtime($t->dir . '/_dados/' . $baks[0]), BA_T0, 'data da cópia = relógio do serviço');
+    $c = new PDO('sqlite:' . $t->dir . '/_dados/' . $baks[0]);
+    ba_eq($c->query("SELECT v FROM ba_meta WHERE k = 'teste:wal'")->fetchColumn(), '1', 'leva o que ainda só estava no -wal');
+    ba_eq($c->query("SELECT COUNT(*) FROM sqlite_master WHERE name = 'ba_saved'")->fetchColumn(), 0, 'é a base de antes da migração');
+    $c = null;
     $t->at(BA_T0 + 7 * 86400 - 1);
     ba_purge();
     ba_eq(count(ba_tf_bak_files($t)), 1, 'aos 7 dias menos 1 s ainda existe');

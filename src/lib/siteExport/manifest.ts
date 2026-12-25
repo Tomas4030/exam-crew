@@ -237,6 +237,11 @@ export function readBaseline(): Baseline | null {
   return readLast() as Baseline | null;
 }
 
+/** Did the last confirmed export carry the Bom Aluno (treino/)? */
+export function bomAlunoPublished(prev: Baseline | null): boolean {
+  return !!prev?.files && "treino/index.php" in prev.files;
+}
+
 /**
  * What the server lacks compared with the baseline: new or changed files to ship and files to delete.
  * `legacy` lists names an old baseline without fingerprints may still have on the server (old image layout).
@@ -347,13 +352,24 @@ if (is_array($idx) && isset($idx['paginas']) && is_array($idx['paginas'])) {
   if (count($bad) > 30) echo "  … e mais " . (count($bad) - 30) . "\\n";
   // _app/ tem de estar fechado à web (como _inc/). Pedido HEAD curto, sem seguir redirecionamentos.
   $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
-  $url = ($https ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/') . '/_app/paginas.json';
+  $site = ($https ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . rtrim(dirname($_SERVER['SCRIPT_NAME']), '/');
   $ctx = stream_context_create(array('http' => array('method' => 'HEAD', 'timeout' => 5, 'follow_location' => 0, 'ignore_errors' => true)));
-  $headers = @get_headers($url, false, $ctx);
-  $code = ($headers && preg_match('#^HTTP/\\S+\\s+(\\d{3})#', $headers[0], $m)) ? (int) $m[1] : 0;
-  if ($code === 401 || $code === 403 || $code === 404 || $code === 500) echo "Acesso direto a _app/: bloqueado ($code).\\n";
-  elseif ($code >= 200 && $code < 300) echo "Acesso direto a _app/: ABERTO ($code). Confirma que o .htaccess de _app/ está no servidor.\\n";
-  else echo "Acesso direto a _app/: inconclusivo" . ($code ? " ($code)" : '') . ". Abre " . $url . " no browser: deve dar 403.\\n";
+  // Com o Bom Aluno: as respostas certas (_app/bomaluno/) e os dados dos alunos (_dados/) também têm de estar fechados.
+  $closed = array('_app/' => '_app/paginas.json');
+  if (is_file(__DIR__ . '/_app/bomaluno/catalogo.json')) $closed['_app/bomaluno/'] = '_app/bomaluno/catalogo.json';
+  if (is_dir(__DIR__ . '/_dados')) {
+    if (!is_file(__DIR__ . '/_dados/.htaccess')) @file_put_contents(__DIR__ . '/_dados/.htaccess', "Require all denied\\n<IfModule !mod_authz_core.c>\\nDeny from all\\n</IfModule>\\n");
+    if (!is_file(__DIR__ . '/_dados/index.html')) @file_put_contents(__DIR__ . '/_dados/index.html', '');
+    $closed['_dados/'] = '_dados/index.html';
+  }
+  foreach ($closed as $name => $probe) {
+    $url = $site . '/' . $probe;
+    $headers = @get_headers($url, false, $ctx);
+    $code = ($headers && preg_match('#^HTTP/\\S+\\s+(\\d{3})#', $headers[0], $m)) ? (int) $m[1] : 0;
+    if ($code === 401 || $code === 403 || $code === 404 || $code === 500) echo "Acesso direto a $name: bloqueado ($code).\\n";
+    elseif ($code >= 200 && $code < 300) echo "Acesso direto a $name: ABERTO ($code). Confirma que o .htaccess de $name está no servidor.\\n";
+    else echo "Acesso direto a $name: inconclusivo" . ($code ? " ($code)" : '') . ". Abre " . $url . " no browser: deve dar 403.\\n";
+  }
 }
 @unlink(__DIR__ . '/_apagar.txt');
 @unlink(__FILE__);

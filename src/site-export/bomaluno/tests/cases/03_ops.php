@@ -140,6 +140,11 @@ ba_test('7 · enabled=false → 503 e a base nem é criada', function ($t) {
     ba_eq($r[0], 503);
     ba_assert(!is_dir($t->dir . '/_dados'), 'não cria _dados');
     ba_assert(!is_file($t->dir . '/_dados/bomaluno.sqlite'), 'não cria a base');
+    // pasta criada à mão para o config.php: fica fechada à web mesmo com o treino desligado, sem criar a base
+    mkdir($t->dir . '/_dados');
+    ba_eq($t->call('POST', 'visitor', '{}')[0], 503);
+    ba_assert(strpos((string)@file_get_contents($t->dir . '/_dados/.htaccess'), 'Require all denied') === 0, '_dados fechada');
+    ba_assert(!is_file($t->dir . '/_dados/bomaluno.sqlite'), 'continua sem base');
     // O resto do site não depende disto: a API só é usada por /treino/ e não é incluída por mais nenhuma página.
 }, array('sqlite_only' => true));
 
@@ -311,3 +316,71 @@ function ba_t_latest_schema()
     }
     return (string) $n;
 }
+
+ba_test('carga: SQLite em WAL por omissão; sqlite_wal => false volta ao modo normal', function ($t) {
+    ba_eq(ba_val('PRAGMA journal_mode'), 'wal');
+    ba_eq((int)ba_val('PRAGMA synchronous'), 1);
+    $v = $t->visitor();
+    ba_tc_cfg($t, array('sqlite_wal' => false));
+    ba_db_reset();
+    ba_eq(ba_val('PRAGMA journal_mode'), 'delete');
+    ba_tc_cfg($t, array('sqlite_wal' => true));
+    ba_db_reset();
+    ba_eq(ba_val('PRAGMA journal_mode'), 'wal');
+    $t->ok($t->get('history', array(), $v), 'os dados mantêm-se');
+}, array('sqlite_only' => true));
+
+ba_test('carga: uma transação que lê antes de gravar reserva logo a vez', function ($t) {
+    $db = ba_db();
+    $other = new PDO('sqlite:' . $t->dir . '/_dados/bomaluno.sqlite', null, null, array(PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 0));
+    ba_begin($db);
+    ba_val('SELECT COUNT(*) FROM ba_owners');
+    $blocked = false;
+    try {
+        $other->exec("INSERT INTO ba_meta (k, v) VALUES ('teste:outro', '1')");
+    } catch (PDOException $e) {
+        $blocked = true;
+    }
+    ba_assert($blocked, 'o outro pedido espera em vez de gravar pelo meio');
+    ba_meta_set('teste:meu', '1');
+    $db->commit();
+    $other->exec("INSERT INTO ba_meta (k, v) VALUES ('teste:outro', '1')");
+    ba_eq($t->count("SELECT COUNT(*) FROM ba_meta WHERE k LIKE 'teste:%'"), 2);
+    // base ocupada: não fica nenhuma transação aberta
+    $other->exec('BEGIN IMMEDIATE');
+    $db->exec('PRAGMA busy_timeout = 0');
+    $threw = false;
+    try {
+        ba_begin($db);
+    } catch (PDOException $e) {
+        $threw = true;
+    }
+    ba_assert($threw && !$db->inTransaction(), 'transação desfeita');
+    $other->exec('ROLLBACK');
+}, array('sqlite_only' => true));
+
+ba_test('carga: conflito 40001 do MySQL repete-se até 4 vezes; outros erros não', function ($t) {
+    $err = function ($code) {
+        $e = new PDOException('ensaio');
+        $r = new ReflectionProperty('Exception', 'code');
+        $r->setAccessible(true);
+        $r->setValue($e, $code);
+        return $e;
+    };
+    foreach (array(array('40001', 2, 3, true), array('40001', 9, 4, false), array('HY000', 1, 1, false)) as $c) {
+        $n = 0;
+        $done = false;
+        try {
+            $done = ba_retry_conflict(function () use (&$n, $c, $err) {
+                if (++$n <= $c[1]) {
+                    throw $err($c[0]);
+                }
+                return true;
+            });
+        } catch (PDOException $e) {
+            // esperado quando desiste
+        }
+        ba_eq($n, $c[2], $c[0] . ' tentativas');
+        ba_eq($done, $c[3], $c[0] . ' resultado');
+    }
+}, array());

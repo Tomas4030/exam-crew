@@ -201,6 +201,20 @@ ba_test('serviços · diagnóstico não cria a base; email-teste recusa sem envi
     @rmdir($dir);
 });
 
+ba_test('serviços · diagnóstico: contas e emails que ficaram da versão com registo aberto, só em número', function ($t) {
+    if ($t->driver !== 'sqlite') {
+        return;
+    }
+    ba_tc_cfg($t, array('cookie_secure' => false));
+    ba_tc_user($t);
+    ba_tc_cfg($t, array('test_mode' => false, 'accounts_enabled' => false));
+    $r = ba_ts_cli('cli.php', array('diagnostico'));
+    ba_eq($r[0], 0, $r[1] . $r[2]);
+    ba_assert(preg_match('/AVISO\s+Contas: 1 na base, 1 confirmadas/u', $r[1]) === 1, $r[1]);
+    ba_assert(preg_match('/AVISO\s+Email: \d+ mensagens guardadas em _dados\/outbox/u', $r[1]) === 1, $r[1]);
+    ba_assert(strpos($r[1], '@') === false, 'sem endereços');
+});
+
 ba_test('serviços · contas desligadas: quem tem sessão continua a ver a ligação e pode sair', function ($t) {
     ba_tc_cfg($t, array('cookie_secure' => false));
     list($c) = ba_tc_user($t);

@@ -528,7 +528,7 @@ function ba_stats_record_delivery($att, $items = null)
     $db = ba_db();
     $own = !$db->inTransaction();
     if ($own) {
-        $db->beginTransaction();
+        ba_begin($db);
     }
     $n = 0;
     try {
@@ -560,6 +560,9 @@ function ba_stats_record_delivery($att, $items = null)
                     ba_exec('INSERT INTO ba_first_answers (owner_id, family, subject, key_version, correct, attempt_id, pos, at, qualified, reason) VALUES (?,?,?,?,?,?,?,?,?,?)',
                         array($owner, $c['family'], $subject, $c['key_version'], $c['correct'], (string)$att['id'], $c['pos'], $at, $ok ? 1 : 0, $reason));
                 } catch (PDOException $e) {
+                    if (strpos((string)$e->getCode(), '23') !== 0) {
+                        throw $e; // conflito ou base ocupada: não é a linha repetida
+                    }
                     continue; // pedido simultâneo ganhou a corrida
                 }
                 if ($ok) {
@@ -734,7 +737,7 @@ function ba_stats_rebuild($families = null)
     $db = ba_db();
     $own = !$db->inTransaction();
     if ($own) {
-        $db->beginTransaction();
+        ba_begin($db);
     }
     $attempts = 0;
     try {

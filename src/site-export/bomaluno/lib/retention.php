@@ -50,7 +50,7 @@ function ba_purge($now = null)
     $db = ba_db();
     $n1 = ba_val("SELECT COUNT(*) FROM ba_answer_text WHERE attempt_id IN (SELECT id FROM ba_attempts WHERE
         (status = 'delivered' AND delivered_at <= ?) OR (status IN ('in_progress','expired') AND last_activity <= ?))", array($cut, $cut));
-    $db->beginTransaction();
+    ba_begin($db);
     try {
         ba_exec("UPDATE ba_attempts SET text_purged_at = ? WHERE text_purged_at IS NULL AND id IN (SELECT DISTINCT attempt_id FROM ba_answer_text) AND
             ((status = 'delivered' AND delivered_at <= ?) OR (status IN ('in_progress','expired') AND last_activity <= ?))", array($now, $cut, $cut));
@@ -100,11 +100,11 @@ function ba_purge_backups($now)
     return $n + ba_purge_partial_backups($now);
 }
 
-/** Restos de uma cópia interrompida (cli.php copia morto a meio): podem ter texto fora do prazo. Uma hora chega para não apanhar uma a decorrer. */
+/** Restos de uma cópia interrompida (cli.php copia ou a de antes de migrar, mortos a meio): podem ter texto fora do prazo. Uma hora chega para não apanhar uma a decorrer. */
 function ba_purge_partial_backups($now)
 {
     $n = 0;
-    foreach (glob(rtrim(ba_config()['data_dir'], '/\\\\') . '/*.copia-*.parte*') ?: array() as $f) {
+    foreach (glob(rtrim(ba_config()['data_dir'], '/\\\\') . '/*.parte*') ?: array() as $f) {
         $m = @filemtime($f);
         if (is_file($f) && $m !== false && $now - $m >= 3600 && @unlink($f)) {
             $n++;

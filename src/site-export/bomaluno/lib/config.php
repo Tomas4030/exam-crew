@@ -19,6 +19,7 @@ function ba_config_defaults()
         'enabled' => true,             // false => a API responde 503 e não toca na base
         'test_mode' => false,          // só em testes: permite relógio controlado. NUNCA em produção
         'dsn' => null,                 // null => SQLite em <data_dir>/bomaluno.sqlite
+        'sqlite_wal' => true,          // SQLite: modo WAL (vários alunos ao mesmo tempo). false só se _dados estiver numa pasta de rede
         'user' => null,
         'pass' => null,
         'data_dir' => $base . '/_dados',

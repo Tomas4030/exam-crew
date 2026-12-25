@@ -13,9 +13,9 @@ function ba_routes()
 {
     $core = array(
         'visitor' => array('methods' => array('POST'), 'owner' => false, 'fn' => 'ba_act_visitor'),
-        'start' => array('methods' => array('POST'), 'owner' => true, 'fn' => 'ba_act_start'),
-        'save' => array('methods' => array('POST'), 'owner' => true, 'fn' => 'ba_act_save'),
-        'deliver' => array('methods' => array('POST'), 'owner' => true, 'fn' => 'ba_act_deliver'),
+        'start' => array('methods' => array('POST'), 'owner' => true, 'retry' => true, 'fn' => 'ba_act_start'),
+        'save' => array('methods' => array('POST'), 'owner' => true, 'retry' => true, 'fn' => 'ba_act_save'),
+        'deliver' => array('methods' => array('POST'), 'owner' => true, 'retry' => true, 'fn' => 'ba_act_deliver'),
         'selfassess' => array('methods' => array('POST'), 'owner' => true, 'fn' => 'ba_act_selfassess'),
         'state' => array('methods' => array('GET', 'POST'), 'owner' => true, 'fn' => 'ba_act_state'),
         'review' => array('methods' => array('GET', 'POST'), 'owner' => true, 'fn' => 'ba_act_review'),
@@ -39,7 +39,8 @@ function ba_handle($req)
     try {
         $cfg = ba_config();
         if (empty($cfg['enabled'])) {
-            // Desativado: não abre a base de dados nem cria pastas.
+            // Desativado: não abre a base de dados nem cria pastas. Só fecha à web a que já existir (tem o config.php).
+            ba_close_data_dir($cfg['data_dir']);
             return array(503, ba_error_body('desativado', 'O treino está temporariamente indisponível. Tenta mais tarde.'), array('Retry-After' => '3600'));
         }
         $method = strtoupper(isset($req['method']) ? $req['method'] : 'GET');
@@ -87,7 +88,10 @@ function ba_handle($req)
             ba_rate_limit('owner:' . $ctx['owner']['id'], $cfg['rate_owner_per_min'], $now);
             ba_exec('UPDATE ba_owners SET last_seen = ? WHERE id = ?', array($now, $ctx['owner']['id']));
         }
-        $res = call_user_func($route['fn'], $ctx);
+        $run = function () use ($route, $ctx) {
+            return call_user_func($route['fn'], $ctx);
+        };
+        $res = empty($route['retry']) ? $run() : ba_retry_conflict($run);
         $out = array_merge(array('ok' => true), $res);
         try {
             ba_maybe_purge($now);

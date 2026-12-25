@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { diffFiles, fileHashes, deleteScript } from "./manifest.ts";
+import { bomAlunoPublished, diffFiles, fileHashes, deleteScript } from "./manifest.ts";
 
 const files = [
   { name: "a/index.php", content: "<h1>A</h1>" },
@@ -41,4 +41,16 @@ test("diffFiles: remoções que ficaram por aplicar voltam a ser listadas, salvo
   const now = fileHashes(files);
   const prev = { generatedAt: "x", urls: [], files: now, unapplied: ["velho/index.php", "a/index.php"] };
   assert.deepEqual(diffFiles(now, prev, "/e/").removed, ["velho/index.php"]);
+});
+
+test("deleteScript: confirma que as respostas do Bom Aluno e os dados dos alunos estão fechados à web", () => {
+  const php = deleteScript("abc123");
+  for (const p of ["_app/paginas.json", "_app/bomaluno/catalogo.json", "_dados/index.html"]) assert.ok(php.includes(`'${p}'`), p);
+});
+
+test("bomAlunoPublished: o último envio confirmado trazia o treino", () => {
+  assert.equal(bomAlunoPublished(null), false);
+  assert.equal(bomAlunoPublished({ generatedAt: "x", urls: [] }), false);
+  assert.equal(bomAlunoPublished({ generatedAt: "x", urls: [], files: { "index.php": "1" } }), false);
+  assert.equal(bomAlunoPublished({ generatedAt: "x", urls: [], files: { "treino/index.php": "1" } }), true);
 });

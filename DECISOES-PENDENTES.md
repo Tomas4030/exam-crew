@@ -2,9 +2,9 @@
 
 Situação a 22 de dezembro de 2026.
 
-O Bom Aluno é a área gratuita de treino para os exames nacionais. O aluno escolhe a disciplina, responde a perguntas de exames anteriores e vê a correção no fim. A aplicação está programada e testada no nosso computador, mas ainda não está publicada. O que falta para a lançar são sobretudo as decisões abaixo.
+O Bom Aluno é a área gratuita de treino para os exames nacionais. O aluno escolhe a disciplina, responde a perguntas de exames anteriores e vê a correção no fim. Uma primeira versão já está no site desde o envio de 20 de dezembro. A versão nova está programada e testada no nosso computador, mas ainda não foi enviada. O que falta para a enviar são sobretudo as decisões abaixo.
 
-O treino sem conta funciona sem contas, Google, email, publicidade ou ligação à Da Vinci. Tudo isso está desligado e pode ser ligado mais tarde.
+O treino funciona sem contas, Google, email, publicidade ou ligação à Da Vinci. Na versão nova tudo isso vem desligado e pode ser ligado mais tarde. **Na versão que está no site, o formulário «Criar conta» está visível para qualquer aluno** (ver o ponto 1).
 
 **Como responder:** basta escrever a opção à frente de cada «Decisão». Onde houver acordo com a recomendação, «sim» chega. As palavras-passe não devem ser escritas neste documento.
 
@@ -12,7 +12,7 @@ O treino sem conta funciona sem contas, Google, email, publicidade ou ligação 
 
 | N.º | Decisão | Recomendação | Quando é precisa |
 |---|---|---|---|
-| 1 | Lançar já uma primeira versão sem contas | Sim | Para lançar |
+| 1 | Atualizar já o site, com as contas fechadas | Sim | Com urgência |
 | 2 | Quem trata do servidor e das cópias de segurança | Nomear uma pessoa | Para lançar |
 | 3 | Confirmar os conteúdos já aprovados | Confirmar, depois de ver uma amostra | Para lançar |
 | 4 | Estilo visual novo | Escolher antes de programar | Antes de refazer o design |
@@ -31,14 +31,16 @@ O treino sem conta funciona sem contas, Google, email, publicidade ou ligação 
 
 ## A. Para lançar
 
-### 1. Lançar já uma primeira versão sem contas?
+### 1. Atualizar já o site, com as contas fechadas?
 
-- **Opção A:** lançar só com o treino gratuito, sem contas. O progresso do aluno fica guardado apenas no navegador que ele usa.
-- **Opção B:** esperar pelas contas, pelo email e pelo parecer de proteção de dados.
+A versão que está no site deixa qualquer aluno preencher nome, email e palavra-passe para criar conta. Se o servidor tiver a configuração de origem, o site responde que enviou uma mensagem, mas ela fica num ficheiro e nunca chega ao aluno. Os dados ficam guardados sem que o ponto 5 esteja decidido. Só quem tem acesso ao servidor pode confirmar a configuração e ver se já há registos.
 
-Recomendo a A, porque o essencial já funciona e o resto liga-se depois. É preciso autorizar a publicação e indicar uma data. É também preciso dizer se o lançamento espera pelo design novo (ponto 4) ou se sai com o atual.
+- **Opção A:** enviar a versão nova, que tem o treino gratuito e as contas fechadas. O progresso do aluno fica ligado apenas ao navegador que ele usa.
+- **Opção B:** deixar o site como está até haver contas, email e parecer de proteção de dados.
 
-As respostas escritas pelos alunos são guardadas no servidor até 90 dias, mesmo sem conta. Convém que quem der o parecer do ponto 5 confirme esta parte antes do lançamento.
+Recomendo a A. É preciso autorizar o envio e indicar uma data. É também preciso dizer se o envio espera pelo design novo (ponto 4) ou se sai com o atual; recomendo não esperar.
+
+As respostas escritas pelos alunos são guardadas no servidor até 90 dias, mesmo sem conta. Isto já acontece na versão que está no site, por isso convém que quem der o parecer do ponto 5 confirme esta parte quanto antes.
 
 **Decisão:**
 

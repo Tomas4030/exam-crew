@@ -1,10 +1,12 @@
 # Bom Aluno · operação
 
-Como preparar, ativar, migrar, reverter e desativar. Nada disto foi feito em produção: tudo foi ensaiado localmente (PHP 8.2 do XAMPP, SQLite; a bateria PHP também correu numa MariaDB 10.4 local isolada). O estado de cada parte está em PROGRESSO.md.
+Como preparar, ativar, migrar, reverter e desativar. A versão de 20-12-2026 (código do commit `50031a1`) está publicada em `https://www.examesnacionais.com.pt/exercicios/treino/`, com o registo de contas aberto. O que veio depois só foi ensaiado localmente: PHP 8.2 e Apache 2.4 do XAMPP, SQLite e MariaDB 10.4 isolada. O estado de cada parte está em PROGRESSO.md.
 
 ## O que muda na exportação
 
-| Parte | Com `bomAluno` desligado (omissão) | Com `bomAluno` ligado (`?bomaluno=1` ou `BOM_ALUNO=1`) |
+Sem opção nenhuma (o botão da aplicação), a exportação mantém o que o último envio confirmado tinha: se levava o treino, volta a levar. `?bomaluno=1` ou `BOM_ALUNO=1` ligam; `?bomaluno=0` desliga.
+
+| Parte | Com `bomAluno` desligado | Com `bomAluno` ligado |
 |---|---|---|
 | Âncoras `#pergunta-N` / `#exercicio-N` | Congeladas pelos livros de `data/bom-aluno/` (sempre) | Igual |
 | Auditoria | Destino e identidade de cada fragmento; trocas de conteúdo face ao livro anterior são erro; fragmentos publicados que deixam de abrir uma pergunta e páginas do livro por migrar são aviso (sempre) | Igual |
@@ -32,18 +34,40 @@ C:/xampp/php/php.exe -S 127.0.0.1:8795 -t <pasta> scripts/bom-aluno/php-router.p
 ```
 
 - A construção local só lê `data/`. Os livros que essa construção guardaria ficam em `<pasta>/_build/`.
+- Apache verdadeiro (é o único ensaio que testa os `.htaccess`): `node scripts/bom-aluno/ensaio-servidor.mjs --site <pasta> --tmp <pasta temporária> [--mysql] --verificar --treino` ou `--carga 60`. Opções no início do ficheiro.
 - Para o treino: criar `<pasta>/exercicios/_dados/config.php` a partir de `config.exemplo.php` (SQLite numa pasta de ensaio, `cookie_secure => false` em http local).
 - Testes: `node --import ./scripts/bom-aluno/register.mjs --test src/lib/bomAluno/*.test.mjs`; PHP `C:/xampp/php/php.exe src/site-export/bomaluno/tests/run.php` (MySQL/MariaDB com `BA_TEST_DSN`); browser `node src/site-export/bomaluno/ui-tests/run.mjs` (servidor em 127.0.0.1:8795).
 
-## Preparar o servidor (quando houver autorização)
+## Atualizar o site publicado
+
+Ensaiado por inteiro em Apache, da versão de 20-12 para a atual, em SQLite e em MariaDB: treinos antigos, treino a meio e histórico mantêm-se, e nenhuma página ficou incompleta durante o envio.
+
+1. No servidor, `php exercicios/_app/bomaluno/lib/cli.php copia` ainda não existe na versão de 20-12: com o SQLite, pôr `enabled => false`, copiar `_dados/bomaluno.sqlite` (e `-wal`, se existir) para fora da pasta pública e voltar a `true`. Com MySQL, `mysqldump`.
+2. Exportar alterações na aplicação e enviar o ZIP como dizem as suas instruções.
+3. Abrir o `_aplicar.php` uma vez. Tem de responder «Com problemas: 0» e «bloqueado» para `_app/`, `_app/bomaluno/` e `_dados/`. Pode levar alguns minutos.
+4. De qualquer computador: `node scripts/bom-aluno/verificar-servidor.mjs --site https://www.examesnacionais.com.pt/exercicios/`. Só lê. Com `--treino` faz também um treino de ensaio, que fica na base.
+5. No servidor: `php exercicios/_app/bomaluno/lib/cli.php diagnostico --rede`. Mostra também, só em número, as contas criadas enquanto o registo esteve aberto e os emails que ficaram em `_dados/outbox` sem sair. Decidir o que fazer com eles antes de apagar: com as contas fechadas, quem não tem sessão aberta não consegue entrar, exportar nem apagar os dados.
+6. Só depois, «Confirmar envio do site» na aplicação.
+7. `php exercicios/_app/bomaluno/lib/cli.php regrade --dry-run` e, se fizer sentido, `regrade` (ver «Retificações»).
+
+## Preparar um servidor novo
 
 1. Confirmar PHP 7.4 ou mais recente com PDO e `pdo_sqlite` (ou `pdo_mysql`), `openssl` e `zlib`. A compatibilidade com 7.4 não foi verificada (só 8.2).
 2. Criar `exercicios/_dados/config.php` a partir de `_app/bomaluno/config.exemplo.php`. Credenciais (base de dados, Google, email) só neste ficheiro, nunca na exportação.
-3. Confirmar no servidor que `/exercicios/_app/bomaluno/catalogo.json` e `/exercicios/_dados/` respondem 403.
-4. Primeiro envio com `enabled => false` em config.php: a API responde 503 e o resto do site não depende dela.
+3. Primeiro envio com `enabled => false` em config.php: a API responde 503 e o resto do site não depende dela. O `.htaccess` de `_dados/` é criado pelo `_aplicar.php` ou no primeiro pedido à API, mesmo desligada.
+4. `verificar-servidor.mjs --site … --desligado` sem erros. Se disser «ABERTAS À WEB», o alojamento ignora os `.htaccess`: não avançar, porque as respostas certas e os dados dos alunos ficam públicos.
 5. Cron diário recomendado: `php exercicios/_app/bomaluno/lib/cli.php purge` (apaga o texto escrito com mais de 90 dias, os `.bak` antigos e, em MySQL, corre `OPTIMIZE TABLE`). Sem cron, o purge corre no primeiro pedido de cada dia.
 6. `php exercicios/_app/bomaluno/lib/cli.php diagnostico --rede` sem erros.
-7. Ativar com `enabled => true`.
+7. Ativar com `enabled => true` e repetir o verificador sem `--desligado`.
+
+## Carga
+
+Medido no XAMPP, num portátil, com `ensaio-servidor.mjs --carga` (o alojamento terá outros valores):
+
+- 60 alunos em simultâneo e sem pausas entre pedidos: SQLite 77 pedidos/s e MariaDB 87 pedidos/s, sem erros. A SQLite teve gravações de 5 s no pior caso, perto do limite de espera; acima disto convém MariaDB.
+- Antes de a SQLite passar a WAL, o mesmo ensaio só acabava 26 dos 60 treinos. A versão publicada em 20-12 ainda tem esse limite.
+- `rate_ip_per_min` (300) conta todos os alunos da mesma rede. Uma turma de 28 já o atinge: a aplicação volta a gravar ao fim de um minuto e nada se perde, mas começar um treino pode dar erro. Para uso em escolas, subir em config.php (por exemplo 1500); o limite por aluno (`rate_owner_per_min`) mantém-se.
+- SQLite usa WAL: ao lado de `bomaluno.sqlite` aparecem `-wal` e `-shm`. Nunca copiar só o `.sqlite` com o site ligado; usar `cli.php copia`. Se `_dados/` estiver numa pasta de rede, `sqlite_wal => false`.
 
 ## Cópias de segurança
 
@@ -64,12 +88,12 @@ C:/xampp/php/php.exe -S 127.0.0.1:8795 -t <pasta> scripts/bom-aluno/php-router.p
 
 - Uma por ficheiro em `lib/migrations/` (001 núcleo, 002 estudo, 003 conta, 004 comunidade, 005 regras congeladas e prazos das tentativas, 006 primeira tentativa por família e estatísticas agregadas, 007 versões da correção, retificações e estatísticas por versão). Cada uma aplicada fica registada em `ba_meta` (`migration:<n>`); o PHP aplica todas as que faltam, por ordem, no primeiro pedido. Aplicar duas vezes não muda nada.
 - Antes de uma exportação com migrações novas: `php lib/cli.php copia` (ou `mysqldump`) e levar a cópia para fora da pasta pública. O PHP também deixa uma cópia `.pre-vN.bak` (ver retenção).
-- Nada foi publicado: a 003 foi alterada no lugar durante a V1. Bases de ensaio criadas antes de 17-12 têm de ser recriadas.
+- A versão publicada em 20-12 já tem as sete. A partir daqui nenhuma se altera no lugar: mudanças são migrações novas. Bases de ensaio criadas antes de 17-12 têm de ser recriadas.
 - Depois da 007 numa base com dados: `php lib/cli.php stats-rebuild` (as estatísticas passam para `ba_first_answers`, `ba_family_stats` e `ba_owner_quality`; `ba_item_first` e `ba_item_stats` deixam de ser lidas e o `stats-rebuild` completo esvazia-as).
 
 ## Reverter
 
-- Código: exportar com a opção desligada (as páginas públicas voltam a não ter as entradas) ou repor a exportação anterior. Os dados de `_dados/` ficam intactos.
+- Código: repor `_app/bomaluno/`, `treino/` e `conta/` da exportação anterior. Ensaiado: a versão de 20-12 abre a base já usada pela atual e os treinos continuam lá. Atenção: repor a de 20-12 volta a abrir o registo de contas. Os dados de `_dados/` ficam intactos.
 - Formato das páginas: `?formato=estatico` mantém-se como reversão do formato comprimido.
 - Base de dados: repor a cópia feita antes da migração. No primeiro pedido o purge corre logo se o último purge for antigo (`purge_on_open`), por isso o texto expirado da cópia não volta.
 - Livros de identidade: repor a geração pretendida de `historico/`.
@@ -77,7 +101,7 @@ C:/xampp/php/php.exe -S 127.0.0.1:8795 -t <pasta> scripts/bom-aluno/php-router.p
 ## Desativar
 
 - Rápido: `enabled => false` em `_dados/config.php` (503 na API; as páginas de treino mostram aviso).
-- Completo: exportar com a opção desligada e apagar `treino/`, `conta/` e `_app/bomaluno/` pelo `_aplicar.php` da exportação. `_dados/` só se apaga à mão, depois de copiar.
+- Completo: exportar com `?bomaluno=0`. A auditoria trava, porque `treino/` e `conta/` desaparecem do site; é de propósito e exige uma decisão expressa. O `_aplicar.php` apaga `treino/`, `conta/` e `_app/bomaluno/`. `_dados/` só se apaga à mão, depois de copiar.
 
 ## Contas e comunidade
 

@@ -10,7 +10,7 @@ import { loadIdentity, saveIdentity } from "@/lib/bomAluno/identity";
 import { bomAlunoFiles, catalogNumericRules, catalogPrograms } from "@/lib/bomAluno/export";
 import { dataDir } from "@/lib/bomAluno/identity";
 import { PACK_FORMAT, packSite, verifyPacked } from "@/lib/siteExport/packed";
-import { auditSite, deleteScript, diffFiles, fileHashes, readBaseline, savePending, clearPending, type ExportManifest } from "@/lib/siteExport/manifest";
+import { auditSite, bomAlunoPublished, deleteScript, diffFiles, fileHashes, readBaseline, savePending, clearPending, type ExportManifest } from "@/lib/siteExport/manifest";
 
 const escHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
@@ -98,8 +98,10 @@ export async function GET(request: Request) {
   if (uncachedImages(sources).length > PREPARE_ABOVE) return progress(prepareImages(sources), request.url);
   let files;
   let identity;
-  // Bom Aluno (docs/bom-aluno/): off unless asked (?bomaluno=1 or BOM_ALUNO=1); the public pages stay as they were.
-  const bomAluno = params.get("bomaluno") === "1" || process.env.BOM_ALUNO === "1";
+  // Bom Aluno (docs/bom-aluno/): ?bomaluno=1 / BOM_ALUNO=1 turn it on, ?bomaluno=0 leaves it out. Without either, the
+  // export keeps what the last confirmed one had: the app's button must not try to take a published treino/ down.
+  const asked = params.get("bomaluno");
+  const bomAluno = asked === "1" || (asked !== "0" && (process.env.BOM_ALUNO === "1" || bomAlunoPublished(readBaseline())));
   try {
     // Item ids and frozen anchors (data/bom-aluno/): a published #pergunta-N keeps opening the same question.
     identity = loadIdentity();
@@ -228,7 +230,7 @@ function instructions(root: string, origin: string, base: string, onlyChanges: b
       `   (o script apaga-se a si próprio no fim): ${site}_aplicar.php?t=${token}`,
     );
   }
-  if (packedFormat) lines.push(`   Deve responder "Páginas verificadas: N. Com problemas: 0." e "Acesso direto a _app/: bloqueado."`);
+  if (packedFormat) lines.push(`   Deve responder "Páginas verificadas: N. Com problemas: 0." e "Acesso direto a …: bloqueado" para cada pasta fechada.`);
   lines.push(
     "",
     "Para voltar atrás: faz uma exportação COMPLETA (abre http://localhost:3000/api/exams/export-site na aplicação, ou",

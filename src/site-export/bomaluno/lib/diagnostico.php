@@ -41,6 +41,7 @@ function ba_diag($net = false)
 
     // base de dados: sem ba_db(), que criava e migrava
     $last = null;
+    $users = null;
     try {
         $file = null;
         if (!$mysql) {
@@ -67,6 +68,12 @@ function ba_diag($net = false)
             } catch (PDOException $e) {
                 $add('Base de dados', 'aviso', $kind . ' responde; tabelas ainda por criar');
             }
+            try {
+                $users = array((int)$pdo->query('SELECT COUNT(*) FROM ba_users')->fetchColumn(),
+                    (int)$pdo->query('SELECT COUNT(DISTINCT user_id) FROM ba_identities WHERE email_verified = 1')->fetchColumn());
+            } catch (PDOException $e) {
+                $users = null; // tabelas ainda por criar
+            }
             if ($file !== null && (!is_writable($file) || !is_writable(dirname($file)))) {
                 $add('Base de dados', 'erro', 'o ficheiro ou a pasta não deixa escrever');
             }
@@ -86,6 +93,13 @@ function ba_diag($net = false)
     $ad = (string)ba_acc_cfg('mail_adapter');
     $smtp = ba_acc_cfg('mail_smtp');
     $add('Contas', $on ? 'ok' : 'desligado', $on ? 'ligadas (confirme a decisão sobre menores e proteção de dados)' : 'registo e entrada fechados (accounts_enabled)');
+    if ($users !== null && $users[0] > 0) {
+        $add('Contas', $on ? 'ok' : 'aviso', $users[0] . ' na base, ' . $users[1] . ' confirmadas' . ($on ? '' : ': com as contas fechadas, quem não tem sessão aberta não consegue entrar, exportar nem apagar os dados'));
+    }
+    $box = glob(rtrim($c['data_dir'], '/\\') . '/outbox/*.eml');
+    if ($box && empty($c['test_mode'])) {
+        $add('Email', 'aviso', count($box) . ' mensagens guardadas em _dados/outbox, nunca enviadas (têm nomes e emails de alunos)');
+    }
     if ($on && !ba_acc_cfg('cookie_secure')) {
         $add('Contas', 'erro', 'cookie_secure está desligado: só para http local');
     }

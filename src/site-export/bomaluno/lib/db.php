@@ -6,7 +6,8 @@
  *
  * COMO REVERTER UMA MIGRAÇÃO: antes de aplicar migrações a uma base existente, em SQLite a biblioteca
  * copia o ficheiro para <ficheiro>.pre-v<versão>.bak (na mesma pasta fechada _dados/). Para reverter, pare o site
- * (enabled => false), substitua o ficheiro .sqlite por essa cópia e reponha a versão anterior do código.
+ * (enabled => false), apague os ficheiros .sqlite-wal, .sqlite-shm e .sqlite-journal que existirem (o SQLite aplicava-os à
+ * cópia e podia estragá-la), substitua o ficheiro .sqlite por essa cópia e reponha a versão anterior do código.
  * Em MySQL/MariaDB faça uma cópia (mysqldump) antes de atualizar o código. As migrações não apagam dados.
  * ATENÇÃO: estas cópias contêm texto de respostas. O purge diário apaga-as ao fim de backup_keep_days (omissão 7, máximo 30).
  */
@@ -18,6 +19,16 @@ function ba_ensure_data_dir($dir)
         if (!@mkdir($dir, 0755, true) && !is_dir($dir)) {
             throw new RuntimeException('Não foi possível criar a pasta de dados.');
         }
+    }
+    ba_close_data_dir($dir);
+}
+
+/** Fecha à web uma pasta de dados que já existe (criada à mão para o config.php, por exemplo). Não cria a pasta. */
+function ba_close_data_dir($dir)
+{
+    $dir = rtrim($dir, '/\\');
+    if (!is_dir($dir)) {
+        return;
     }
     if (!is_file($dir . '/.htaccess')) {
         @file_put_contents($dir . '/.htaccess',
@@ -70,6 +81,20 @@ function ba_db()
         $pdo->exec("SET NAMES utf8mb4");
     } else {
         $pdo->exec('PRAGMA busy_timeout = 5000');
+        // WAL: ler não espera por quem grava e cada gravação não espera pelo disco. Sem isto, 60 alunos ao mesmo tempo
+        // esgotam os 5 s de espera (ensaio de carga da fase O). Fica no ficheiro; numa pasta de rede, pôr sqlite_wal => false.
+        try {
+            $wal = !empty($cfg['sqlite_wal']);
+            $mode = strtolower((string)$pdo->query('PRAGMA journal_mode')->fetchColumn());
+            if ($wal !== ($mode === 'wal') && $mode !== 'memory') {
+                $mode = strtolower((string)$pdo->query('PRAGMA journal_mode = ' . ($wal ? 'WAL' : 'DELETE'))->fetchColumn());
+            }
+            if ($mode === 'wal') {
+                $pdo->exec('PRAGMA synchronous = NORMAL');
+            }
+        } catch (PDOException $e) {
+            // outro pedido está a usar a base: continua no modo atual e o próximo pedido tenta de novo
+        }
         // O texto apagado (purge) tem de desaparecer dos bytes do ficheiro, não só da tabela: as páginas libertadas são
         // sobrescritas com zeros. Tem de estar ativo em CADA ligação (não persiste no ficheiro).
         $pdo->exec('PRAGMA secure_delete = ON');
@@ -85,6 +110,42 @@ function ba_driver($pdo = null)
         $pdo = ba_db();
     }
     return $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+}
+
+/**
+ * Abre uma transação de escrita. Em SQLite reserva logo a vez de gravar: uma transação que lê primeiro e grava depois é
+ * recusada na hora, sem espera, se outro pedido gravar pelo meio. O UPDATE não muda nenhuma linha.
+ */
+function ba_begin($db)
+{
+    $db->beginTransaction();
+    if (ba_driver($db) !== 'sqlite') {
+        return;
+    }
+    try {
+        $db->exec('UPDATE ba_meta SET v = v WHERE 0');
+    } catch (PDOException $e) {
+        $db->rollBack();
+        throw $e;
+    }
+}
+
+/**
+ * Corre $fn e repete-a se o MySQL/MariaDB a anular por conflito com outra gravação (40001). Só para trabalho que está todo
+ * dentro da sua transação: quando isto acontece, a transação já foi desfeita por inteiro.
+ */
+function ba_retry_conflict($fn)
+{
+    for ($i = 1; ; $i++) {
+        try {
+            return $fn();
+        } catch (PDOException $e) {
+            if ($i >= 4 || (string)$e->getCode() !== '40001') {
+                throw $e;
+            }
+            usleep(random_int(5000, 30000) * $i);
+        }
+    }
 }
 
 function ba_exec($sql, $params = array())
@@ -170,6 +231,31 @@ function ba_migrate_meta_set($pdo, $k, $v)
 }
 
 /**
+ * Cópia da base antes de migrar. Com WAL as últimas gravações podem estar só no -wal, por isso copiar o ficheiro não chega:
+ * o VACUUM INTO (SQLite 3.27+) escreve uma cópia completa de um só instante. Em versões antigas passa o -wal para o
+ * ficheiro e copia-o.
+ */
+function ba_copy_before_migration($pdo, $path, $bak)
+{
+    $part = $bak . '.' . getmypid() . '.parte';
+    try {
+        $pdo->exec('VACUUM INTO ' . $pdo->quote($part));
+        if (@rename($part, $bak)) {
+            return true;
+        }
+    } catch (PDOException $e) {
+        // SQLite antigo ou base ocupada: tenta da outra forma
+    }
+    @unlink($part);
+    try {
+        $pdo->query('PRAGMA wal_checkpoint(TRUNCATE)')->fetchAll();
+    } catch (PDOException $e) {
+        error_log('[bomaluno] cópia antes de migrar: o -wal não passou todo para o ficheiro');
+    }
+    return @copy($path, $bak);
+}
+
+/**
  * Aplica TODAS as migrações que faltam, por ordem, mesmo que tenham número inferior ao da última aplicada
  * (por exemplo uma migração publicada depois de outras com número maior). Cada migração aplicada fica registada em
  * ba_meta('migration:<n>'). 'schema_version' continua a ser a maior aplicada.
@@ -186,6 +272,7 @@ function ba_migrate($pdo, $dsn = '')
     $st = $pdo->prepare('SELECT v FROM ba_meta WHERE k = ?');
     $st->execute(array('schema_version'));
     $cur = $st->fetchColumn();
+    $st->closeCursor(); // uma leitura por fechar impede a cópia feita antes de migrar
     $legacy = $cur === false ? 0 : (int)$cur;
 
     $applied = array();
@@ -228,7 +315,7 @@ function ba_migrate($pdo, $dsn = '')
         $path = substr($dsn, 7);
         if ($path !== ':memory:' && is_file($path)) {
             $bak = $path . '.pre-v' . $maxApplied . '.bak';
-            if (@copy($path, $bak) && function_exists('ba_now')) {
+            if (ba_copy_before_migration($pdo, $path, $bak) && function_exists('ba_now')) {
                 @touch($bak, ba_now());
             }
         }

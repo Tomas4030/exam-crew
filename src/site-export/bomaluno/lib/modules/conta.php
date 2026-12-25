@@ -363,7 +363,7 @@ function ba_acc_create_user($provider, $subject, $email, $verified, $passHash, $
 {
     $uid = ba_new_id();
     $db = ba_db();
-    $db->beginTransaction();
+    ba_begin($db);
     try {
         ba_exec('INSERT INTO ba_users (id, name, email, created_at, last_login) VALUES (?,?,?,?,?)', array($uid, $name, $email, $now, null));
         ba_exec('INSERT INTO ba_identities (provider, subject, user_id, email, email_verified, pass_hash, created_at) VALUES (?,?,?,?,?,?,?)',
@@ -600,7 +600,7 @@ function ba_act_conta_verify($ctx)
         ba_fail('token_invalido', 'A ligação ou a palavra-passe não estão corretas. Usa a palavra-passe que escolheste ao registar-te ou pede uma nova ligação.', 400);
     }
     $db = ba_db();
-    $db->beginTransaction();
+    ba_begin($db);
     try {
         $uid = ba_acc_token_claim($token, 'verify', $now); // atómico: só um pedido ganha
         ba_exec('UPDATE ba_identities SET pass_hash = ?, email_verified = 1 WHERE user_id = ? AND provider = ?',
@@ -692,7 +692,7 @@ function ba_act_conta_reset($ctx)
     $token = ba_acc_token_in($ctx['in']);
     $pw = ba_acc_check_password(isset($ctx['in']['password']) ? $ctx['in']['password'] : null);
     $db = ba_db();
-    $db->beginTransaction();
+    ba_begin($db);
     try {
         $uid = ba_acc_token_claim($token, 'reset', $now);
         ba_exec('UPDATE ba_identities SET pass_hash = ?, email_verified = 1 WHERE user_id = ? AND provider = ?',
@@ -1156,7 +1156,7 @@ function ba_act_conta_import($ctx)
     }
     $owner = ba_acc_owner_for($u['id'], $ctx['now']);
     $db = ba_db();
-    $db->beginTransaction();
+    ba_begin($db);
     try {
         $moved = 0;
         $ids = array();
@@ -1312,7 +1312,7 @@ function ba_act_conta_delete($ctx)
         }
     }
     $db = ba_db();
-    $db->beginTransaction();
+    ba_begin($db);
     try {
         foreach ($owners as $oid) {
             try {

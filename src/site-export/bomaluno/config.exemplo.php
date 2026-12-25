@@ -14,6 +14,9 @@ return array(
     // Base de dados. null => SQLite em <data_dir>/bomaluno.sqlite.
     // MySQL/MariaDB: 'mysql:host=localhost;dbname=NOME;charset=utf8mb4' + user + pass.
     'dsn' => null,
+    // SQLite em modo WAL: aguenta vários alunos a gravar ao mesmo tempo. Pôr false só se _dados estiver numa pasta de rede.
+    // Copiar a base sempre com «php lib/cli.php copia»: copiar só o .sqlite pode deixar de fora o que está no -wal.
+    'sqlite_wal' => true,
     'user' => null,
     'pass' => null,
 

@@ -293,7 +293,7 @@ function ba_regrade_attempt($att, $dry, $runId, $now, &$sum)
         return;
     }
     $db = ba_db();
-    $db->beginTransaction();
+    ba_begin($db);
     try {
         foreach ($keyUps as $c) {
             ba_exec('UPDATE ba_attempt_items SET verdict = ?, detail = ?, graded_rev = ? WHERE attempt_id = ? AND pos = ?',
